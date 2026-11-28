@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { adminService } from '@/services/adminService';
+import { adminService } from '../services/adminService';
 
 export const ADMIN_SEMESTERS_KEY = ['admin', 'semesters'] as const;
 

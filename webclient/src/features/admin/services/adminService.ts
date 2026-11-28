@@ -9,7 +9,7 @@ import type {
   ExcelImportClassResult,
   LecturerSummary,
   SemesterResponse,
-} from '@/features/admin/types/admin.types';
+} from '../types/admin.types';
 import type { UserRole } from '@/features/auth/types/auth.types';
 import type { GlobalResponse } from '@/types/response.types';
 

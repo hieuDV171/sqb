@@ -28,6 +28,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang tìm kiếm](../pages/search/SearchPage.tsx) đọc và cập nhật `q` và `type` trong URL. [SearchResults](search/components/SearchResults.tsx) tải kết quả theo tab, phân trang và xác nhận lượt tìm khi người dùng mở kết quả. [Kết quả nhanh trên Header](search/components/GlobalSearchModal.tsx) dùng cùng quy tắc liên kết đến hồ sơ, bài viết, câu hỏi và phiên. [Liên kết kết quả](search/searchResult.ts)
 
+[Các route quản trị](../pages/admin/) ghép màn quản lý tài khoản, huy hiệu, học vụ, báo cáo và đồng bộ bảng xếp hạng. Các trang báo cáo đọc bộ lọc và ID từ URL để giữ ngữ cảnh khi điều hướng. Tạo tài khoản, nhập Excel và cấp lại mật khẩu thuộc [AdminUserManagement](admin/components/AdminUserManagement.tsx) và [service Admin](admin/services/adminService.ts). [Cổng hostname](../components/routing/AdminHostRoute.tsx) và [guard theo vai trò](../components/routing/RoleGuard.tsx) bảo vệ các điểm vào route.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).
