@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { examService } from '@/features/exam';
+import { examService } from '../services/examService';
 import type {
   GenerateExamRequest,
   ExportExamParams,
   ExportQuestionsParams,
-} from '@/features/exam';
+} from '../types/exam.types';
 import { toast } from '@/stores/useToastStore';
 
 export const EXAM_KEYS = {

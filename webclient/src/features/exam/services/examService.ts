@@ -9,7 +9,7 @@ import type {
   ExportResponse,
   ExportExamParams,
   ExportQuestionsParams,
-} from '@/features/exam';
+} from '../types/exam.types';
 
 const examApiPath = '/lecturer/exams';
 

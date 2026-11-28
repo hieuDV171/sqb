@@ -24,6 +24,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang hàng đợi giảng viên](../pages/lecturer/PendingReviewsPage.tsx) đọc bộ lọc và con trỏ từ URL, rồi truyền vào [PendingReviews](lecturer/components/PendingReviews.tsx). [Trang duyệt phiên](../pages/lecturer/ReviewWorkspacePage.tsx) đọc ID phiên và giữ ngữ cảnh hàng đợi khi quay về. [ReviewWorkspace](lecturer/components/ReviewWorkspace.tsx) tải chi tiết, hiển thị tiến độ và điều phối phê duyệt, từ chối, chỉnh sửa và chốt phiên.
 
+[Trang quản lý đề thi](../pages/lecturer/LecturerExamsPage.tsx) đọc lớp được chọn từ URL và xóa tham số này khi đóng biểu mẫu. [ExamWorkspace](exam/components/ExamWorkspace.tsx) tải và lọc danh sách đề, rồi điều phối tạo đề, xem chi tiết và xuất tệp.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).
@@ -38,7 +40,7 @@ src/features/
 ├── practice/       # Module 17: Luyện tập trắc nghiệm & Tương tác câu hỏi (Phase 6)
 ├── chat/           # Module 11: Realtime STOMP WebSocket Chat 1-1 & Nhóm (Phase 7)
 ├── gamification/   # Module 18, 19, 23: BXH, XP/Level, Shop Avatar Frames, Dự đoán (Phase 8)
-├── exam/           # Module 21, 22: Sinh đề thi, Xuất đề thi PDF/Word (Phase 9)
+├── exam/           # Module 21, 22: Sinh đề thi, Xuất đề thi PDF/Excel (Phase 9)
 ├── notification/   # Module 12: Realtime STOMP Push Notifications (Phase 10)
 ├── search/         # Module 13: Tìm kiếm toàn cục đa thực thể (Phase 10)
 └── admin/          # Module 20: Quản trị người dùng & Báo cáo vi phạm (Phase 10)

@@ -8,7 +8,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LecturerQuestionsExportCard, useLecturerClasses } from '@/features/exam';
+import { LecturerQuestionsExportCard } from '@/features/exam/components/LecturerQuestionsExportCard';
+import { useLecturerClasses } from '@/features/exam/hooks/useExam';
 import { TopicCatalogDialog } from '@/features/session/components/TopicCatalogDialog';
 
 interface AssignedSubject {

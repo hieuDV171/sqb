@@ -55,7 +55,7 @@ Hệ thống Backend được xây dựng theo mô hình **Modular Monolith** k�
 - **Database:** PostgreSQL 16+ kích hoạt extension `pgvector` và `pg_trgm`.
 - **Database Migration:** Liquibase (Lưu ý: Không viết migration thủ công, code ở Entity trước rồi chạy `liquibase:diff`).
 - **Cache & Session Management:** Redis 7+ (Lưu trữ Refresh Token, Rate Limiting, Metrics counters).
-- **Object Storage:** Cloudflare R2 S3-compatible (Zero egress fees, lưu trữ ảnh đề bài, ảnh đáp án, avatar, tài liệu xuất PDF/Word).
+- **Object Storage:** Cloudflare R2 S3-compatible (Zero egress fees, lưu trữ ảnh đề bài, ảnh đáp án, avatar, tài liệu xuất PDF/Excel).
 - **Realtime Communication:** Spring WebSocket với STOMP broker.
 - **AI / Embedding Engine:** Python FastAPI Sidecar chạy model Sentence-BERT & CLIP local.
 
