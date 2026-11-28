@@ -28,7 +28,9 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang tìm kiếm](../pages/search/SearchPage.tsx) đọc và cập nhật `q` và `type` trong URL. [SearchResults](search/components/SearchResults.tsx) tải kết quả theo tab, phân trang và xác nhận lượt tìm khi người dùng mở kết quả. [Kết quả nhanh trên Header](search/components/GlobalSearchModal.tsx) dùng cùng quy tắc liên kết đến hồ sơ, bài viết, câu hỏi và phiên. [Liên kết kết quả](search/searchResult.ts)
 
-[Các route quản trị](../pages/admin/) ghép màn quản lý tài khoản, huy hiệu, học vụ, báo cáo và đồng bộ bảng xếp hạng. Các trang báo cáo đọc bộ lọc và ID từ URL để giữ ngữ cảnh khi điều hướng. Tạo tài khoản, nhập Excel và cấp lại mật khẩu thuộc [AdminUserManagement](admin/components/AdminUserManagement.tsx) và [service Admin](admin/services/adminService.ts). [Cổng hostname](../components/routing/AdminHostRoute.tsx) và [guard theo vai trò](../components/routing/RoleGuard.tsx) bảo vệ các điểm vào route.
+[Các route quản trị](../pages/admin/) ghép màn quản lý tài khoản, huy hiệu, học vụ, báo cáo và đồng bộ bảng xếp hạng. Tạo tài khoản, nhập Excel và cấp lại mật khẩu thuộc [AdminUserManagement](admin/components/AdminUserManagement.tsx) và [service Admin](admin/services/adminService.ts). [Cổng hostname](../components/routing/AdminHostRoute.tsx) và [guard theo vai trò](../components/routing/RoleGuard.tsx) bảo vệ các điểm vào route.
+
+[Trang danh sách báo cáo](../pages/admin/AdminReportsPage.tsx) và [trang chi tiết](../pages/admin/AdminReportDetailPage.tsx) đọc bộ lọc và ID từ URL để giữ ngữ cảnh khi điều hướng. `features/report` sở hữu [biểu mẫu gửi báo cáo](report/components/ReportModal.tsx), [danh sách quản trị](report/components/AdminReportQueue.tsx) và [màn xem bằng chứng, lưu quyết định](report/components/AdminReportReview.tsx).
 
 [Trang danh sách lớp](../pages/lecturer/CourseClassesPage.tsx) giữ bộ lọc học kỳ trong URL. [Trang chi tiết lớp](../pages/lecturer/CourseClassDetailPage.tsx) đọc ID và giữ đường quay lại danh sách. [CourseClassList](course-class/components/CourseClassList.tsx) quản lý danh sách và tạo lớp, còn [CourseClassDetail](course-class/components/CourseClassDetail.tsx) tải chi tiết, lọc sinh viên và mở hộp thoại ghi danh.
 
@@ -49,5 +51,6 @@ src/features/
 ├── exam/           # Module 21, 22: Sinh đề thi, Xuất đề thi PDF/Excel (Phase 9)
 ├── notification/   # Module 12: Realtime STOMP Push Notifications (Phase 10)
 ├── search/         # Module 13: Tìm kiếm toàn cục đa thực thể (Phase 10)
-└── admin/          # Module 20: Quản trị người dùng & Báo cáo vi phạm (Phase 10)
+├── report/         # Gửi và xử lý báo cáo vi phạm
+└── admin/          # Quản trị tài khoản, học vụ và hệ thống
 ```

@@ -14,7 +14,7 @@ import { ProfilePhotoViewer } from './ProfilePhotoViewer';
 import { EditProfileModal } from './EditProfileModal';
 import { FollowListModal } from './FollowListModal';
 import { BlockUserModal } from './BlockUserModal';
-import { ReportModal } from '@/features/report';
+import { ReportModal } from '@/features/report/components/ReportModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {

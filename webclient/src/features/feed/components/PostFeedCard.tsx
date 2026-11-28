@@ -16,7 +16,7 @@ import { LecturerNoteModal } from './LecturerNoteModal';
 import { LectureVideo } from './LectureVideo';
 import { PostReactionButton } from './PostReactionButton';
 import { isVideoMedia } from '../utils/postMedia';
-import { ReportModal } from '@/features/report';
+import { ReportModal } from '@/features/report/components/ReportModal';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 import type { ReactionType } from '../services/reactService';
 import { useToastStore } from '@/stores/useToastStore';

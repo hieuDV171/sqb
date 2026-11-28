@@ -11,11 +11,11 @@ import { FilterSelect } from '@/components/ui/filter-select';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useRelatedReports, useReportDecision, useReportDetail } from '@/features/report/hooks/useReport';
-import { reportErrorMessage, reportService } from '@/features/report/services/reportService';
-import { decisionLabels, formatReportDate, targetLabels, targetStateLabels, violationLabels } from '@/features/report/components/reportLabels';
-import type { AdminReportDetail, ReportDecision, ReportPerson, ReportSnapshot, SuspensionDays } from '@/features/report/types/report.types';
-import { ReportStatusLabel } from '@/features/report/components/ReportStatusLabel';
+import { useRelatedReports, useReportDecision, useReportDetail } from '../hooks/useReport';
+import { reportErrorMessage, reportService } from '../services/reportService';
+import { decisionLabels, formatReportDate, targetLabels, targetStateLabels, violationLabels } from './reportLabels';
+import type { AdminReportDetail, ReportDecision, ReportPerson, ReportSnapshot, SuspensionDays } from '../types/report.types';
+import { ReportStatusLabel } from './ReportStatusLabel';
 
 const durationOptions = [
   { value: '1', label: '24 giờ' }, { value: '7', label: '7 ngày' }, { value: '30', label: '30 ngày' },

@@ -3,7 +3,7 @@ import type { CursorResponse, GlobalResponse } from '@/types/response.types';
 import type {
   AdminReportDetail, AdminReportSummary, CreateReportRequestDto, ReportFilters,
   ReportResponseDto, ResolveReportRequest,
-} from '@/features/report';
+} from '../types/report.types';
 
 export const reportService = {
   createReport(data: CreateReportRequestDto) {

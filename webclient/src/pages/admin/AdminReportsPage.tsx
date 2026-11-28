@@ -1,5 +1,7 @@
+import { ShieldAlert } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminReportQueue } from '@/features/admin/components/AdminReportQueue';
+import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
+import { AdminReportQueue } from '@/features/report/components/AdminReportQueue';
 import { targetLabels, violationLabels } from '@/features/report/components/reportLabels';
 import type { ReportFilters, ReportTargetType, ViolationType } from '@/features/report/types/report.types';
 
@@ -23,10 +25,14 @@ export function AdminReportsPage() {
   }
 
   return (
-    <AdminReportQueue
-      filters={filters}
-      onFilterChange={updateFilter}
-      getReportLocation={(id) => ({ pathname: `/admin/reports/${id}`, search })}
-    />
+    <div className="mx-auto max-w-6xl space-y-4 pb-8">
+      <AdminPageHeader icon={ShieldAlert} title="Báo cáo vi phạm"
+        description="Xem bằng chứng và xử lý báo cáo về bài viết, bình luận và tài khoản." />
+      <AdminReportQueue
+        filters={filters}
+        onFilterChange={updateFilter}
+        getReportLocation={(id) => ({ pathname: `/admin/reports/${id}`, search })}
+      />
+    </div>
   );
 }

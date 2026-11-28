@@ -1,6 +1,6 @@
 import type {
   ModerationActionType, ReportDecision, ReportOutcome, ReportTargetState, ReportTargetType, ViolationType,
-} from '@/features/report';
+} from '../types/report.types';
 
 export const targetLabels: Record<ReportTargetType, string> = {
   POST: 'Bài viết', COMMENT: 'Bình luận', USER: 'Tài khoản',

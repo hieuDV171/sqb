@@ -3,7 +3,7 @@ import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader';
-import { AdminReportReview } from '@/features/admin/components/AdminReportReview';
+import { AdminReportReview } from '@/features/report/components/AdminReportReview';
 
 export function AdminReportDetailPage() {
   const id = Number(useParams().reportId);

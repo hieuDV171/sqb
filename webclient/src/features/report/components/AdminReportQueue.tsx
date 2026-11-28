@@ -6,11 +6,10 @@ import { ErrorState } from '@/components/ui/error-state';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useReportQueue } from '@/features/report/hooks/useReport';
-import { formatReportDate, targetLabels, violationLabels } from '@/features/report/components/reportLabels';
-import { ReportStatusLabel } from '@/features/report/components/ReportStatusLabel';
-import type { AdminReportSummary, ReportFilters } from '@/features/report/types/report.types';
-import { AdminPageHeader } from './AdminPageHeader';
+import { useReportQueue } from '../hooks/useReport';
+import { formatReportDate, targetLabels, violationLabels } from './reportLabels';
+import { ReportStatusLabel } from './ReportStatusLabel';
+import type { AdminReportSummary, ReportFilters } from '../types/report.types';
 
 const statusOptions = [
   { value: 'PENDING', label: 'Chờ xử lý' },
@@ -51,9 +50,7 @@ export function AdminReportQueue({ filters, onFilterChange, getReportLocation }:
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
-      <AdminPageHeader icon={ShieldAlert} title="Báo cáo vi phạm"
-        description="Xem bằng chứng và xử lý báo cáo về bài viết, bình luận và tài khoản." />
+    <>
       <section aria-label="Lọc báo cáo" className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-3">
         <FilterSelect label="Trạng thái" value={filters.status} options={statusOptions} onChange={(value) => onFilterChange('status', value)} />
         <FilterSelect label="Đối tượng" value={filters.targetType ?? ''} options={targetOptions} onChange={(value) => onFilterChange('target', value)} />
@@ -114,6 +111,6 @@ export function AdminReportQueue({ filters, onFilterChange, getReportLocation }:
           <InfiniteListFooter query={query} auto={false} />
         </>
       )}
-    </div>
+    </>
   );
 }
