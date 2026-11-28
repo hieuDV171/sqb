@@ -1,7 +1,8 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import humps from "humps";
-import { useAuthStore } from "../stores/useAuthStore";
-import { ACCESS_REQUEST_HEADERS, API_BASE_URL, getAccessGatewayError, isAccessTokenExpiring, refreshAccessToken } from "./accessSession";
+import { useAuthStore } from "../features/auth/stores/useAuthStore";
+import { getAccessGatewayError, isAccessTokenExpiring, refreshAccessToken } from "../features/auth/services/accessSession";
+import { ACCESS_REQUEST_HEADERS, API_BASE_URL } from "./requestConfig";
 import { finishApiRequest, reportApiConnectionFailure, trackApiRequest } from "./connectivity";
 
 declare module "axios" {

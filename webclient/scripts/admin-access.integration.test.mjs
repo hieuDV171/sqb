@@ -28,7 +28,7 @@ test('Access edge denials do not refresh or clear SQB sessions; Spring 401 still
       appType: 'custom',
     });
     const { axiosClient } = await server.ssrLoadModule('/src/api/axiosClient.ts');
-    const { useAuthStore } = await server.ssrLoadModule('/src/stores/useAuthStore.ts');
+    const { useAuthStore } = await server.ssrLoadModule('/src/features/auth/stores/useAuthStore.ts');
     const jwt = (expiry) => `header.${Buffer.from(JSON.stringify({ userId: 1, deviceId: 'test-device', sessionId: 'test-session', exp: expiry })).toString('base64url')}.signature`;
     const token = jwt(Math.floor(Date.now() / 1000) + 600);
     const setSession = (value) => useAuthStore.getState().setAuth(value, { id: 1, username: 'test', role: 'ADMIN' }, 'ACCESS', 'ACTIVE');

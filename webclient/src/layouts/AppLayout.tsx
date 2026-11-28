@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { stompClient } from '@/lib/stompClient';
 import { ACCESS_REAUTH_MESSAGE } from '@/lib/adminAccess';
 import { toast } from '@/stores/useToastStore';

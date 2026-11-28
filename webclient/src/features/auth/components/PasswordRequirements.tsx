@@ -1,5 +1,5 @@
 import { Check, Circle } from 'lucide-react';
-import { getPasswordRules, normalizePassword, passwordsMatch } from '@/lib/passwordPolicy';
+import { getPasswordRules, normalizePassword, passwordsMatch } from '../utils/passwordPolicy';
 
 export function PasswordRequirements({ password, currentPassword, id }: {
   password: string; currentPassword?: string; id?: string;

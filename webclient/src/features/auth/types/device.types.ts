@@ -1,4 +1,4 @@
-import { DevicePlatform } from './auth.types';
+import type { DevicePlatform } from './auth.types';
 
 export interface DeviceResponse {
   userDeviceId: number;

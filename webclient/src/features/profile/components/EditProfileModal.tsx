@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { mediaService } from '@/services/mediaService';
 import { userService } from '@/services/userService';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { toast } from '@/stores/useToastStore';
 import type { Gender, ProfileResponse, UpdateProfileRequest } from '@/types/user.types';
 import { normalizeProfileTimezone } from '../profileTimezones';

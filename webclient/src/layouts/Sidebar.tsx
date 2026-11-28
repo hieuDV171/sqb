@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, PanelLeftClose, UserRoundCheck } from 'lucide-react';
-import { useAuthStore, type UserRole } from '@/stores/useAuthStore';
+import { useAuthStore, type UserRole } from '@/features/auth/stores/useAuthStore';
 import { cn } from '@/lib/utils';
 import { ROLE_NAV_SECTIONS, isNavItemActive } from './navigation';
 

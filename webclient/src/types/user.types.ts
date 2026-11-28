@@ -1,4 +1,4 @@
-import type { UserRole } from '@/stores/useAuthStore';
+import type { UserRole } from '@/features/auth/types/auth.types';
 import type { CursorResponse as BaseCursorResponse } from '@/types/response.types';
 
 export interface CursorPaginationDto {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuthStore, type UserRole } from '@/stores/useAuthStore';
+import { useAuthStore, type UserRole } from '@/features/auth/stores/useAuthStore';
 
 interface RoleGuardProps {
   allowedRoles: UserRole[];

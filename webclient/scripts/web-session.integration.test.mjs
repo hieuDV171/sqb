@@ -20,7 +20,7 @@ test('startup deduplicates rotation, returns the validated profile, and retries 
       server: { middlewareMode: true, hmr: false, watch: null },
       optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom',
     });
-    const { restoreWebSession } = await server.ssrLoadModule('/src/api/webSession.ts');
+    const { restoreWebSession } = await server.ssrLoadModule('/src/features/auth/services/webSession.ts');
     const calls = [];
     let releaseRefresh;
     const refreshBarrier = new Promise((resolve) => { releaseRefresh = resolve; });

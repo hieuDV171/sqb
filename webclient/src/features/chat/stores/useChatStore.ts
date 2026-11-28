@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { InfiniteData } from '@tanstack/react-query';
-import { readAccessSessionId } from '@/api/accessSession';
+import { readAccessSessionId } from '@/features/auth/services/accessSession';
 import { stompClient } from '@/lib/stompClient';
 import { queryClient } from '@/lib/queryClient';
 import { CHAT_QUERY_KEYS } from '../chatQueryKeys';
@@ -14,7 +14,7 @@ import type {
   MessageListResponseDto,
   ConversationListResponseDto,
 } from '../types/chat.types';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 interface ChatStoreState {
   // Cuộc trò chuyện đang chọn mở ở trang /messages

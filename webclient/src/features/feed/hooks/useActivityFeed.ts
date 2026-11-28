@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { replaceEqualDeep, useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { getConnectionSnapshot, subscribeToConnection } from '@/api/connectivity';
-import { getAuthEventMarker, useAuthStore } from '@/stores/useAuthStore';
+import { getAuthEventMarker, useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { feedService } from '../services/feedService';
 import { readFeedSnapshot, saveFeedSnapshot, type ActivityFeedPage } from '../services/feedSnapshot';
 import type { ActivityFeedItemDto } from '../types/feed.types';

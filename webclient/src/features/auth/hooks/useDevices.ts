@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '@/lib/errorMessage';
-import { deviceService } from '@/services/deviceService';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { deviceService } from '../services/deviceService';
+import { useAuthStore } from '../stores/useAuthStore';
 
 export function useDevices() {
   const userId = useAuthStore((state) => state.user?.id);

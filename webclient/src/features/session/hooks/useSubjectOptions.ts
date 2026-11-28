@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { subjectOptionsQuery, type SubjectScope } from '../services/subjectOptions';
 
 export function useSubjectOptions(scope: SubjectScope) {

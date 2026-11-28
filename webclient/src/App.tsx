@@ -11,7 +11,7 @@ import { AdminHostRoute } from "./components/routing/AdminHostRoute";
 import { RoleGuard } from "./components/routing/RoleGuard";
 import { GlobalToastContainer } from "./components/ui/GlobalToastContainer";
 import { FeedbackButton } from "./features/feedback/components/FeedbackButton";
-import { useAuthStore } from "./stores/useAuthStore";
+import { useAuthStore } from "./features/auth/stores/useAuthStore";
 
 const LoginPage = lazy(routeModules.LoginPage);
 const AccountSetupPage = lazy(routeModules.AccountSetupPage);

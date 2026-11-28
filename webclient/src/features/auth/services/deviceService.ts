@@ -1,6 +1,6 @@
 import { axiosClient } from '@/api/axiosClient';
 import type { DeviceListResponse, DeviceResponse } from '../types/device.types';
-import type { GlobalResponse } from '../types/response.types';
+import type { GlobalResponse } from '../../../types/response.types';
 
 export const deviceService = {
   getMyDevices: async (): Promise<GlobalResponse<DeviceListResponse | DeviceResponse[]>> => {

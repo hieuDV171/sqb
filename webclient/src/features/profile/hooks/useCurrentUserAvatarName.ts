@@ -1,4 +1,4 @@
-import type { UserInfo } from '@/stores/useAuthStore';
+import type { UserInfo } from '@/features/auth/stores/useAuthStore';
 import { useProfile } from './useProfile';
 
 export function useCurrentUserAvatarName(user: UserInfo | null): string | undefined {

@@ -22,14 +22,14 @@ import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useCurrentUserAvatarName } from '@/features/profile/hooks/useCurrentUserAvatarName';
 import { BrandMark } from '@/components/common/BrandMark';
-import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { ChangePasswordModal } from '@/features/auth/components/ChangePasswordModal';
 import { useHasUnreadMessages } from '@/features/chat/hooks/useChat';
 import { NotificationDropdown } from '@/features/notification/components/NotificationDropdown';
 import { GlobalSearchModal } from '@/features/search';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useNotificationUnreadStore } from '@/features/notification/stores/useNotificationUnreadStore';
 import { useThemeStore } from '@/stores/useThemeStore';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useStompStatus } from '@/lib/stompClient';
 import { cn } from '@/lib/utils';
 

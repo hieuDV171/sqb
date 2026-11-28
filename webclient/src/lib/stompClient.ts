@@ -2,8 +2,9 @@ import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import humps from 'humps';
 import { useEffect, useState, useRef } from 'react';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { API_BASE_URL, isAccessTokenExpiring, readAccessSessionId, refreshAccessToken } from '@/api/accessSession';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import { isAccessTokenExpiring, readAccessSessionId, refreshAccessToken } from '@/features/auth/services/accessSession';
+import { API_BASE_URL } from '@/api/requestConfig';
 
 export type StompConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'ERROR';
 

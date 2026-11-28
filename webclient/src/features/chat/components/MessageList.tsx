@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { useMessages } from '../hooks/useChat';
 import { useChatStore } from '../stores/useChatStore';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { MessageBubble } from './MessageBubble';
 import { formatDateDivider } from '../utils/chatUtils';
 import type { MessageDto } from '../types/chat.types';

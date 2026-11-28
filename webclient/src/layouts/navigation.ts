@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { UserRole } from '@/stores/useAuthStore';
+import type { UserRole } from '@/features/auth/stores/useAuthStore';
 import {
   Bell,
   Award,

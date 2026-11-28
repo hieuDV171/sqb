@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   setItem: (key, value) => { entries.set(key, value); writes.push([key, value]); },
   removeItem: (key) => entries.delete(key),
 } });
-const { useAuthStore, AUTH_EVENT_KEY } = await import('../src/stores/useAuthStore.ts');
+const { useAuthStore, AUTH_EVENT_KEY } = await import('../src/features/auth/stores/useAuthStore.ts');
 const user = { id: 7, username: 'fixture@test', role: 'STUDENT', verified: true, profileCompleted: true };
 
 test('old persisted credentials are removed rather than hydrated', () => {

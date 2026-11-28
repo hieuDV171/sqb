@@ -4,7 +4,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
 import type { ConversationDto } from '../types/chat.types';
 import { formatChatTime, truncate } from '../utils/chatUtils';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useChatPresenceStore } from '../stores/useChatPresenceStore';
 import { ChatPresenceDot } from './ChatPresenceDot';
 import {

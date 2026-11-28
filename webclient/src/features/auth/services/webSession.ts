@@ -1,9 +1,10 @@
 import axios from 'axios';
 import humps from 'humps';
-import type { GlobalResponse } from '../types/response.types';
-import type { ProfileResponse } from '../types/user.types';
-import type { UserInfo } from '../stores/useAuthStore';
-import { ACCESS_REQUEST_HEADERS, API_BASE_URL, getAccessGatewayError, withAuthSessionLock } from './accessSession';
+import { ACCESS_REQUEST_HEADERS, API_BASE_URL } from '@/api/requestConfig';
+import type { GlobalResponse } from '@/types/response.types';
+import type { ProfileResponse } from '@/types/user.types';
+import type { UserInfo } from '../types/auth.types';
+import { getAccessGatewayError, withAuthSessionLock } from './accessSession';
 
 interface RestoredWebSession {
   accessToken: string;

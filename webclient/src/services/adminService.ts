@@ -9,8 +9,8 @@ import type {
   ExcelImportClassResult,
   LecturerSummary,
   SemesterResponse,
-  UserRole,
-} from '@/types/auth.types';
+} from '@/features/admin/types/admin.types';
+import type { UserRole } from '@/features/auth/types/auth.types';
 import type { GlobalResponse } from '@/types/response.types';
 
 export const adminService = {

@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { ChangePasswordModal } from '@/features/auth/components/ChangePasswordModal';
 import { AccountDeletionSettings } from '@/features/profile/components/AccountDeletionSettings';
-import { authService } from '@/services/authService';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { authService } from '@/features/auth/services/authService';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 function readError(error: unknown, fallback: string) {
   return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string'

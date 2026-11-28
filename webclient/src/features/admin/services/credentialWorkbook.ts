@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import type { IssuedAccountCredential } from '@/types/auth.types';
+import type { IssuedAccountCredential } from '@/features/admin/types/admin.types';
 
 const xml = (text: string) => [...text].filter(char => {
   const cp = char.codePointAt(0)!;

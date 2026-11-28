@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useStompStatus, useStompSubscription } from '@/lib/stompClient';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { CHAT_QUERY_KEYS } from '../chatQueryKeys';
 import { refreshGroupHistory, refreshGroupMembership, refreshJoinedGroup, resetGroupHistory } from './useChat';
 import { useChatStore } from '../stores/useChatStore';

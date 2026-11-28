@@ -5,7 +5,7 @@ import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { CursorResponse } from '@/types/user.types';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { reactService } from '../../services/reactService';
 import { AuthorRoleBadge } from '../AuthorRoleBadge';
 import { Award, Heart } from 'lucide-react';

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { ACCESS_REQUEST_HEADERS, API_BASE_URL } from './accessSession';
+import { ACCESS_REQUEST_HEADERS, API_BASE_URL } from './requestConfig';
 
 const probeTimeoutMs = 5_000;
 const probeCooldownMs = 5_000;

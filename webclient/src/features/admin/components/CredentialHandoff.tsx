@@ -3,7 +3,7 @@ import { Copy, Download, Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ActionError } from '@/components/ui/action-error';
 import { toast } from '@/stores/useToastStore';
-import type { IssuedAccountCredential } from '@/types/auth.types';
+import type { IssuedAccountCredential } from '@/features/admin/types/admin.types';
 
 function CredentialPassword({ value }: { value: string }) {
   const [visible, setVisible] = useState(false);

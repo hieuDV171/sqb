@@ -14,7 +14,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { FeedSidebarRight } from './FeedSidebarRight';
 import { useSubjectOptions } from '@/features/session/hooks/useSubjectOptions';
 import { MessageSquarePlus, Loader2 } from 'lucide-react';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export function FeedTimeline() {
   const [currentFilter, setCurrentFilter] = useState<FeedFilter>('ALL');

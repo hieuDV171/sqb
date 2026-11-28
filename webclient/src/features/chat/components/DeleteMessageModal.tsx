@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDeleteMessage } from '../hooks/useChat';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import type { MessageDto, MessageDeleteScope } from '../types/chat.types';
 import { Trash2, X, Loader2 } from 'lucide-react';
 

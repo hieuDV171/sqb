@@ -6,10 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useModalFocusTrap } from '@/hooks/useModalFocusTrap';
 import { PasswordRequirements, PasswordConfirmation } from './PasswordRequirements';
-import { getPasswordError, passwordsMatch } from '@/lib/passwordPolicy';
-import { useAuth } from '@/hooks/useAuth';
+import { getPasswordError, passwordsMatch } from '../utils/passwordPolicy';
+import { useAuth } from '../hooks/useAuth';
 import { toast } from '@/stores/useToastStore';
-import { authService } from '@/services/authService';
+import { authService } from '../services/authService';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;

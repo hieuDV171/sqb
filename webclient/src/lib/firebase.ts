@@ -9,8 +9,8 @@ import {
   isSupported,
   type Messaging,
 } from 'firebase/messaging';
-import { deviceService } from '@/services/deviceService';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { deviceService } from '@/features/auth/services/deviceService';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { getErrorMessage } from './errorMessage';
 
 declare const __FIREBASE_SW_HASH__: string;

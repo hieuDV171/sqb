@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { readAccessSessionId } from '@/api/accessSession';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { readAccessSessionId } from '@/features/auth/services/accessSession';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import type { ChatPresenceDto } from '../types/chat.types';
 
 interface ChatPresenceState {

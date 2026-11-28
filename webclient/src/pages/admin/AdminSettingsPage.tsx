@@ -17,7 +17,7 @@ import { COURSE_CLASS_KEYS } from '@/features/course-class/hooks/useCourseClasse
 import { ADMIN_SEMESTERS_KEY, useAdminSemesters } from '@/hooks/useAdminSemesters';
 import { adminService } from '@/services/adminService';
 import { toast } from '@/stores/useToastStore';
-import type { SemesterResponse } from '@/types/auth.types';
+import type { SemesterResponse } from '@/features/admin/types/admin.types';
 import { AdminPageHeader } from './AdminPageHeader';
 
 

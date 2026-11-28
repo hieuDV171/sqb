@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from "@/stores/useAuthStore";
+import { useAuthStore } from "../stores/useAuthStore";
 import { useState } from "react";
 import { useQueryClient } from '@tanstack/react-query';
-import type { LoginRequest } from '@/types/auth.types';
-import { authService } from '@/services/authService';
+import type { LoginRequest } from '../types/auth.types';
+import { authService } from '../services/authService';
 
 import { stompClient } from '@/lib/stompClient';
 

@@ -8,7 +8,7 @@ test('password Unicode boundaries and credential workbook roundtrip', async t =>
   const server = await createServer({ root: fileURLToPath(new URL('../', import.meta.url)),
     server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom' });
   try {
-    const policy = await server.ssrLoadModule('/src/lib/passwordPolicy.ts');
+    const policy = await server.ssrLoadModule('/src/features/auth/utils/passwordPolicy.ts');
     await t.test('Vietnamese letters satisfy case rules, accents never replace punctuation', () => {
       assert.equal(policy.getPasswordError('Đạihọc2026!AB'), null);
       assert.ok(policy.getPasswordError('Đạihọc2026ABC'));

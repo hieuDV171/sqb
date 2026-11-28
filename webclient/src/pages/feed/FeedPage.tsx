@@ -1,7 +1,7 @@
 import { UsersRound } from 'lucide-react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { FeedTimeline } from '@/features/feed/components/FeedTimeline';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export function FeedRoute() {
   const [searchParams] = useSearchParams();

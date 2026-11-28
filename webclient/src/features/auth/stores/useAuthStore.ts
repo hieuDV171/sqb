@@ -1,5 +1,8 @@
 import { create } from 'zustand';
-import { clearFeedSnapshot } from '../features/feed/services/feedSnapshot.ts';
+import { clearFeedSnapshot } from '../../feed/services/feedSnapshot.ts';
+import type { AccountState, AuthTokenType, UserInfo, UserRole } from '../types/auth.types';
+
+export type { UserInfo, UserRole } from '../types/auth.types';
 
 export const AUTH_EVENT_KEY = 'sqb-auth-event';
 
@@ -17,21 +20,6 @@ function publishAuthEvent(type: 'login' | 'logout') {
 // Remove credentials persisted by previous versions; never hydrate them into memory.
 try { localStorage.removeItem('sqb-auth-storage'); } catch { /* Storage may be disabled. */ }
 
-export type UserRole = 'STUDENT' | 'LECTURER' | 'ADMIN';
-export type AuthTokenType = 'ACCESS' | 'ONBOARDING';
-export type AccountState = 'EMAIL_VERIFICATION_REQUIRED' | 'PASSWORD_CHANGE_REQUIRED' | 'ACTIVE';
-
-export interface UserInfo {
-  id: number;
-  username: string;
-  avatarUrl?: string;
-  coverUrl?: string;
-  frameUrl?: string;
-  verified: boolean;
-  profileCompleted: boolean;
-  role?: UserRole;
-}
- 
 interface AuthState {
   accessToken: string | null;
   tokenType: AuthTokenType | null;

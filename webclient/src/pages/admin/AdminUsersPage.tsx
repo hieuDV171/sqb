@@ -10,8 +10,8 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PasswordRequirements, PasswordConfirmation } from "@/components/auth/PasswordRequirements";
-import { getPasswordError, passwordsMatch } from "@/lib/passwordPolicy";
+import { PasswordRequirements, PasswordConfirmation } from "@/features/auth/components/PasswordRequirements";
+import { getPasswordError, passwordsMatch } from "@/features/auth/utils/passwordPolicy";
 import { CredentialHandoff } from "@/features/admin/components/CredentialHandoff";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "./AdminPageHeader";
@@ -21,11 +21,11 @@ import type {
   BulkImportResult,
   IssuedAccountCredential,
   ExcelImportClassResult,
-  Gender,
   LecturerSummary,
   SingleUserImportDto,
-  UserRole,
-} from "@/types/auth.types";
+} from "@/features/admin/types/admin.types";
+import type { UserRole } from "@/features/auth/types/auth.types";
+import type { Gender } from "@/types/user.types";
 import {
   FileSpreadsheet,
   Upload,

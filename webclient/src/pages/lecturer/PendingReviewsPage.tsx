@@ -9,7 +9,7 @@ import { useCourseClasses } from '@/features/course-class/hooks/useCourseClasses
 import { PendingSessionCard } from '@/features/review/components/PendingSessionCard';
 import { PendingSessionFilterBar } from '@/features/review/components/PendingSessionFilterBar';
 import { useReviewableSessions } from '@/features/review/hooks/useReviewableSessions';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export function PendingReviewsPage() {
   const [params, setParams] = useSearchParams();

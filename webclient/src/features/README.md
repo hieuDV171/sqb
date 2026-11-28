@@ -14,6 +14,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang Thông báo](../pages/notification/NotificationsPage.tsx) ghép [hộp thư thông báo](notification/components/NotificationInbox.tsx) vào route. Hộp thư và [menu Header](notification/components/NotificationDropdown.tsx) dùng chung [hooks của Notification](notification/hooks/useNotification.ts) để tải danh sách và đánh dấu đã đọc. AppLayout đăng ký sự kiện STOMP cho cả hai giao diện.
 
+[Đăng nhập](../pages/auth/LoginPage.tsx) và [Thiết lập tài khoản](../pages/auth/AccountSetupPage.tsx) ghép màn hình từ Auth. Feature sở hữu [đăng nhập và đăng xuất](auth/hooks/useAuth.ts), [khôi phục phiên](auth/hooks/useSessionBootstrap.ts), [xoay token](auth/services/accessSession.ts) và nghiệp vụ thiết bị. [AuthSessionGate](../components/routing/AuthSessionGate.tsx) hiển thị trạng thái khởi động và tải trước route sau khi phiên hợp lệ. [App](../App.tsx) lắp các guard vào cây route, còn [cấu hình HTTP](../api/requestConfig.ts) cung cấp URL và header chung cho REST và STOMP.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

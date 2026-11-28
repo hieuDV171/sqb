@@ -1,7 +1,7 @@
 import { ShieldAlert, ArrowLeft, Home } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/stores/useAuthStore";
+import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 
 export function ForbiddenPage() {
   const navigate = useNavigate();

@@ -11,7 +11,7 @@ import { ProfileGamificationStats } from '@/features/profile/components/ProfileG
 import { ProfilePosts } from '@/features/profile/components/ProfilePosts';
 import { ProfileBadges } from '@/features/profile/components/ProfileBadges';
 import { useProfile } from '@/features/profile/hooks/useProfile';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export function ProfilePage() {
   const { key: locationKey } = useLocation();

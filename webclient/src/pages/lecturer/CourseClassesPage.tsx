@@ -7,7 +7,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { sessionService } from '@/features/session/services/sessionService';
 import { useAdminSemesters } from '@/hooks/useAdminSemesters';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import {
   CreateCourseClassDialog,
   useCourseClasses,

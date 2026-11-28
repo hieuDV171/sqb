@@ -1,13 +1,9 @@
 import axios from 'axios';
 import humps from 'humps';
-import type { GlobalResponse } from '../types/response.types';
+import { ACCESS_REQUEST_HEADERS, API_BASE_URL } from '@/api/requestConfig';
+import type { GlobalResponse } from '@/types/response.types';
+import { ACCESS_REAUTH_MESSAGE, AccessGatewayError, isAccessGatewayResponse, isAdminHostname } from '@/lib/adminAccess';
 import { useAuthStore } from '../stores/useAuthStore';
-import { ACCESS_REAUTH_MESSAGE, AccessGatewayError, isAccessGatewayResponse, isAdminHostname, resolveApiBaseUrl } from '../lib/adminAccess';
-
-export const API_BASE_URL = resolveApiBaseUrl(window.location, import.meta.env.VITE_API_BASE_URL);
-export const ACCESS_REQUEST_HEADERS: Record<string, string> = isAdminHostname(window.location.hostname)
-    ? { 'X-Requested-With': 'XMLHttpRequest' }
-    : {};
 
 export function getAccessGatewayError(error: unknown): Error | undefined {
     if (error instanceof AccessGatewayError) return error;
