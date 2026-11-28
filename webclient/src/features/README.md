@@ -22,6 +22,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang phiên nộp](../pages/session/SessionsPage.tsx) chọn chế độ danh sách hoặc đề xuất theo URL. [SessionContent](session/components/SessionContent.tsx) quản lý bộ lọc, danh sách, các hộp thoại và ghép biểu mẫu đề xuất. [Trang chi tiết phiên](../pages/session/SubmissionDetailPage.tsx) đọc ID và điều hướng, còn [SubmissionDetail](session/components/SubmissionDetail.tsx) tải dữ liệu phiên và điều phối các thao tác trên phiên.
 
+[Trang hàng đợi giảng viên](../pages/lecturer/PendingReviewsPage.tsx) đọc bộ lọc và con trỏ từ URL, rồi truyền vào [PendingReviews](lecturer/components/PendingReviews.tsx). [Trang duyệt phiên](../pages/lecturer/ReviewWorkspacePage.tsx) đọc ID phiên và giữ ngữ cảnh hàng đợi khi quay về. [ReviewWorkspace](lecturer/components/ReviewWorkspace.tsx) tải chi tiết, hiển thị tiến độ và điều phối phê duyệt, từ chối, chỉnh sửa và chốt phiên.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

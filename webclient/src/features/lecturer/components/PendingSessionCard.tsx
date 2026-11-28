@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import { ArrowRight, Clock3, Inbox } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ReviewableSessionItemDto } from '../types/review.types';
 
-export function PendingSessionCard({ session, queueSearch }: { session: ReviewableSessionItemDto; queueSearch: string }) {
+export function PendingSessionCard({ session, reviewLink }: { session: ReviewableSessionItemDto; reviewLink: ReactElement }) {
   const reviewing = session.status === 'REVIEWING';
   const StatusIcon = reviewing ? Clock3 : Inbox;
   const date = new Date(session.createdAt);
@@ -33,7 +33,7 @@ export function PendingSessionCard({ session, queueSearch }: { session: Reviewab
           {!Number.isNaN(date.valueOf()) && <time dateTime={session.createdAt}>{date.toLocaleString('vi-VN')}</time>}
         </p>
         <Button className="min-h-11" nativeButton={false}
-          render={<Link to={`/lecturer/sessions/${session.sessionId}/review`} state={{ queueSearch }} />}>
+          render={reviewLink}>
           {reviewing ? 'Tiếp tục duyệt' : 'Mở phiên duyệt'} <ArrowRight aria-hidden="true" />
         </Button>
       </footer>
