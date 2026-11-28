@@ -1,28 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Shield } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
-import { ConnectionList, ConnectionRow } from './ConnectionList';
-import { connectionDate, useBlockedList } from '../hooks/useConnections';
-import { userService } from '../services/userService';
-import { toast } from '@/stores/useToastStore';
+import { ConnectionList, ConnectionRow } from '@/features/profile/components/ConnectionList';
+import { connectionDate } from '@/lib/connectionDate';
+import { useUnblockUser } from '../hooks/useBlockActions';
+import { useBlockedList } from '../hooks/useBlockedList';
 
 export function BlockedUsers() {
   const query = useBlockedList();
-  const queryClient = useQueryClient();
-  const unblock = useMutation({
-    mutationFn: (id: number) => userService.unblockUser(id),
-    onSuccess: async (_, id) => {
-      toast.success('Đã bỏ chặn người dùng');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['blockedUsers'] }),
-        queryClient.invalidateQueries({ queryKey: ['userProfile', id] }),
-        queryClient.invalidateQueries({ queryKey: ['profile-posts', id] }),
-        queryClient.invalidateQueries({ queryKey: ['activity-feeds'] }),
-      ]);
-    },
-  });
+  const unblock = useUnblockUser();
 
   const people = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (

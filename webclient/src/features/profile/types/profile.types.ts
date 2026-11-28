@@ -1,6 +1,5 @@
 import type { FriendshipStatus } from '@/features/friends/types/friendship.types';
 import type { UserRole } from '@/features/auth/types/auth.types';
-import type { CursorPagination } from '@/types/response.types';
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
 
@@ -74,29 +73,4 @@ export interface RelationshipStatsResponseDto {
     friendRequestStatus: FriendshipStatus;
     isBlocked: boolean;
   };
-}
-
-// Block DTOs
-export interface BlockResponseDto {
-  targetUserId: number;
-  blockedAt: string;
-}
-
-export interface UnblockResponseDto {
-  targetUserId: number;
-}
-
-export interface BlockedUserDto {
-  userId: number;
-  fullName: string;
-  avatarUrl?: string | null;
-  frameUrl?: string | null;
-  blockedAt: string;
-}
-
-export interface BlockedListResponseDto {
-  nextCursor?: string | null;
-  items: BlockedUserDto[];
-  pagination: CursorPagination;
-  totalBlocked: number;
 }

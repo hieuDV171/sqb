@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { chatService } from '@/features/chat/services/chatService';
 import { FOLLOW_LIST_KEYS } from '@/features/follow/hooks/useFollowLists';
 import { ConnectionList, ConnectionRow, type ConnectionPerson } from '@/features/profile/components/ConnectionList';
-import { connectionDate } from '@/features/profile/hooks/useConnections';
+import { connectionDate } from '@/lib/connectionDate';
 import { FRIEND_LIST_KEYS, useFriendLists } from '../hooks/useFriendLists';
 import { friendshipService } from '../services/friendshipService';
 import type { FriendsTab } from '../types/friendship.types';

@@ -14,7 +14,7 @@ import type { ProfileResponse } from '../types/profile.types';
 import { AvatarWithFrame } from './AvatarWithFrame';
 import { ProfilePhotoViewer } from './ProfilePhotoViewer';
 import { EditProfileModal } from './EditProfileModal';
-import { BlockUserModal } from './BlockUserModal';
+import { BlockUserModal } from '@/features/block/components/BlockUserModal';
 import { ReportModal } from '@/features/report/components/ReportModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -246,6 +246,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
       )}
       {!isOwnProfile && (
         <BlockUserModal isOpen={isBlockModalOpen} onClose={() => setIsBlockModalOpen(false)}
+          onBlocked={() => { setIsBlockModalOpen(false); navigate('/feed'); }}
           targetUserId={profile.userId} targetUserName={profile.fullName} />
       )}
       {!isOwnProfile && isReportOpen && <ReportModal isOpen onClose={() => setIsReportOpen(false)}

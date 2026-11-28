@@ -16,7 +16,7 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Đăng nhập](../pages/auth/LoginPage.tsx) và [Thiết lập tài khoản](../pages/auth/AccountSetupPage.tsx) ghép màn hình từ Auth. Feature sở hữu [đăng nhập và đăng xuất](auth/hooks/useAuth.ts), [khôi phục phiên](auth/hooks/useSessionBootstrap.ts), [xoay token](auth/services/accessSession.ts) và nghiệp vụ thiết bị. [AuthSessionGate](../components/routing/AuthSessionGate.tsx) hiển thị trạng thái khởi động và tải trước route sau khi phiên hợp lệ. [App](../App.tsx) lắp các guard vào cây route, còn [cấu hình HTTP](../api/requestConfig.ts) cung cấp URL và header chung cho REST và STOMP.
 
-[Trang hồ sơ](../pages/profile/ProfilePage.tsx) đọc ID, chọn hồ sơ cá nhân hay hồ sơ người khác và quản lý vị trí cuộn. [ProfileScreen](profile/components/ProfileScreen.tsx) tải và ghép nội dung hồ sơ. [Trang danh sách chặn](../pages/profile/BlockedUsersPage.tsx) ghép [màn quản lý chặn](profile/components/BlockedUsers.tsx). Các màn này dùng [service Profile](profile/services/userService.ts) cho hồ sơ và kết nối người dùng.
+[Trang hồ sơ](../pages/profile/ProfilePage.tsx) đọc ID, chọn hồ sơ cá nhân hay hồ sơ người khác và quản lý vị trí cuộn. [ProfileScreen](profile/components/ProfileScreen.tsx) tải và ghép nội dung từ [service Profile](profile/services/userService.ts).
 
 [Trang kho luyện tập](../pages/practice/PracticeCatalogPage.tsx) quản lý bộ lọc trong URL. [Trang làm bài](../pages/practice/PracticeWorkspacePage.tsx) đọc phiên, câu hỏi được liên kết và trạng thái thảo luận, rồi tính đường quay về kho. [PracticeCatalog](practice/components/PracticeCatalog.tsx) tải danh sách bộ câu hỏi. [PracticeWorkspace](practice/components/PracticeWorkspace.tsx) tải câu hỏi, gửi đáp án và hiển thị tiến độ từ dữ liệu Practice.
 
@@ -37,6 +37,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 [Trang Bạn bè](../pages/friends/FriendsPage.tsx) giữ tab trong URL và điều hướng đến hội thoại. [FriendsHub](friends/components/FriendsHub.tsx) quản lý danh sách, nhận, từ chối và rút lời mời. Hồ sơ gửi lời mời qua [hook kết bạn](friends/hooks/useProfileFriendship.ts), còn Chat đọc cùng [danh sách bạn bè](friends/hooks/useFriendLists.ts) để chọn người nhắn tin.
 
 [Phần đầu hồ sơ](profile/components/ProfileHeader.tsx) ghép thao tác theo dõi ở `/users/:userId` và mở [hộp thoại danh sách](follow/components/FollowListModal.tsx) ở `/profile`. `features/follow` sở hữu API, phân trang, thao tác theo dõi và đồng bộ số đếm hồ sơ với hai danh sách.
+
+[Phần đầu hồ sơ](profile/components/ProfileHeader.tsx) mở [hộp thoại xác nhận chặn](block/components/BlockUserModal.tsx) và quay về Bảng tin khi chặn thành công. [Trang danh sách chặn](../pages/profile/BlockedUsersPage.tsx) ghép [màn quản lý chặn](block/components/BlockedUsers.tsx) tại `/blocked-users`. `features/block` sở hữu API, phân trang và đồng bộ dữ liệu sau khi chặn hoặc bỏ chặn.
 
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 

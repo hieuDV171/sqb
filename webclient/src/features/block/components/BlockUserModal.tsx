@@ -1,40 +1,20 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
-import { FOLLOW_LIST_KEYS } from '@/features/follow/hooks/useFollowLists';
-import { FRIEND_LIST_KEYS } from '@/features/friends/hooks/useFriendLists';
-import { userService } from '../services/userService';
-import { toast } from '@/stores/useToastStore';
+import { useBlockUser } from '../hooks/useBlockActions';
 
 interface BlockUserModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onBlocked: () => void;
   targetUserId: number;
   targetUserName: string;
 }
 
-export function BlockUserModal({ isOpen, onClose, targetUserId, targetUserName }: BlockUserModalProps) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  const mutation = useMutation({
-    mutationFn: () => userService.blockUser(targetUserId),
-    onSuccess: () => {
-      toast.success(`Đã chặn ${targetUserName}`);
-      for (const key of ['blockedUsers', 'userProfile', ...FOLLOW_LIST_KEYS,
-        ...FRIEND_LIST_KEYS, 'activity-feeds', 'post-detail']) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
-      }
-      queryClient.removeQueries({ queryKey: ['profile-posts', targetUserId], type: 'inactive' });
-      void queryClient.resetQueries({ queryKey: ['profile-posts', targetUserId], type: 'active' });
-      onClose();
-      navigate('/feed');
-    },
-  });
+export function BlockUserModal({ isOpen, onClose, onBlocked, targetUserId, targetUserName }: BlockUserModalProps) {
+  const mutation = useBlockUser(targetUserId, targetUserName);
 
   return (
     <AlertDialog.Root open={isOpen} onOpenChange={(open) => { if (!open && !mutation.isPending) { mutation.reset(); onClose(); } }}>
@@ -51,7 +31,8 @@ export function BlockUserModal({ isOpen, onClose, targetUserId, targetUserName }
           {mutation.isError && <ActionError message={getActionErrorMessage(mutation.error, 'Không thể chặn người dùng này. Hãy thử lại.')} />}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={mutation.isPending} onClick={() => { mutation.reset(); onClose(); }}>Quay lại</Button>
-            <Button variant="destructive" disabled={mutation.isPending} onClick={() => mutation.mutate()}>
+            <Button variant="destructive" disabled={mutation.isPending}
+              onClick={() => mutation.mutate(undefined, { onSuccess: onBlocked })}>
               {mutation.isPending && <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />}
               {mutation.isPending ? 'Đang chặn…' : 'Chặn người dùng'}
             </Button>

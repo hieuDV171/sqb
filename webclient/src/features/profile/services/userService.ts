@@ -5,9 +5,6 @@ import type {
   AccountDeletionResponse,
   UpdateProfileRequest,
   RelationshipStatsResponseDto,
-  BlockedListResponseDto,
-  BlockResponseDto,
-  UnblockResponseDto,
 } from '../types/profile.types';
 
 export const userService = {
@@ -42,31 +39,5 @@ export const userService = {
     return axiosClient.get<unknown, GlobalResponse<RelationshipStatsResponseDto>>(
       `/users/${userId}/relationship-stats`
     );
-  },
-
-  // ==================== BLOCKS ====================
-  blockUser: async (targetUserId: number): Promise<GlobalResponse<BlockResponseDto>> => {
-    return axiosClient.post<unknown, GlobalResponse<BlockResponseDto>>(
-      `/blocks/${targetUserId}`
-    );
-  },
-
-  unblockUser: async (targetUserId: number): Promise<GlobalResponse<UnblockResponseDto>> => {
-    return axiosClient.delete<unknown, GlobalResponse<UnblockResponseDto>>(
-      `/blocks/${targetUserId}`
-    );
-  },
-
-  getBlockedUsers: async (
-    cursor?: string | number,
-    limit: number = 20
-  ): Promise<GlobalResponse<BlockedListResponseDto>> => {
-    return axiosClient.get<unknown, GlobalResponse<BlockedListResponseDto>>('/blocks', {
-      params: {
-        cursor: typeof cursor === 'string' ? cursor : undefined,
-        after: typeof cursor === 'number' ? cursor : undefined,
-        limit,
-      },
-    });
   },
 };
