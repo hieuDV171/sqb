@@ -25,7 +25,7 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { ChangePasswordModal } from '@/features/auth/components/ChangePasswordModal';
 import { useHasUnreadMessages } from '@/features/chat/hooks/useChat';
 import { NotificationDropdown } from '@/features/notification/components/NotificationDropdown';
-import { GlobalSearchModal } from '@/features/search';
+import { GlobalSearchModal } from '@/features/search/components/GlobalSearchModal';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useNotificationUnreadStore } from '@/features/notification/stores/useNotificationUnreadStore';
 import { useThemeStore } from '@/stores/useThemeStore';

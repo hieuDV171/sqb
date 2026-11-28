@@ -29,11 +29,9 @@ import {
   useGlobalSearch,
   useRecordSearch,
   useSavedAndTrendingSearches,
-} from '@/features/search';
-import type {
-  SearchResultItemDto,
-  UserSearchResultDto,
-} from '@/features/search';
+} from '../hooks/useSearch';
+import { getSearchResultLink, getUserDisplayName, getUserIdentifier } from '../searchResult';
+import type { SearchResultItemDto } from '../types/search.types';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -49,18 +47,6 @@ interface PanelPosition {
 }
 
 const DESKTOP_BREAKPOINT = 768;
-function getUserDisplayName(user: UserSearchResultDto) {
-  return (
-    user.fullName?.trim() ||
-    user.studentLecturerCode?.trim() ||
-    user.email?.trim() ||
-    'Thành viên SQB'
-  );
-}
-
-function getUserIdentifier(user: UserSearchResultDto) {
-  return user.studentLecturerCode?.trim() || user.email?.trim();
-}
 
 export function GlobalSearchModal(props: GlobalSearchModalProps) {
   return props.isOpen ? <OpenGlobalSearchModal {...props} /> : null;
@@ -208,32 +194,13 @@ function OpenGlobalSearchModal({
     recordConfirmedQuery();
     onClose();
 
-    switch (item.type) {
-      case 'USER':
-        if (item.user) navigate(`/users/${item.user.userId}`);
-        break;
-      case 'POST':
-        if (item.post) navigate(`/posts/${item.post.postId}`);
-        break;
-      case 'QUESTION':
-        if (item.question?.sessionId) {
-          navigate(`/sessions/${item.question.sessionId}/practice?questionId=${item.question.questionId}`);
-        }
-        break;
-      case 'SESSION':
-        if (item.session) {
-          const { sessionId, sessionCode, status } = item.session;
-          navigate(sessionCode && status !== 'RESOLVED' ? `/sessions/${sessionId}` : `/sessions/${sessionId}/practice`);
-        }
-        break;
-      case 'SUBJECT':
-        if (item.subject) {
-          navigate(
-            `/search?q=${encodeURIComponent(item.subject.subjectName)}&type=SUBJECT`
-          );
-        }
-        break;
+    if (item.type === 'SUBJECT' && item.subject) {
+      navigate(`/search?q=${encodeURIComponent(item.subject.subjectName)}&type=SUBJECT`);
+      return;
     }
+
+    const link = getSearchResultLink(item);
+    if (link) navigate(link.to);
   };
 
   const results = searchResults?.items || [];

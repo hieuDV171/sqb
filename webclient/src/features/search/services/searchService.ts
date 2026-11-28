@@ -6,7 +6,7 @@ import type {
   SavedAndTrendingSearchesResponseDto,
   DeleteSavedSearchResponseDto,
   RecordSearchRequest,
-} from '@/features/search';
+} from '../types/search.types';
 
 export const searchService = {
   /**

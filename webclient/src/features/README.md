@@ -26,6 +26,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang quản lý đề thi](../pages/lecturer/LecturerExamsPage.tsx) đọc lớp được chọn từ URL và xóa tham số này khi đóng biểu mẫu. [ExamWorkspace](exam/components/ExamWorkspace.tsx) tải và lọc danh sách đề, rồi điều phối tạo đề, xem chi tiết và xuất tệp.
 
+[Trang tìm kiếm](../pages/search/SearchPage.tsx) đọc và cập nhật `q` và `type` trong URL. [SearchResults](search/components/SearchResults.tsx) tải kết quả theo tab, phân trang và xác nhận lượt tìm khi người dùng mở kết quả. [Kết quả nhanh trên Header](search/components/GlobalSearchModal.tsx) dùng cùng quy tắc liên kết đến hồ sơ, bài viết, câu hỏi và phiên. [Liên kết kết quả](search/searchResult.ts)
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

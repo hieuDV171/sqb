@@ -1,9 +1,9 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { searchService } from '@/features/search';
+import { searchService } from '../services/searchService';
 import type {
   SavedAndTrendingSearchesResponseDto,
   SearchType,
-} from '@/features/search';
+} from '../types/search.types';
 
 export const SEARCH_KEYS = {
   all: ['search'] as const,
