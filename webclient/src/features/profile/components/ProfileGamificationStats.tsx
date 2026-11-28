@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Trophy } from 'lucide-react';
-import type { ProfileResponse } from '@/types/user.types';
+import type { ProfileResponse } from '../types/profile.types';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 

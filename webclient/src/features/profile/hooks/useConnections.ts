@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { userService } from '@/services/userService';
+import { userService } from '../services/userService';
 import type { CursorResponse, GlobalResponse } from '@/types/response.types';
 
 function useConnectionList<T, Page extends CursorResponse<T> & { nextCursor?: string | null }>(

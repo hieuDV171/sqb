@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { reactService, type ReactRequest } from '../services/reactService';
-import type { CursorResponse } from '@/types/user.types';
+import type { CursorResponse } from '@/types/response.types';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 import type { PostResponseDto } from '../types/post.types';
 

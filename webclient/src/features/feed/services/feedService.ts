@@ -1,6 +1,5 @@
 import { axiosClient } from '@/api/axiosClient';
-import type { GlobalResponse } from '@/types/response.types';
-import type { CursorResponse } from '@/types/user.types';
+import type { CursorResponse, GlobalResponse } from '@/types/response.types';
 import type { ActivityFeedItemDto, NewFeedCountResponseDto } from '../types/feed.types';
 import { normalizePostMedia, type ApiMedia } from '../utils/postMedia';
 

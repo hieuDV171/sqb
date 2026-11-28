@@ -19,7 +19,7 @@ import type {
   SendFriendRequestDto,
   AcceptFriendRequestDto,
   DeclineFriendRequestDto,
-} from '@/types/user.types';
+} from '../types/profile.types';
 
 export const userService = {
   // ==================== USER PROFILE ====================

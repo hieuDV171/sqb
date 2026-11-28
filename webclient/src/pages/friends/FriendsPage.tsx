@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { chatService } from '@/features/chat';
 import { ConnectionList, ConnectionRow, type ConnectionPerson } from '@/features/profile/components/ConnectionList';
 import { connectionDate, useFriendLists } from '@/features/profile/hooks/useConnections';
-import { userService } from '@/services/userService';
+import { userService } from '@/features/profile/services/userService';
 import { toast } from '@/stores/useToastStore';
 
 const tabs = [

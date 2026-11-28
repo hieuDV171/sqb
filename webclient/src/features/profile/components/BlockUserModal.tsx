@@ -5,7 +5,7 @@ import { Loader2, ShieldAlert } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
-import { userService } from '@/services/userService';
+import { userService } from '../services/userService';
 import { toast } from '@/stores/useToastStore';
 
 interface BlockUserModalProps {

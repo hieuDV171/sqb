@@ -4,7 +4,7 @@ import { Loader2, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { userService } from '@/services/userService';
+import { userService } from '../services/userService';
 import { toast } from '@/stores/useToastStore';
 
 const deadlineFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'short' });

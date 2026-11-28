@@ -25,7 +25,7 @@ import type {
   SingleUserImportDto,
 } from "@/features/admin/types/admin.types";
 import type { UserRole } from "@/features/auth/types/auth.types";
-import type { Gender } from "@/types/user.types";
+import type { Gender } from "@/features/profile/types/profile.types";
 import {
   FileSpreadsheet,
   Upload,

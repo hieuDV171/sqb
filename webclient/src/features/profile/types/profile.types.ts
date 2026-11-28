@@ -1,14 +1,5 @@
 import type { UserRole } from '@/features/auth/types/auth.types';
-import type { CursorResponse as BaseCursorResponse } from '@/types/response.types';
-
-export interface CursorPaginationDto {
-  before?: number | null;
-  after?: number | null;
-  hasPrev?: boolean;
-  hasNext?: boolean;
-}
-
-export type CursorResponse<T> = BaseCursorResponse<T>;
+import type { CursorPagination } from '@/types/response.types';
 
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
 
@@ -110,7 +101,7 @@ export interface FriendDto {
 export interface FriendListResponseDto {
   nextCursor?: string | null;
   items: FriendDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalFriends: number;
 }
 
@@ -124,7 +115,7 @@ export interface FriendRequestReceivedDto {
 export interface FriendRequestReceivedListResponseDto {
   nextCursor?: string | null;
   items: FriendRequestReceivedDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalPending: number;
 }
 
@@ -138,7 +129,7 @@ export interface FriendRequestSentDto {
 export interface FriendRequestSentListResponseDto {
   nextCursor?: string | null;
   items: FriendRequestSentDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalSent: number;
 }
 
@@ -172,7 +163,7 @@ export interface FollowingUserDto {
 export interface FollowingListResponseDto {
   nextCursor?: string | null;
   items: FollowingUserDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalFollowing: number;
 }
 
@@ -192,7 +183,7 @@ export interface FollowerUserDto {
 export interface FollowerListResponseDto {
   nextCursor?: string | null;
   items: FollowerUserDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalFollowers: number;
 }
 
@@ -233,6 +224,6 @@ export interface BlockedUserDto {
 export interface BlockedListResponseDto {
   nextCursor?: string | null;
   items: BlockedUserDto[];
-  pagination: CursorPaginationDto;
+  pagination: CursorPagination;
   totalBlocked: number;
 }

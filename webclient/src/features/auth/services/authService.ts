@@ -2,7 +2,7 @@ import { axiosClient } from '@/api/axiosClient';
 import { revokeAccessSession, withAuthSessionLock } from './accessSession';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { AuthResponse, ChangePasswordRequest, LoginRequest, RefreshTokenResponse } from '../types/auth.types';
-import type { GlobalResponse } from '../../../types/response.types';
+import type { GlobalResponse } from '@/types/response.types.ts';
 
 let pendingLogout: Promise<void> | undefined;
 

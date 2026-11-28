@@ -19,7 +19,7 @@ import type {
   DeleteMessageRequestDto,
 } from '../types/chat.types';
 import { toast } from '@/stores/useToastStore';
-import type { ProfileResponse } from '@/types/user.types';
+import type { ProfileResponse } from '@/features/profile/types/profile.types';
 import { CHAT_QUERY_KEYS } from '../chatQueryKeys';
 
 function isHiddenChatLocked(error: unknown) {

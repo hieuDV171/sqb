@@ -1,4 +1,4 @@
-import type { CursorResponse } from '@/types/user.types.ts';
+import type { CursorResponse } from '@/types/response.types.ts';
 import type { UserRole } from '@/features/auth/types/auth.types.ts';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 

@@ -7,7 +7,7 @@ import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { userService } from '@/services/userService';
+import { userService } from '../services/userService';
 import { toast } from '@/stores/useToastStore';
 import { useFollowLists } from '../hooks/useConnections';
 import { ConnectionList, ConnectionRow } from './ConnectionList';

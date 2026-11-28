@@ -1,5 +1,5 @@
 import type { UserRole } from '@/features/auth/types/auth.types';
-import type { Gender } from '@/types/user.types';
+import type { Gender } from '@/features/profile/types/profile.types';
 
 // ==========================================
 // ADMIN USER MANAGEMENT & IMPORT DTOS

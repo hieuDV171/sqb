@@ -16,6 +16,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Đăng nhập](../pages/auth/LoginPage.tsx) và [Thiết lập tài khoản](../pages/auth/AccountSetupPage.tsx) ghép màn hình từ Auth. Feature sở hữu [đăng nhập và đăng xuất](auth/hooks/useAuth.ts), [khôi phục phiên](auth/hooks/useSessionBootstrap.ts), [xoay token](auth/services/accessSession.ts) và nghiệp vụ thiết bị. [AuthSessionGate](../components/routing/AuthSessionGate.tsx) hiển thị trạng thái khởi động và tải trước route sau khi phiên hợp lệ. [App](../App.tsx) lắp các guard vào cây route, còn [cấu hình HTTP](../api/requestConfig.ts) cung cấp URL và header chung cho REST và STOMP.
 
+[Trang hồ sơ](../pages/profile/ProfilePage.tsx) đọc ID, chọn hồ sơ cá nhân hay hồ sơ người khác và quản lý vị trí cuộn. [ProfileScreen](profile/components/ProfileScreen.tsx) tải và ghép nội dung hồ sơ. [Trang danh sách chặn](../pages/profile/BlockedUsersPage.tsx) ghép [màn quản lý chặn](profile/components/BlockedUsers.tsx). Các màn này dùng [service Profile](profile/services/userService.ts) cho hồ sơ và kết nối người dùng.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

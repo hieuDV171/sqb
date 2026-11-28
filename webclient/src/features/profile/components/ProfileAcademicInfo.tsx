@@ -1,5 +1,5 @@
 import { GraduationCap } from 'lucide-react';
-import type { ProfileResponse } from '@/types/user.types';
+import type { ProfileResponse } from '../types/profile.types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 export function ProfileAcademicInfo({ profile }: { profile: ProfileResponse }) {
