@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useAddGroupMembers, useGroupMembers, useMessages, useRemoveGroupMember, useUpdateGroupInfo, useUpdateMemberRole } from '@/features/chat';
-import type { ConversationMemberDto, ConversationRole, GroupCandidateDto } from '@/features/chat';
+import { useAddGroupMembers, useGroupMembers, useMessages, useRemoveGroupMember, useUpdateGroupInfo, useUpdateMemberRole } from '../hooks/useChat';
+import type { ConversationMemberDto, ConversationRole, GroupCandidateDto } from '../types/chat.types';
 import { GroupCandidatePicker } from './GroupCandidatePicker';
 
 interface GroupMembersModalProps {

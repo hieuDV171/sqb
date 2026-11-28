@@ -1,26 +1,26 @@
 import { useCallback, useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { useChatStore } from '@/features/chat';
-import { ConversationList } from '@/features/chat';
-import { ChatWindow } from '@/features/chat';
-import { HiddenChatPinModal } from '@/features/chat';
-import { CreateGroupModal } from '@/features/chat';
-import { NewDirectChatModal } from '@/features/chat';
-import { GroupMembersModal } from '@/features/chat';
-import { GroupInvitationsModal } from '../components/GroupInvitationsModal';
-import { useGroupInvitations } from '@/features/chat';
-import { DeleteMessageModal } from '@/features/chat';
-import type { MessageDto } from '@/features/chat';
 import { MessageSquare, Users, MessageSquarePlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useGroupInvitations } from '../hooks/useChat';
+import { useChatStore } from '../stores/useChatStore';
+import type { MessageDto } from '../types/chat.types';
+import { ConversationList } from './ConversationList';
+import { ChatWindow } from './ChatWindow';
+import { HiddenChatPinModal } from './HiddenChatPinModal';
+import { CreateGroupModal } from './CreateGroupModal';
+import { NewDirectChatModal } from './NewDirectChatModal';
+import { GroupMembersModal } from './GroupMembersModal';
+import { GroupInvitationsModal } from './GroupInvitationsModal';
+import { DeleteMessageModal } from './DeleteMessageModal';
 
-export function MessagesPage() {
-  const { conversationId: paramConvId } = useParams<{ conversationId?: string }>();
-  const navigate = useNavigate();
+interface ChatInboxProps {
+  activeConversationId: number | null;
+  onSelectConversation: (id: number) => void;
+  onBackToList: () => void;
+}
 
+export function ChatInbox({ activeConversationId, onSelectConversation, onBackToList }: ChatInboxProps) {
   const setActiveConversationId = useChatStore((state) => state.setActiveConversationId);
-  const parsedId = Number(paramConvId);
-  const activeConversationId = Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : null;
   const selectedChatLocked = useChatStore((state) => activeConversationId !== null
     && !state.isPinUnlocked && state.hiddenConversationIds.includes(activeConversationId));
 
@@ -44,21 +44,13 @@ export function MessagesPage() {
     return () => setActiveConversationId(null);
   }, [activeConversationId, setActiveConversationId]);
 
-  const handleSelectConversation = (id: number) => {
-    navigate(`/messages/${id}`);
-  };
-
-  const handleBackToList = () => {
-    navigate('/messages');
-  };
-
   const closeConversationModals = useCallback(() => {
     setIsGroupMembersModalOpen(false);
     setDeleteModalState({ isOpen: false, message: null });
   }, []);
 
   return (
-    <div className="mx-auto flex h-[max(24rem,calc(100dvh-var(--app-header-height)-var(--app-mobile-nav-height)-4rem-env(safe-area-inset-bottom)))] max-w-7xl overflow-hidden rounded-2xl border border-border bg-card md:h-[max(24rem,calc(100dvh-var(--app-header-height)-3rem))] lg:h-[max(24rem,calc(100dvh-var(--app-header-height)-4rem))]">
+    <>
       {/* Cột trái: Danh sách hội thoại (Ẩn trên màn hình nhỏ nếu đang mở chat) */}
       <div
         className={`h-full min-h-0 w-full shrink-0 flex-col md:w-72 xl:w-96 ${
@@ -66,11 +58,11 @@ export function MessagesPage() {
         }`}
       >
         <ConversationList
-          onSelectConversation={handleSelectConversation}
+          onSelectConversation={onSelectConversation}
           onOpenNewDirectModal={() => setIsNewDirectModalOpen(true)}
           onOpenCreateGroupModal={() => setIsCreateGroupModalOpen(true)}
           onOpenPinModal={() => setIsPinModalOpen(true)}
-          onCloseConversation={handleBackToList}
+          onCloseConversation={onBackToList}
           onOpenGroupInvitations={() => {
             setIsGroupInvitationsOpen(true);
             void groupInvitations.refetch();
@@ -89,7 +81,7 @@ export function MessagesPage() {
           <ChatWindow
             key={activeConversationId}
             conversationId={activeConversationId}
-            onBack={handleBackToList}
+            onBack={onBackToList}
             onUnlock={() => setIsPinModalOpen(true)}
             onOpenGroupMembers={() => setIsGroupMembersModalOpen(true)}
             onOpenDeleteModal={(msg) => setDeleteModalState({ isOpen: true, message: msg })}
@@ -136,7 +128,7 @@ export function MessagesPage() {
         <GroupInvitationsModal
           invitations={groupInvitations}
           onClose={() => setIsGroupInvitationsOpen(false)}
-          onJoined={handleSelectConversation}
+          onJoined={onSelectConversation}
         />
       )}
       <HiddenChatPinModal
@@ -147,13 +139,13 @@ export function MessagesPage() {
       <CreateGroupModal
         isOpen={isCreateGroupModalOpen}
         onClose={() => setIsCreateGroupModalOpen(false)}
-        onCreated={(id) => handleSelectConversation(id)}
+        onCreated={onSelectConversation}
       />
 
       <NewDirectChatModal
         isOpen={isNewDirectModalOpen}
         onClose={() => setIsNewDirectModalOpen(false)}
-        onCreated={(id) => handleSelectConversation(id)}
+        onCreated={onSelectConversation}
       />
 
       {activeConversationId && !selectedChatLocked && (
@@ -172,6 +164,6 @@ export function MessagesPage() {
           onClose={() => setDeleteModalState({ isOpen: false, message: null })}
         />
       )}
-    </div>
+    </>
   );
 }

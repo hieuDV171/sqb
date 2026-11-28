@@ -1,9 +1,9 @@
 import { Form } from '@/components/ui/form';
 import { useState, useEffect } from 'react';
-import { useCreateGroupConversation } from '@/features/chat';
+import { useCreateGroupConversation } from '../hooks/useChat';
 import { Dialog } from '@base-ui/react/dialog';
 import { GroupCandidatePicker } from './GroupCandidatePicker';
-import type { GroupCandidateDto } from '@/features/chat';
+import type { GroupCandidateDto } from '../types/chat.types';
 import { mediaService } from '@/services/mediaService';
 import {
   Users,

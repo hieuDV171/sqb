@@ -1,7 +1,7 @@
 import { getAvatarInitial } from '@/lib/avatar';
 import { useNavigate } from 'react-router-dom';
-import { useChatStore } from '@/features/chat';
-import { useConversations } from '@/features/chat';
+import { useChatStore } from '../stores/useChatStore';
+import { useConversations } from '../hooks/useChat';
 import { ChatWindow } from './ChatWindow';
 import {
   Minus,

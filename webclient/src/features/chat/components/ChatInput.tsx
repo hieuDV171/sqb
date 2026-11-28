@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { useChatStore } from '@/features/chat';
+import { useChatStore } from '../stores/useChatStore';
 import { mediaService } from '@/services/mediaService';
-import type { MessageDto, MessageType } from '@/features/chat';
+import type { MessageDto, MessageType } from '../types/chat.types';
 import {
   Send,
   Image as ImageIcon,

@@ -5,8 +5,8 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { chatService } from '@/features/chat';
-import { useChatStore } from '@/features/chat';
+import { chatService } from '../services/chatService';
+import { useChatStore } from '../stores/useChatStore';
 import type {
   CreateDirectConversationDto,
   CreateGroupConversationDto,
@@ -17,11 +17,10 @@ import type {
   SetHiddenChatPinDto,
   UnlockHiddenChatDto,
   DeleteMessageRequestDto,
-} from '@/features/chat';
+} from '../types/chat.types';
 import { toast } from '@/stores/useToastStore';
 import type { ProfileResponse } from '@/types/user.types';
-
-const messageHistoryKey = 'messages';
+import { CHAT_QUERY_KEYS } from '../chatQueryKeys';
 
 function isHiddenChatLocked(error: unknown) {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '2411';
@@ -32,16 +31,6 @@ export function getGroupExitReason(error: unknown) {
   if (error.code === '2413') return 'removed';
   if (error.code === '2414') return 'inactive';
 }
-
-export const CHAT_QUERY_KEYS = {
-  conversations: ['conversations'] as const,
-  hiddenConversations: ['conversations', 'hidden'] as const,
-  groupMembers: (conversationId: number) => ['conversations', conversationId, 'members'] as const,
-  groupCandidates: ['group-candidates'] as const,
-  groupInvitations: ['group-invitations'] as const,
-  allMessages: [messageHistoryKey] as const,
-  messages: (conversationId: number) => [messageHistoryKey, conversationId] as const,
-};
 
 export function refreshGroupMembership(queryClient: QueryClient, conversationId: number) {
   return Promise.all([

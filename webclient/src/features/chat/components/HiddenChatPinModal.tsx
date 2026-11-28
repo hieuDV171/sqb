@@ -7,8 +7,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { ActionError } from '@/components/ui/action-error';
 import { useProfile } from '@/features/profile/hooks/useProfile';
 import { toast } from '@/stores/useToastStore';
-import { useSetHiddenPin, useUnlockHiddenChat } from '@/features/chat';
-import { useChatStore } from '@/features/chat';
+import { useSetHiddenPin, useUnlockHiddenChat } from '../hooks/useChat';
+import { useChatStore } from '../stores/useChatStore';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 
 const onlyPinDigits = (value: string) => value.replace(/[^0-9]/g, '').slice(0, 6);

@@ -13,7 +13,7 @@ export const routeModules = {
   SubmissionDetailPage: () => import('@/pages/session/SubmissionDetailPage').then((module) => ({ default: module.SubmissionDetailPage })),
   PracticeWorkspacePage: () => import('@/pages/session/PracticeWorkspacePage').then((module) => ({ default: module.PracticeWorkspacePage })),
   PracticeCatalogPage: () => import('@/pages/session/PracticeCatalogPage').then((module) => ({ default: module.PracticeCatalogPage })),
-  MessagesPage: () => import('@/features/chat/pages/MessagesPage').then((module) => ({ default: module.MessagesPage })),
+  MessagesPage: () => import('@/pages/chat/MessagesPage').then((module) => ({ default: module.MessagesPage })),
   ShopPage: () => import('@/pages/shop/ShopPage').then((module) => ({ default: module.ShopPage })),
   ProfilePage: () => import('@/pages/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })),
   FriendsPage: () => import('@/pages/friends/FriendsPage').then((module) => ({ default: module.FriendsPage })),

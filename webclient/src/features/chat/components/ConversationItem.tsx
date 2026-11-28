@@ -2,7 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
-import type { ConversationDto } from '@/features/chat';
+import type { ConversationDto } from '../types/chat.types';
 import { formatChatTime, truncate } from '../utils/chatUtils';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useChatPresenceStore } from '../stores/useChatPresenceStore';

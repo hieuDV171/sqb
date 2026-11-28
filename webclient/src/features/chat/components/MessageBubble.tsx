@@ -1,5 +1,5 @@
 import { getAvatarInitial } from '@/lib/avatar';
-import type { MessageDto } from '@/features/chat';
+import type { MessageDto } from '../types/chat.types';
 import { Reply, Trash2, Check, Ban, CornerDownRight } from 'lucide-react';
 
 interface MessageBubbleProps {

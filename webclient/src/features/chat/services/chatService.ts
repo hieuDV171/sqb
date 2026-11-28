@@ -20,7 +20,7 @@ import type {
   MessageListResponseDto,
   DeleteMessageRequestDto,
   DeleteMessageResponseDto,
-} from '@/features/chat';
+} from '../types/chat.types';
 
 export const chatService = {
   getPresence(conversationIds: number[], signal: AbortSignal) {
