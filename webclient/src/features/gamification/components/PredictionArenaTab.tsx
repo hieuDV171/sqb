@@ -22,9 +22,9 @@ import {
   usePredictGame1,
   usePredictGame4,
   useSubmitGame6,
-} from '@/features/gamification';
+} from '../hooks/useGamification';
 import { useGamificationSubjects } from '../hooks/useGamificationSubjects';
-import type { Game3Result, GamePredictionResponse, GameType } from '@/features/gamification';
+import type { Game3Result, GamePredictionResponse, GameType } from '../types/gamification.types';
 import { ErrorHunterTab } from './ErrorHunterTab';
 
 const tabs = [

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { gamificationService } from '@/features/gamification';
+import { gamificationService } from '../services/gamificationService';
 import type {
   LeaderboardPeriod,
   CosmeticType,
@@ -13,7 +13,7 @@ import type {
   UnequipCosmeticRequestDto,
   ReviewErrorRequest,
   MyInventoryResponseDto,
-} from '@/features/gamification';
+} from '../types/gamification.types';
 import { toast } from '@/stores/useToastStore';
 
 export const GAMIFICATION_KEYS = {

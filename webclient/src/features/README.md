@@ -10,6 +10,8 @@ Bảng tin là module mẫu. [Route Bảng tin](../pages/feed/FeedPage.tsx) gi�
 
 Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messages` và `/messages/:conversationId`. Trang truyền ID hội thoại và các thao tác điều hướng vào [ChatInbox](chat/components/ChatInbox.tsx). Hook và store dùng chung [khóa query](chat/chatQueryKeys.ts), còn [index.ts](chat/index.ts) xuất các điểm tích hợp cho phần còn lại của ứng dụng.
 
+[Bảng xếp hạng](../pages/leaderboard/LeaderboardPage.tsx) và [Cửa hàng](../pages/shop/ShopPage.tsx) dùng chung [điều hướng Gamification](../pages/gamification/GamificationRoute.tsx) để đọc tab và xử lý liên kết cũ. [GamificationHub](gamification/components/GamificationHub.tsx) ghép các tab với dữ liệu từ feature. [Store điểm danh](gamification/stores/useCheckInModalStore.ts) giữ trạng thái mở hộp thoại. [Store thông báo chưa đọc](notification/stores/useNotificationUnreadStore.ts) cấp số đếm cho Header và đọc được dữ liệu dưới khóa lưu trữ cũ.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

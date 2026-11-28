@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Flame, Check, Gift, CalendarCheck } from 'lucide-react';
-import { useGamificationStore } from '@/features/gamification';
-import { useDailyCheckIn } from '@/features/gamification';
+import { useCheckInModalStore } from '../stores/useCheckInModalStore';
+import { useDailyCheckIn } from '../hooks/useGamification';
 import { ActionError } from '@/components/ui/action-error';
 import { Button } from '@/components/ui/button';
 import { getActionErrorMessage } from '@/lib/errorMessage';
@@ -17,7 +17,7 @@ export function DailyCheckInModal({
   currentStreak = 0,
   hasCheckedInToday = false,
 }: DailyCheckInModalProps) {
-  const { isCheckInModalOpen, setCheckInModalOpen } = useGamificationStore();
+  const { isCheckInModalOpen, setCheckInModalOpen } = useCheckInModalStore();
   const checkInMutation = useDailyCheckIn();
   const resetCheckIn = checkInMutation.reset;
   const close = useCallback(() => {

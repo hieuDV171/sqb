@@ -1,5 +1,5 @@
-import { GamificationHubPage } from '@/features/gamification';
+import { GamificationRoute } from '../gamification/GamificationRoute';
 
 export function LeaderboardPage() {
-  return <GamificationHubPage initialTab="leaderboard" />;
+  return <GamificationRoute initialTab="leaderboard" />;
 }

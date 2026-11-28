@@ -1,7 +1,8 @@
 import { Award, CheckCircle, Flame, ShoppingBag, Target, Trophy } from 'lucide-react';
 import { SqbCoin } from '@/components/common/SqbCoin';
 import { Button } from '@/components/ui/button';
-import { useGamificationStore, type GamificationTab } from '@/features/gamification';
+import { useCheckInModalStore } from '../stores/useCheckInModalStore';
+import type { GamificationTab } from '../types/gamification.types';
 
 const sections = [
   { id: 'leaderboard', label: 'Bảng xếp hạng', icon: Trophy },
@@ -20,7 +21,7 @@ interface GamificationHeaderProps {
 }
 
 export function GamificationHeader({ userCoins, streakCount, hasCheckedInToday, currentTab, onTabChange, onRetryCheckIn }: GamificationHeaderProps) {
-  const setCheckInModalOpen = useGamificationStore(state => state.setCheckInModalOpen);
+  const setCheckInModalOpen = useCheckInModalStore(state => state.setCheckInModalOpen);
   const selectedTab = currentTab;
 
   return (

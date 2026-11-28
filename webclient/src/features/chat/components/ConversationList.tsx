@@ -12,7 +12,7 @@ import {
   useLeaveGroup,
 } from '../hooks/useChat';
 import { useChatStore } from '../stores/useChatStore';
-import { chatService } from '../services/chatService';
+import { chatService } from '@/features/chat';
 import { ConversationItem } from './ConversationItem';
 import type { ConversationListResponseDto } from '../types/chat.types';
 import {

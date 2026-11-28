@@ -31,7 +31,7 @@ import type {
   GamePredictionResponse,
   MyPredictionsResponse,
   ReviewErrorRequest,
-} from '@/features/gamification';
+} from '../types/gamification.types';
 
 export const gamificationService = {
   // ==========================================

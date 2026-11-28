@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionService } from '@/features/session/services/sessionService';
 import { toast } from '@/stores/useToastStore';
-import { gamificationService } from '@/features/gamification';
-import type { RebuildLeaderboardRequest } from '@/features/gamification';
+import { gamificationService } from '../services/gamificationService';
+import type { RebuildLeaderboardRequest } from '../types/gamification.types';
 
 export function useAdminLeaderboardSubjects() {
   return useQuery({

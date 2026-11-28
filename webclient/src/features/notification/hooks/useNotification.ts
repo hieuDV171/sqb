@@ -8,7 +8,7 @@ import type {
   NotificationListResponseDto,
 } from '@/features/notification';
 import { toast } from '@/stores/useToastStore';
-import { useGamificationStore } from '@/stores/useGamificationStore';
+import { useNotificationUnreadStore } from '../stores/useNotificationUnreadStore';
 
 export const NOTIFICATION_KEYS = {
   all: ['notifications'] as const,
@@ -30,7 +30,7 @@ export function useNotificationClock() {
 }
 
 export function useNotifications({ limit = 20 } = {}) {
-  const setUnread = useGamificationStore((s) => s.setUnreadNotifications);
+  const setUnread = useNotificationUnreadStore((s) => s.setUnreadNotifications);
 
   return useInfiniteQuery({
     queryKey: NOTIFICATION_KEYS.list(limit),
@@ -68,7 +68,7 @@ export function useNotificationRealtime() {
 
 export function useMarkAsRead() {
   const queryClient = useQueryClient();
-  const setGamificationUnread = useGamificationStore((s) => s.setUnreadNotifications);
+  const setUnread = useNotificationUnreadStore((s) => s.setUnreadNotifications);
 
   return useMutation({
     mutationFn: (notificationId: number | string) =>
@@ -87,10 +87,10 @@ export function useMarkAsRead() {
       );
       if (!isKnownUnread) return;
 
-      const previousUnreadCount = useGamificationStore.getState().unreadNotifications;
+      const previousUnreadCount = useNotificationUnreadStore.getState().unreadNotifications;
 
-      // 3. Optimistic Update: Giảm badge đếm trên HUD Store ngay lập tức (không để âm)
-      setGamificationUnread(Math.max(0, previousUnreadCount - 1));
+      // 3. Giảm số thông báo chưa đọc ngay lập tức (không để âm)
+      setUnread(Math.max(0, previousUnreadCount - 1));
 
       // Cập nhật ngay readAt cho thông báo đó trong cache (chấm xanh biến mất ở 0ms)
       const nowIso = new Date().toISOString();
@@ -118,14 +118,14 @@ export function useMarkAsRead() {
         }
       }
       if (context?.previousUnreadCount !== undefined) {
-        setGamificationUnread(context.previousUnreadCount);
+        setUnread(context.previousUnreadCount);
       }
       console.warn('[Notifications] Không thể đánh dấu đã đọc trong nền.');
     },
     onSuccess: (res, notificationId) => {
       if (!res.data) return;
       const { unreadCount, readAt } = res.data;
-      setGamificationUnread(unreadCount);
+      setUnread(unreadCount);
       queryClient.setQueriesData<NotificationPages>(
         { queryKey: NOTIFICATION_KEYS.lists },
         (oldData) => oldData && ({
@@ -172,7 +172,7 @@ export function usePushNotificationClick() {
 
 export function useMarkAllAsRead() {
   const queryClient = useQueryClient();
-  const setGamificationUnread = useGamificationStore((s) => s.setUnreadNotifications);
+  const setUnread = useNotificationUnreadStore((s) => s.setUnreadNotifications);
 
   return useMutation({
     mutationFn: () => notificationService.markAllAsRead(),
@@ -184,10 +184,10 @@ export function useMarkAllAsRead() {
       const previousNotifications = queryClient.getQueriesData<NotificationPages>({
         queryKey: NOTIFICATION_KEYS.lists,
       });
-      const previousUnreadCount = useGamificationStore.getState().unreadNotifications;
+      const previousUnreadCount = useNotificationUnreadStore.getState().unreadNotifications;
 
       // 3. Optimistic Update: Xóa sạch unread về 0 ngay lập tức (0ms)
-      setGamificationUnread(0);
+      setUnread(0);
 
       const nowIso = new Date().toISOString();
       queryClient.setQueriesData<NotificationPages>(
@@ -212,7 +212,7 @@ export function useMarkAllAsRead() {
         }
       }
       if (context?.previousUnreadCount !== undefined) {
-        setGamificationUnread(context.previousUnreadCount);
+        setUnread(context.previousUnreadCount);
       }
     },
     onSuccess: () => {

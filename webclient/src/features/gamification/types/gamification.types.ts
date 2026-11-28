@@ -1,5 +1,7 @@
 import type { CursorPagination } from '@/types/response.types';
 
+export type GamificationTab = 'leaderboard' | 'shop' | 'predictions' | 'badges';
+
 // ==========================================
 // 1. LEADERBOARD & CHECK-IN TYPES
 // ==========================================

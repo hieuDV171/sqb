@@ -8,8 +8,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { useLeaderboard } from '@/features/gamification';
-import type { LeaderboardEntryDto, LeaderboardPeriod } from '@/features/gamification';
+import { useLeaderboard } from '../hooks/useGamification';
+import type { LeaderboardEntryDto, LeaderboardPeriod } from '../types/gamification.types';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { useGamificationSubjects } from '../hooks/useGamificationSubjects';
 

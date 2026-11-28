@@ -27,7 +27,7 @@ import { useHasUnreadMessages } from '@/features/chat/hooks/useChat';
 import { NotificationDropdown } from '@/features/notification';
 import { GlobalSearchModal } from '@/features/search';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useGamificationStore } from '@/stores/useGamificationStore';
+import { useNotificationUnreadStore } from '@/features/notification/stores/useNotificationUnreadStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useAuth } from '@/hooks/useAuth';
 import { useStompStatus } from '@/lib/stompClient';
@@ -48,7 +48,7 @@ export function Header({ isMobileMenuOpen, onToggleMobileMenu }: HeaderProps) {
   const { user } = useAuthStore();
   const avatarName = useCurrentUserAvatarName(user);
   const hasUnreadMessages = useHasUnreadMessages();
-  const { unreadNotifications } = useGamificationStore();
+  const unreadNotifications = useNotificationUnreadStore((state) => state.unreadNotifications);
   const { theme, toggleTheme } = useThemeStore();
   const { logout } = useAuth();
   const stompStatus = useStompStatus();
