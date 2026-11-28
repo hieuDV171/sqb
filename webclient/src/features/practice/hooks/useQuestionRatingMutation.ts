@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { practiceService } from '@/features/practice';
+import { practiceService } from '../services/practiceService';
 import type {
   RateQuestionRequest,
   RateQuestionResponse,
   SessionQuestionsResponse,
-} from '@/features/practice';
+} from '../types/practice.types';
 
 interface RateMutationParams {
   questionId: number;

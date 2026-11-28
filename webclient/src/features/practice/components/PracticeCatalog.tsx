@@ -1,22 +1,24 @@
 import { Form } from '@/components/ui/form';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePracticeCatalog, PracticeSetCard } from '@/features/practice';
+import { usePracticeCatalog } from '../hooks/usePracticeCatalog';
+import { PracticeSetCard } from './PracticeSetCard';
 import { sessionService } from '@/features/session/services/sessionService';
 import { StudySubjectSelect } from '@/features/session/components/StudySubjectSelect';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
-import { StudyHeader } from './StudyHeader';
-import { StudyNavigation } from './StudyNavigation';
 
-export function PracticeCatalogPage() {
-  const [params, setParams] = useSearchParams();
-  const subjectId = Number(params.get('subject'));
-  const selectedSubjectId = Number.isSafeInteger(subjectId) && subjectId > 0 ? subjectId : undefined;
-  const query = params.get('q')?.slice(0, 120).trim() ?? '';
+interface PracticeCatalogProps {
+  selectedSubjectId?: number;
+  query: string;
+  catalogSearch: string;
+  onSubjectChange: (value?: number) => void;
+  onSearch: (value: string) => void;
+}
+
+export function PracticeCatalog({ selectedSubjectId, query, catalogSearch, onSubjectChange, onSearch }: PracticeCatalogProps) {
   const subjects = useQuery({
     queryKey: ['subjects', 'practice-catalog'],
     queryFn: async () => (await sessionService.getAllSubjects()).data ?? [],
@@ -30,25 +32,15 @@ export function PracticeCatalogPage() {
     sessions.data?.pages.length ?? 0,
   );
 
-  function setFilter(name: 'subject' | 'q', value?: string) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setParams(next);
-  }
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <StudyHeader section="Ngân hàng câu hỏi" title="Kho luyện tập" description="Tìm bộ câu hỏi theo môn học, luyện tập và thảo luận cùng cộng đồng." />
-      <StudyNavigation current="/questions/practice" />
-
+    <>
       <section aria-label="Lọc bộ câu hỏi" className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <StudySubjectSelect subjects={subjects.data ?? []} value={selectedSubjectId}
-            onChange={(value) => setFilter('subject', value?.toString())} />
+            onChange={onSubjectChange} />
           <Form className="flex min-w-0 items-end gap-2" onSubmit={(event) => {
             event.preventDefault();
-            setFilter('q', String(new FormData(event.currentTarget).get('q') ?? '').trim());
+            onSearch(String(new FormData(event.currentTarget).get('q') ?? '').trim());
           }}>
             <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium">
               <span className="block">Tìm bộ câu hỏi</span>
@@ -77,7 +69,7 @@ export function PracticeCatalogPage() {
         <>
           {sets.length ? (
             <div className="grid gap-4 md:grid-cols-2">
-              {sets.map((session) => <PracticeSetCard key={session.sessionId} session={session} catalogSearch={params.toString()} />)}
+              {sets.map((session) => <PracticeSetCard key={session.sessionId} session={session} catalogSearch={catalogSearch} />)}
             </div>
           ) : (
             <div className="rounded-2xl border border-border bg-card p-8 text-center">
@@ -106,6 +98,6 @@ export function PracticeCatalogPage() {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }

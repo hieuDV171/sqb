@@ -18,6 +18,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang hồ sơ](../pages/profile/ProfilePage.tsx) đọc ID, chọn hồ sơ cá nhân hay hồ sơ người khác và quản lý vị trí cuộn. [ProfileScreen](profile/components/ProfileScreen.tsx) tải và ghép nội dung hồ sơ. [Trang danh sách chặn](../pages/profile/BlockedUsersPage.tsx) ghép [màn quản lý chặn](profile/components/BlockedUsers.tsx). Các màn này dùng [service Profile](profile/services/userService.ts) cho hồ sơ và kết nối người dùng.
 
+[Trang kho luyện tập](../pages/practice/PracticeCatalogPage.tsx) quản lý bộ lọc trong URL. [Trang làm bài](../pages/practice/PracticeWorkspacePage.tsx) đọc phiên, câu hỏi được liên kết và trạng thái thảo luận, rồi tính đường quay về kho. [PracticeCatalog](practice/components/PracticeCatalog.tsx) tải danh sách bộ câu hỏi. [PracticeWorkspace](practice/components/PracticeWorkspace.tsx) tải câu hỏi, gửi đáp án và hiển thị tiến độ từ dữ liệu Practice.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

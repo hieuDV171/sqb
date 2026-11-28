@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { PracticeQuestionDto, SessionQuestionsResponse } from '@/features/practice';
+import type { PracticeQuestionDto, SessionQuestionsResponse } from '../types/practice.types';
 
 export function updatePracticeQuestion(
   queryClient: QueryClient,

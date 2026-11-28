@@ -1,66 +1,43 @@
 import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { reactService, type ReactionType } from '@/features/feed/services/reactService';
 import { getActionErrorMessage } from '@/lib/errorMessage';
-import { updatePracticeQuestion } from '@/features/practice/hooks/updatePracticeQuestion';
+import { updatePracticeQuestion } from '../hooks/updatePracticeQuestion';
+import { usePracticeSession } from '../hooks/usePracticeSession';
+import { usePracticeAnswer } from '../hooks/usePracticeAnswer';
 import {
   ArrowLeft,
   Award,
   MessageSquare,
 } from 'lucide-react';
-import {
-  usePracticeSession,
-  usePracticeAnswer,
-  PracticeSkeleton,
-  PracticeEmptyState,
-  PracticeProgressBar,
-  PracticeQuestionCard,
-  PracticeSummaryModal,
-  QuestionStatsModal,
-  QuestionRateModal,
-  QuestionDiscussionModal,
-} from '@/features/practice';
+import { PracticeSkeleton } from './PracticeSkeleton';
+import { PracticeEmptyState } from './PracticeEmptyState';
+import { PracticeProgressBar } from './PracticeProgressBar';
+import { PracticeQuestionCard } from './PracticeQuestionCard';
+import { PracticeSummaryModal } from './PracticeSummaryModal';
+import { QuestionStatsModal } from './QuestionStatsModal';
+import { QuestionRateModal } from './QuestionRateModal';
+import { QuestionDiscussionModal } from './QuestionDiscussionModal';
 import { ErrorState } from '@/components/ui/error-state';
-import { SessionDiscussionPanel } from '@/features/practice/components/SessionDiscussionPanel';
+import { SessionDiscussionPanel } from './SessionDiscussionPanel';
 import { Button } from '@/components/ui/button';
-import { StudyHeader } from './StudyHeader';
+import { StudyHeader } from '@/components/layout/StudyHeader';
 
-export function PracticeWorkspacePage() {
-  const { sessionId } = useParams<{ sessionId: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { state } = useLocation();
-  const questionId = Number(searchParams.get('questionId'));
-  const catalogSearch = state?.practiceCatalogSearch;
-  const fromCatalog = typeof catalogSearch === 'string';
-  return (
-    <PracticeWorkspace
-      key={`${sessionId}:${questionId}`}
-      numericSessionId={Number(sessionId)}
-      initialQuestionId={questionId}
-      isSessionDiscussionOpen={searchParams.get('discussion') === 'session'}
-      onSessionDiscussionChange={(open) => {
-        const params = new URLSearchParams(searchParams);
-        if (open) params.set('discussion', 'session');
-        else params.delete('discussion');
-        setSearchParams(params, { replace: true, state, preventScrollReset: true });
-      }}
-      returnTo={fromCatalog ? `/questions/practice${catalogSearch ? `?${catalogSearch}` : ''}` : '/questions'}
-      returnLabel={fromCatalog ? 'Kho luyện tập' : 'Ngân hàng câu hỏi'}
-    />
-  );
-}
-
-function PracticeWorkspace({ numericSessionId, initialQuestionId, isSessionDiscussionOpen, onSessionDiscussionChange, returnTo, returnLabel }: {
+interface PracticeWorkspaceProps {
   numericSessionId: number;
   initialQuestionId: number;
   isSessionDiscussionOpen: boolean;
   onSessionDiscussionChange: (open: boolean) => void;
   returnTo: string;
   returnLabel: string;
-}) {
-  const navigate = useNavigate();
+  onReturn: () => void;
+}
+
+export function PracticeWorkspace({
+  numericSessionId, initialQuestionId, isSessionDiscussionOpen, onSessionDiscussionChange, returnTo, returnLabel, onReturn,
+}: PracticeWorkspaceProps) {
   const queryClient = useQueryClient();
   const { data: sessionData, isLoading, isError, error, refetch } =
     usePracticeSession(numericSessionId);
@@ -229,7 +206,7 @@ function PracticeWorkspace({ numericSessionId, initialQuestionId, isSessionDiscu
           title="Phiên này chưa có câu hỏi nào"
           message="Các câu hỏi trong phiên đang chờ giảng viên hoàn tất duyệt hoặc chưa được thêm vào."
           actionText={returnLabel}
-          onAction={() => navigate(returnTo)}
+          onAction={onReturn}
         />
       </div>
     );

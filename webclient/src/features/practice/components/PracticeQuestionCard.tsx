@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, BarChart3, Check, Heart, Lightbulb, Maximize2, M
 import { ActionError } from '@/components/ui/action-error';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { PracticeQuestionDto } from '@/features/practice';
+import type { PracticeQuestionDto } from '../types/practice.types';
 
 interface PracticeQuestionCardProps {
   question: PracticeQuestionDto;

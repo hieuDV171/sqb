@@ -10,7 +10,7 @@ import type {
   QuestionRatingsResponse,
   PracticeCatalogParams,
   PracticeCatalogResponse,
-} from '@/features/practice';
+} from '../types/practice.types';
 
 export const practiceService = {
   getPracticeCatalog(params: PracticeCatalogParams) {

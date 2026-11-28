@@ -7,11 +7,11 @@ import { ShieldAlert, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { cn } from '@/lib/utils';
-import { useQuestionRatingMutation } from '@/features/practice';
-import { useQuestionRatings } from '@/features/practice';
+import { useQuestionRatingMutation } from '../hooks/useQuestionRatingMutation';
+import { useQuestionRatings } from '../hooks/useQuestionRatings';
 import { updatePracticeQuestion } from '../hooks/updatePracticeQuestion';
-import { practiceService } from '@/features/practice';
-import type { MyInteractionDto } from '@/features/practice';
+import { practiceService } from '../services/practiceService';
+import type { MyInteractionDto } from '../types/practice.types';
 
 interface QuestionRateModalProps {
   questionId: number;

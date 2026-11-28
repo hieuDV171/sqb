@@ -17,8 +17,8 @@ import {
   type MySubmissionDetailResponse,
   type UpdateSubmissionSessionRequest,
 } from '@/features/session';
-import { StudyHeader } from './StudyHeader';
-import { StudyNavigation } from './StudyNavigation';
+import { StudyHeader } from '@/components/layout/StudyHeader';
+import { StudyNavigation } from '@/components/layout/StudyNavigation';
 
 export function SessionsPage() {
   const [searchParams] = useSearchParams();
