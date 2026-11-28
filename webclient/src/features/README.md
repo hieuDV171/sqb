@@ -34,6 +34,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang danh sách lớp](../pages/lecturer/CourseClassesPage.tsx) giữ bộ lọc học kỳ trong URL. [Trang chi tiết lớp](../pages/lecturer/CourseClassDetailPage.tsx) đọc ID và giữ đường quay lại danh sách. [CourseClassList](course-class/components/CourseClassList.tsx) quản lý danh sách và tạo lớp, còn [CourseClassDetail](course-class/components/CourseClassDetail.tsx) tải chi tiết, lọc sinh viên và mở hộp thoại ghi danh.
 
+[Trang Bạn bè](../pages/friends/FriendsPage.tsx) giữ tab trong URL và điều hướng đến hội thoại. [FriendsHub](friends/components/FriendsHub.tsx) quản lý danh sách, nhận, từ chối và rút lời mời. Hồ sơ gửi lời mời qua [hook kết bạn](friends/hooks/useProfileFriendship.ts), còn Chat đọc cùng [danh sách bạn bè](friends/hooks/useFriendLists.ts) để chọn người nhắn tin.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

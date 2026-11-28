@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { userService } from '../services/userService';
 import { chatService } from '@/features/chat';
+import { useProfileFriendship } from '@/features/friends/hooks/useProfileFriendship';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
@@ -115,32 +116,16 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
     },
   });
 
-  const friendMutation = useMutation({
-    mutationFn: async (action: 'send' | 'unfriend') => {
-      if (action === 'send') {
-        const { data } = await userService.sendFriendRequest({ addresseeId: profile.userId });
-        return data.status;
-      }
-      await userService.unfriend(profile.userId);
-      return 'NONE' as const;
-    },
-    onMutate: () => { setActionError(undefined); },
-    onSuccess: async (status, action) => {
-      if (action === 'unfriend') toast.info('Đã hủy kết bạn');
-      else toast.success(status === 'ACCEPTED' ? 'Hai bạn đã là bạn bè' : 'Đã gửi lời mời kết bạn');
-      const refresh = [profileKey, ['userProfile', 'me'], ['myFriends'], ['receivedRequests'],
-        ['sentRequests'], ['followingList'], ['followersList']].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      );
-      if (action === 'unfriend' || status === 'ACCEPTED') {
-        refresh.push(queryClient.resetQueries({ queryKey: ['profile-posts', profile.userId], exact: true }));
-      }
-      await Promise.all(refresh);
-    },
-    onError: (error) => {
-      setActionError(getActionErrorMessage(error, 'Không thể cập nhật kết bạn. Hãy thử lại.'));
-    },
-  });
+  const friendMutation = useProfileFriendship(profile.userId);
+
+  function changeFriendship(action: 'send' | 'unfriend') {
+    setActionError(undefined);
+    friendMutation.mutate(action, {
+      onError: (error) => {
+        setActionError(getActionErrorMessage(error, 'Không thể cập nhật kết bạn. Hãy thử lại.'));
+      },
+    });
+  }
 
   const messageMutation = useMutation({
     mutationFn: async () => {
@@ -212,7 +197,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
                   {isPeer && (isFriend ? (
                     <ProfileActionMenu trigger={<Button variant="outline"><UserCheck aria-hidden="true" /> Bạn bè</Button>}>
                       <Menu.Item className={actionItemClass} disabled={relationshipBusy}
-                        onClick={() => friendMutation.mutate('unfriend')}>
+                        onClick={() => changeFriendship('unfriend')}>
                         <UserMinus className="size-4" aria-hidden="true" /> Hủy kết bạn
                       </Menu.Item>
                     </ProfileActionMenu>
@@ -221,7 +206,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
                       <Clock aria-hidden="true" /> Lời mời đang chờ
                     </Button>
                   ) : (
-                    <Button disabled={relationshipBusy} onClick={() => friendMutation.mutate('send')}>
+                    <Button disabled={relationshipBusy} onClick={() => changeFriendship('send')}>
                       {friendMutation.isPending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
                       Kết bạn
                     </Button>
