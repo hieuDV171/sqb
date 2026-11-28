@@ -2,14 +2,6 @@ import React, { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import {
   X,
-  Clock,
-  Eye,
-  CheckCircle2,
-  Check,
-  Copy,
-  User,
-  Bot,
-  Lightbulb,
   Edit3,
   Trash2,
   BookOpen,
@@ -17,14 +9,14 @@ import {
   MessageSquare,
   Heart,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import type {
   MySubmissionDetailResponse,
   SessionStatus,
 } from '../types/session.types';
-import { QuestionReviewResult } from './QuestionReviewResult';
-import { questionDifficultyLabels } from '@/lib/questionDifficulty';
 import { SubmissionReviewNotice } from './SubmissionReviewNotice';
+import { SubmissionCodeButton } from './SubmissionCodeButton';
+import { SubmissionQuestionCard } from './SubmissionQuestionCard';
+import { SubmissionStatusBadge } from './SubmissionStatusBadge';
 import { ErrorState } from '@/components/ui/error-state';
 import { Button } from '@/components/ui/button';
 
@@ -49,55 +41,12 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   onEdit,
   onDelete,
 }) => {
-  const [copied, setCopied] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleCopyCode = () => {
-    if (!detail?.sessionCode) return;
-    navigator.clipboard.writeText(detail.sessionCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const effectiveStatus: SessionStatus = detail?.status ?? 'PENDING';
 
-  const getStatusBadge = (status: SessionStatus) => {
-    switch (status) {
-      case 'PENDING':
-        return {
-          label: 'Chờ duyệt',
-          icon: Clock,
-          className:
-            'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        };
-      case 'REVIEWING':
-        return {
-          label: 'Đang xem xét',
-          icon: Eye,
-          className:
-            'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        };
-      case 'RESOLVED':
-        return {
-          label: 'Đã xét duyệt',
-          icon: CheckCircle2,
-          className:
-            'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-        };
-      default:
-        return {
-          label: 'Chờ duyệt',
-          icon: Clock,
-          className:
-            'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        };
-    }
-  };
-
-  const statusBadge = getStatusBadge(effectiveStatus);
-  const StatusIcon = statusBadge.icon;
   const isEditable = effectiveStatus === 'PENDING';
 
   return (
@@ -113,28 +62,9 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
                 {detail?.subjectCode || 'MÔN HỌC'}
               </span>
 
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-foreground hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              >
-                <span>{detail?.sessionCode}</span>
-                {copied ? (
-                  <Check className="w-3 h-3 text-emerald-500" />
-                ) : (
-                  <Copy className="w-3 h-3 text-slate-400" />
-                )}
-              </button>
+              {detail?.sessionCode && <SubmissionCodeButton key={detail.sessionCode} sessionCode={detail.sessionCode} />}
 
-              <span
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border',
-                  statusBadge.className
-                )}
-              >
-                <StatusIcon className="w-3 h-3" />
-                <span>{statusBadge.label}</span>
-              </span>
+              <SubmissionStatusBadge status={effectiveStatus} compact />
             </div>
 
             <Dialog.Title className="wrap-break-word text-lg font-bold text-foreground sm:text-xl">
@@ -190,123 +120,14 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
                 </div>
 
                 <div className="space-y-4">
-                  {detail.questions?.map((q, idx) => (
-                    <div
-                      key={q.questionId || idx}
-                      className="bg-white dark:bg-slate-900 border border-border rounded-2xl p-4 sm:p-5 shadow-xs space-y-3"
-                    >
-                      {/* Question Header */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-indigo-100/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-                          Câu {idx + 1}
-                        </span>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          {q.source === 'LLM' ? (
-                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 font-medium">
-                              <Bot className="w-3 h-3" />
-                              <span>AI Generated</span>
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-foreground font-medium">
-                              <User className="w-3 h-3" />
-                              <span>Tự soạn thảo</span>
-                            </span>
-                          )}
-
-                          {q.confidenceScore != null && (
-                            <span className="text-[11px] text-slate-400 font-mono">
-                              Độ tự tin: {q.confidenceScore.toFixed(1)}/4.0
-                            </span>
-                          )}
-                          <span className="text-xs text-muted-foreground">
-                            Độ khó · {questionDifficultyLabels[q.difficulty ?? 'UNCLASSIFIED']}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Question Content */}
-                      <p className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap">
-                        {q.content}
-                      </p>
-
-                      <QuestionReviewResult
-                        status={q.status}
-                        rejectionCode={q.rejectionCode}
-                        rejectionReason={q.rejectionReason}
-                      />
-
-                      {/* Question Media Images */}
-                      {q.imageUrls && q.imageUrls.length > 0 && (
-                        <div className="flex gap-2 flex-wrap pt-1">
-                          {q.imageUrls.map((img, i) => (
-                            <img
-                              key={i}
-                              src={img}
-                              alt={`Minh họa câu hỏi ${idx + 1}`}
-                              onClick={() => setZoomedImage(img)}
-                              className="w-24 h-24 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-zoom-in hover:opacity-90 transition-opacity"
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Options */}
-                      <div className="space-y-2 pt-2">
-                        {q.options?.map((opt) => (
-                          <div
-                            key={opt.key}
-                            className={cn(
-                              'p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-3 transition-colors',
-                              opt.isCorrect
-                                ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-200 font-medium'
-                                : 'bg-slate-50/70 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/60 text-foreground'
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                'w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0',
-                                opt.isCorrect
-                                  ? 'bg-emerald-600 text-white shadow-xs'
-                                  : 'bg-slate-200 dark:bg-slate-700 text-foreground'
-                              )}
-                            >
-                              {opt.key}
-                            </span>
-
-                            <div className="flex-1 space-y-1.5 min-w-0">
-                              <p className="leading-snug">{opt.text}</p>
-                              {opt.mediaUrl && (
-                                <img
-                                  src={opt.mediaUrl}
-                                  alt={`Đáp án ${opt.key}`}
-                                  onClick={() => setZoomedImage(opt.mediaUrl!)}
-                                  className="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700 cursor-zoom-in mt-1"
-                                />
-                              )}
-                            </div>
-
-                            {opt.isCorrect && (
-                              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Đáp án đúng</span>
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Explanation */}
-                      {q.explanation && (
-                        <div className="p-3 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-                          <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                          <div>
-                            <span className="font-bold">Giải thích: </span>
-                            <span className="leading-relaxed">{q.explanation}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                  {detail.questions?.map((question, index) => (
+                    <SubmissionQuestionCard
+                      key={question.questionId || index}
+                      question={question}
+                      number={index + 1}
+                      onZoom={setZoomedImage}
+                      compact
+                    />
                   ))}
                 </div>
               </div>

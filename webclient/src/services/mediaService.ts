@@ -95,6 +95,12 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
   });
 }
 
+function throwPresignedUploadError(error: unknown): never {
+  const message = typeof error === 'object' && error !== null &&
+    'message' in error && typeof error.message === 'string' ? error.message : undefined;
+  throw new Error(message || 'Tải tệp media lên S3/R2 thất bại', { cause: error });
+}
+
 export const mediaService = {
   /**
    * Upload file media qua Presigned URL. Mặc định nén ảnh, trừ khi cần giữ bản gốc.
@@ -106,49 +112,38 @@ export const mediaService = {
     purpose: MediaPurpose = 'QUESTION',
     options?: { preserveOriginal?: boolean },
   ): Promise<{ objectKey: string; publicUrl: string; expiresInSeconds: number }> => {
-    try {
-      // Tự động nén ảnh sang WebP (giảm 90-95% dung lượng) trước khi xin presign và upload
-      const processedFile = options?.preserveOriginal ? file : await compressImageIfNeeded(file, purpose);
+    const processedFile = options?.preserveOriginal
+      ? file
+      : await compressImageIfNeeded(file, purpose).catch(throwPresignedUploadError);
+    const contentType = processedFile.type || 'application/octet-stream';
+    const presignPayload: PresignMediaRequest = {
+      files: [{
+        fileName: processedFile.name,
+        fileSize: processedFile.size,
+        contentType,
+        purpose,
+      }],
+    };
 
-      const presignPayload: PresignMediaRequest = {
-        files: [
-          {
-            fileName: processedFile.name,
-            fileSize: processedFile.size,
-            contentType: processedFile.type || 'application/octet-stream',
-            purpose,
-          },
-        ],
-      };
-
-      // Bước 1: Lấy Presigned URL từ Backend Spring Boot
-      const presignRes = await axiosClient.post<GlobalResponse<PresignMediaResponse>, GlobalResponse<PresignMediaResponse>>(
-        '/medias/presign',
-        presignPayload
-      );
-
-      const presignedItem = presignRes.data?.presignedUrls?.[0];
-      if (!presignedItem || !presignedItem.uploadUrl) {
-        throw new Error('Không nhận được Presigned Upload URL từ máy chủ');
-      }
-
-      // Bước 2: Dùng axios thông thường (không kèm header Bearer token của App) để PUT trực tiếp lên Cloudflare R2
-      await axios.put(presignedItem.uploadUrl, processedFile, {
-        headers: {
-          'Content-Type': processedFile.type || 'application/octet-stream',
-        },
-      });
-
-      return {
-        objectKey: presignedItem.objectKey,
-        publicUrl: presignedItem.publicUrl,
-        expiresInSeconds: presignedItem.expiresInSeconds,
-      };
-    } catch (error) {
-      const message = typeof error === 'object' && error !== null &&
-        'message' in error && typeof error.message === 'string' ? error.message : undefined;
-      throw new Error(message || 'Tải tệp media lên S3/R2 thất bại', { cause: error });
+    const presignRes = await axiosClient.post<GlobalResponse<PresignMediaResponse>, GlobalResponse<PresignMediaResponse>>(
+      '/medias/presign',
+      presignPayload,
+    ).catch(throwPresignedUploadError);
+    const presignedItem = presignRes?.data?.presignedUrls?.[0];
+    if (!presignedItem?.uploadUrl) {
+      throw new Error('Không nhận được Presigned Upload URL từ máy chủ');
     }
+
+    // PUT trực tiếp lên R2 bằng axios thường để không gửi Bearer token của App.
+    await axios.put(presignedItem.uploadUrl, processedFile, {
+      headers: { 'Content-Type': contentType },
+    }).catch(throwPresignedUploadError);
+
+    return {
+      objectKey: presignedItem.objectKey,
+      publicUrl: presignedItem.publicUrl,
+      expiresInSeconds: presignedItem.expiresInSeconds,
+    };
   },
 
   /**

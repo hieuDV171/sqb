@@ -316,7 +316,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                                               onKeyDown={(e) => {
                                                   if (e.key === "Enter") {
                                                       e.preventDefault();
-                                                      handleReplySubmit(
+                                                      void handleReplySubmit(
                                                           comment.commentId,
                                                       );
                                                   }

@@ -102,7 +102,7 @@ export function useDeleteSavedSearch() {
     },
     onSettled: () => {
       // 5. Luôn làm mới lại dữ liệu từ server sau khi hoàn tất
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: SEARCH_KEYS.savedAndTrending(),
       });
     },
@@ -116,7 +116,7 @@ export function useRecordSearch() {
     mutationFn: (query: string) =>
       searchService.recordConfirmedSearch({ query: query.trim() }),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: SEARCH_KEYS.savedAndTrending(),
       });
     },

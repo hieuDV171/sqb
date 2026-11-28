@@ -1,14 +1,6 @@
 import { useState } from 'react';
 import {
   ArrowLeft,
-  Clock,
-  Eye,
-  CheckCircle2,
-  Check,
-  Copy,
-  User,
-  Bot,
-  Lightbulb,
   Edit3,
   Trash2,
   BookOpen,
@@ -19,16 +11,16 @@ import {
   RefreshCw,
   PlayCircle,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useSubmissionDetail } from '../hooks/useSubmissionDetail';
 import { useSessionMutations } from '../hooks/useSessionMutations';
 import type { SessionStatus } from '../types/session.types';
 import { EditSubmissionModal } from './EditSubmissionModal';
 import { DeleteSubmissionDialog } from './DeleteSubmissionDialog';
-import { QuestionReviewResult } from './QuestionReviewResult';
-import { questionDifficultyLabels } from '@/lib/questionDifficulty';
 import { SubmissionReviewNotice } from './SubmissionReviewNotice';
+import { SubmissionCodeButton } from './SubmissionCodeButton';
+import { SubmissionQuestionCard } from './SubmissionQuestionCard';
+import { SubmissionStatusBadge } from './SubmissionStatusBadge';
 
 interface SubmissionDetailProps {
   sessionId: number | null;
@@ -38,7 +30,6 @@ interface SubmissionDetailProps {
 }
 
 export function SubmissionDetail({ sessionId, onBack, onPractice, onDeleted }: SubmissionDetailProps) {
-  const [copied, setCopied] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -53,50 +44,8 @@ export function SubmissionDetail({ sessionId, onBack, onPractice, onDeleted }: S
 
   const { updateMutation, deleteMutation } = useSessionMutations();
 
-  const handleCopyCode = () => {
-    if (!detail?.sessionCode) return;
-    navigator.clipboard.writeText(detail.sessionCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const effectiveStatus: SessionStatus = detail?.status ?? 'PENDING';
 
-  const getStatusBadge = (status: SessionStatus) => {
-    switch (status) {
-      case 'PENDING':
-        return {
-          label: 'Chờ duyệt',
-          icon: Clock,
-          className:
-            'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        };
-      case 'REVIEWING':
-        return {
-          label: 'Đang xem xét',
-          icon: Eye,
-          className:
-            'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        };
-      case 'RESOLVED':
-        return {
-          label: 'Đã xét duyệt',
-          icon: CheckCircle2,
-          className:
-            'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-        };
-      default:
-        return {
-          label: 'Chờ duyệt',
-          icon: Clock,
-          className:
-            'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        };
-    }
-  };
-
-  const statusBadge = getStatusBadge(effectiveStatus);
-  const StatusIcon = statusBadge.icon;
   const isEditable = effectiveStatus === 'PENDING';
 
   if (isLoading) {
@@ -178,29 +127,10 @@ export function SubmissionDetail({ sessionId, onBack, onPractice, onDeleted }: S
               {detail.subjectCode}
             </span>
 
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-foreground hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-            >
-              <span>{detail.sessionCode}</span>
-              {copied ? (
-                <Check className="w-3 h-3 text-emerald-500" />
-              ) : (
-                <Copy className="w-3 h-3 text-slate-400" />
-              )}
-            </button>
+            {detail.sessionCode && <SubmissionCodeButton key={detail.sessionCode} sessionCode={detail.sessionCode} />}
           </div>
 
-          <span
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border',
-              statusBadge.className
-            )}
-          >
-            <StatusIcon className="w-3.5 h-3.5" />
-            <span>{statusBadge.label}</span>
-          </span>
+          <SubmissionStatusBadge status={effectiveStatus} />
         </div>
 
         <div>
@@ -281,119 +211,13 @@ export function SubmissionDetail({ sessionId, onBack, onPractice, onDeleted }: S
         </h3>
 
         <div className="space-y-4">
-          {detail.questions?.map((q, idx) => (
-            <div
-              key={q.questionId || idx}
-              className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4"
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap border-b border-border pb-3">
-                <span className="text-xs font-bold px-3 py-1 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-                  Câu hỏi #{idx + 1}
-                </span>
-
-                <div className="flex items-center gap-2 text-xs">
-                  {q.source === 'LLM' ? (
-                    <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 font-medium">
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>AI Generated</span>
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-foreground font-medium">
-                      <User className="w-3.5 h-3.5" />
-                      <span>Tự soạn thảo</span>
-                    </span>
-                  )}
-
-                  {q.confidenceScore != null && (
-                    <span className="text-xs text-slate-400 font-mono">
-                      Độ tin cậy: {q.confidenceScore.toFixed(1)}/4.0
-                    </span>
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {q.topicName && <>{q.topicName} · </>}Độ khó · {questionDifficultyLabels[q.difficulty ?? 'UNCLASSIFIED']}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap">
-                {q.content}
-              </p>
-
-              <QuestionReviewResult
-                status={q.status}
-                rejectionCode={q.rejectionCode}
-                rejectionReason={q.rejectionReason}
-              />
-
-              {q.imageUrls && q.imageUrls.length > 0 && (
-                <div className="flex gap-2 flex-wrap pt-1">
-                  {q.imageUrls.map((img, i) => (
-                    <img
-                      key={i}
-                      src={img}
-                      alt={`Minh họa câu hỏi ${idx + 1}`}
-                      onClick={() => setZoomedImage(img)}
-                      className="w-24 h-24 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-zoom-in hover:opacity-90 transition-opacity"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Options */}
-              <div className="space-y-2 pt-2">
-                {q.options?.map((opt) => (
-                  <div
-                    key={opt.key}
-                    className={cn(
-                      'p-3 rounded-2xl border text-xs sm:text-sm flex items-start gap-3 transition-colors',
-                      opt.isCorrect
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-200 font-medium'
-                        : 'bg-slate-50/70 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/60 text-foreground'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs shrink-0',
-                        opt.isCorrect
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-200 dark:bg-slate-700 text-foreground'
-                      )}
-                    >
-                      {opt.key}
-                    </span>
-
-                    <div className="flex-1 space-y-1.5 min-w-0">
-                      <p className="leading-snug">{opt.text}</p>
-                      {opt.mediaUrl && (
-                        <img
-                          src={opt.mediaUrl}
-                          alt={`Đáp án ${opt.key}`}
-                          onClick={() => setZoomedImage(opt.mediaUrl!)}
-                          className="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700 cursor-zoom-in mt-1"
-                        />
-                      )}
-                    </div>
-
-                    {opt.isCorrect && (
-                      <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <Check className="w-4 h-4" />
-                        <span>Đáp án đúng</span>
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {q.explanation && (
-                <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-2xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-                  <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold">Giải thích: </span>
-                    <span className="leading-relaxed">{q.explanation}</span>
-                  </div>
-                </div>
-              )}
-            </div>
+          {detail.questions?.map((question, index) => (
+            <SubmissionQuestionCard
+              key={question.questionId || index}
+              question={question}
+              number={index + 1}
+              onZoom={setZoomedImage}
+            />
           ))}
         </div>
       </div>
@@ -406,7 +230,6 @@ export function SubmissionDetail({ sessionId, onBack, onPractice, onDeleted }: S
         onSave={async (sessionId, data) => {
           await updateMutation.mutateAsync({ sessionId, data });
           setIsEditModalOpen(false);
-          await refetch();
         }}
         isSaving={updateMutation.isPending}
       />

@@ -488,7 +488,7 @@ function EditSubmissionForm({
                                 className="hidden"
                                 onChange={(e) => {
                                   const file = e.target.files?.[0];
-                                  if (file) handleUploadOptionImage(qIdx, opt.key, file);
+                                  if (file) void handleUploadOptionImage(qIdx, opt.key, file);
                                   e.target.value = '';
                                 }}
                               />

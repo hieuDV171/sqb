@@ -16,7 +16,7 @@ export function useSessionMutations() {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
+      void queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
       toast.success('Đề xuất phiên câu hỏi thành công!');
     },
   });
@@ -33,11 +33,11 @@ export function useSessionMutations() {
       return res.data;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
+      toast.success('Cập nhật phiên nộp thành công!');
+      return queryClient.invalidateQueries({
         queryKey: ['my-submission-detail', variables.sessionId],
       });
-      toast.success('Cập nhật phiên nộp thành công!');
     },
   });
 
@@ -47,8 +47,8 @@ export function useSessionMutations() {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
       toast.success('Đã xóa phiên đề xuất nháp thành công!');
+      return queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
     },
   });
 

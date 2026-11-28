@@ -33,25 +33,9 @@ export function restoreWebSession() {
   return pendingRestore;
 }
 
-async function loadSession(): Promise<RestoredWebSession | null> {
-  const options = { withCredentials: true, timeout: 15000, headers: ACCESS_REQUEST_HEADERS };
+async function requestSessionStep<T>(name: string, run: () => Promise<T>): Promise<T | null> {
   try {
-    const refreshed = await measureSessionStep('sqb:auth-refresh', () =>
-      axios.post<GlobalResponse<{ access_token: string }>>(`${API_BASE_URL}/auth/refresh`, undefined, options));
-    const accessToken = refreshed.data.data?.access_token;
-    if (!accessToken) throw new Error('Máy chủ chưa trả về phiên hợp lệ.');
-    const response = await measureSessionStep('sqb:session-profile', () => axios.get<GlobalResponse<ProfileResponse>>(`${API_BASE_URL}/users/me`, {
-      ...options, headers: { ...ACCESS_REQUEST_HEADERS, Authorization: `Bearer ${accessToken}` },
-    }));
-    const profile = humps.camelizeKeys(response.data.data) as ProfileResponse;
-    if (!profile?.userId || !profile.email || !['STUDENT', 'LECTURER', 'ADMIN'].includes(profile.role)) {
-      throw new Error('Không thể khôi phục thông tin tài khoản.');
-    }
-    return { accessToken, profile, user: {
-      id: profile.userId, username: profile.email, role: profile.role,
-      avatarUrl: profile.avatarUrl ?? undefined, coverUrl: profile.coverUrl ?? undefined,
-      frameUrl: profile.frameUrl ?? undefined, verified: profile.verified, profileCompleted: profile.profileCompleted,
-    } };
+    return await measureSessionStep(name, run);
   } catch (error) {
     const gatewayError = getAccessGatewayError(error);
     if (gatewayError) throw gatewayError;
@@ -59,4 +43,28 @@ async function loadSession(): Promise<RestoredWebSession | null> {
       && error.response?.data && typeof error.response.data === 'object' && 'code' in error.response.data) return null;
     throw error;
   }
+}
+
+async function loadSession(): Promise<RestoredWebSession | null> {
+  const options = { withCredentials: true, timeout: 15000, headers: ACCESS_REQUEST_HEADERS };
+  const refreshed = await requestSessionStep('sqb:auth-refresh', () =>
+    axios.post<GlobalResponse<{ access_token: string }>>(`${API_BASE_URL}/auth/refresh`, undefined, options));
+  if (refreshed === null) return null;
+  const accessToken = refreshed.data?.data?.access_token;
+  if (!accessToken) throw new Error('Máy chủ chưa trả về phiên hợp lệ.');
+
+  const response = await requestSessionStep('sqb:session-profile', () =>
+    axios.get<GlobalResponse<ProfileResponse>>(`${API_BASE_URL}/users/me`, {
+      ...options, headers: { ...ACCESS_REQUEST_HEADERS, Authorization: `Bearer ${accessToken}` },
+    }));
+  if (response === null) return null;
+  const profile = humps.camelizeKeys(response.data?.data) as ProfileResponse | undefined;
+  if (!profile?.userId || !profile.email || !['STUDENT', 'LECTURER', 'ADMIN'].includes(profile.role)) {
+    throw new Error('Không thể khôi phục thông tin tài khoản.');
+  }
+  return { accessToken, profile, user: {
+    id: profile.userId, username: profile.email, role: profile.role,
+    avatarUrl: profile.avatarUrl ?? undefined, coverUrl: profile.coverUrl ?? undefined,
+    frameUrl: profile.frameUrl ?? undefined, verified: profile.verified, profileCompleted: profile.profileCompleted,
+  } };
 }

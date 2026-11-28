@@ -10,9 +10,9 @@ export function usePostMutations() {
   const createPostMutation = useMutation({
     mutationFn: (data: CreatePostRequest) => postService.createPost(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
-      queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
-      queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
+      void queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
       addToast({
         type: 'success',
         title: 'Thành công',
@@ -25,10 +25,10 @@ export function usePostMutations() {
     mutationFn: ({ id, data }: { id: number; data: UpdatePostRequest }) =>
       postService.updatePost(id, data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
-      queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
-      queryClient.invalidateQueries({ queryKey: ['post-detail', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
+      void queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
+      void queryClient.invalidateQueries({ queryKey: ['post-detail', variables.id] });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
       addToast({
         type: 'success',
         title: 'Thành công',
@@ -40,9 +40,9 @@ export function usePostMutations() {
   const deletePostMutation = useMutation({
     mutationFn: (id: number) => postService.deletePost(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
-      queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
-      queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
+      void queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
       addToast({
         type: 'success',
         title: 'Đã xóa',
@@ -55,9 +55,9 @@ export function usePostMutations() {
     mutationFn: ({ id, data }: { id: number; data: UpdateLecturerNoteRequest }) =>
       postService.updateLecturerNote(id, data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
-      queryClient.invalidateQueries({ queryKey: ['post-detail', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
+      void queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
+      void queryClient.invalidateQueries({ queryKey: ['post-detail', variables.id] });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
       addToast({
         type: 'success',
         title: 'Thành công',

@@ -52,12 +52,11 @@ export function useQuestionRatingMutation() {
         );
       }
 
-      // Invalidate ratings and statistics queries
-      queryClient.invalidateQueries({
-        queryKey: ['questionRatings', questionId],
-      });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ['questionStatistics', questionId],
+      });
+      return queryClient.invalidateQueries({
+        queryKey: ['questionRatings', questionId],
       });
     },
   });

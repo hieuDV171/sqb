@@ -142,7 +142,7 @@ export function useMarkAsRead() {
     },
     onSettled: () => {
       // 6. Luôn làm mới ngầm sau cùng
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
     },
   });
 }
@@ -220,7 +220,7 @@ export function useMarkAllAsRead() {
     },
     onSettled: () => {
       // 5. Invalidate ngầm
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
     },
   });
 }
@@ -244,7 +244,7 @@ export function useUpdatePushSettings() {
       notificationService.updatePushSettings(data),
     onSuccess: () => {
       toast.success('Cập nhật cài đặt thông báo thành công');
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.pushSettings() });
+      return queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.pushSettings() });
     },
   });
 }

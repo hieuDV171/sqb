@@ -1,5 +1,5 @@
 import { Form } from '@/components/ui/form';
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, UserPlus, X } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { useModalFocusTrap } from '@/hooks/useModalFocusTrap';
@@ -107,7 +107,7 @@ export function AssignStudentsDialog({ open, courseClassId, classCode, onClose }
                 <div><strong className="block text-base">{result.notFoundCount}</strong>Không hợp lệ</div>
               </div>
               {result.notFoundCodes.length > 0 && (
-                <p className="mt-3 break-words text-rose-700 dark:text-rose-300">
+                <p className="mt-3 wrap-break-word text-rose-700 dark:text-rose-300">
                   Không tìm thấy: {result.notFoundCodes.join(', ')}
                 </p>
               )}

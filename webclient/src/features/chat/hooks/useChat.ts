@@ -211,7 +211,7 @@ export function useCreateDirectConversation() {
   return useMutation({
     mutationFn: (data: CreateDirectConversationDto) => chatService.createDirectConversation(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
     },
   });
 }
@@ -224,7 +224,7 @@ export function useCreateGroupConversation() {
   return useMutation({
     mutationFn: (data: CreateGroupConversationDto) => chatService.createGroupConversation(data),
     onSuccess: ({ data }) => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
       toast.success(data.invitedMemberCount > 0
         ? `Đã tạo nhóm và gửi ${data.invitedMemberCount} lời mời`
         : 'Đã tạo nhóm trò chuyện');
@@ -244,8 +244,8 @@ export function useHideConversation() {
       useChatStore.getState().closeFloatingChat(conversationId);
       queryClient.removeQueries({ queryKey: CHAT_QUERY_KEYS.messages(conversationId) });
       queryClient.removeQueries({ queryKey: CHAT_QUERY_KEYS.groupMembers(conversationId) });
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
       toast.success('Đã chuyển cuộc hội thoại vào kho bí mật');
     },
   });
@@ -261,8 +261,8 @@ export function useUnhideConversation() {
     onSuccess: (_, conversationId) => {
       useChatStore.getState().rememberHidden(conversationId, false);
       void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.messages(conversationId) });
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.conversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
       toast.success('Đã khôi phục cuộc trò chuyện ra danh sách chính');
     },
   });
@@ -292,7 +292,7 @@ export function useUnlockHiddenChat() {
   return useMutation({
     mutationFn: (data: UnlockHiddenChatDto) => chatService.unlockHiddenChat(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
+      void queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.hiddenConversations });
     },
   });
 }

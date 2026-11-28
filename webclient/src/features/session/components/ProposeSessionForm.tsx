@@ -734,7 +734,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) handleUploadQuestionImage(qIndex, file);
+                        if (file) void handleUploadQuestionImage(qIndex, file);
                         e.target.value = '';
                       }}
                     />
@@ -850,7 +850,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                             className="hidden"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
-                              if (file) handleUploadOptionImage(qIndex, opt.key, file);
+                              if (file) void handleUploadOptionImage(qIndex, opt.key, file);
                               e.target.value = '';
                             }}
                           />

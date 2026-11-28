@@ -19,7 +19,6 @@ import { isVideoMedia } from '../utils/postMedia';
 import { ReportModal } from '@/features/report/components/ReportModal';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 import type { ReactionType } from '../services/reactService';
-import { useToastStore } from '@/stores/useToastStore';
 import {
   MessageCircle,
   Share2,
@@ -54,7 +53,6 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
   const { user } = useAuthStore();
   const { toggleReact, isReacting, reactionError, resetReaction } = usePostReact();
   const { deletePost } = usePostMutations();
-  const { addToast } = useToastStore();
 
   const { actor, content, createdAt, targetId } = item;
 
@@ -62,6 +60,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
     (content.myReaction as ReactionType) || (content.reactedByMe ? 'LIKE' : null);
 
   const [deleteError, setDeleteError] = useState<string>();
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const [showComments, setShowComments] = useState<boolean>(initiallyShowComments);
 
   const [isLecturerModalOpen, setIsLecturerModalOpen] = useState<boolean>(false);
@@ -85,13 +84,14 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
     });
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/posts/${targetId}`);
-    addToast({
-      type: 'info',
-      title: 'Đã sao chép liên kết',
-      message: 'Đường dẫn bài viết đã được lưu vào bộ nhớ tạm.',
-    });
+  const handleShare = async () => {
+    setShareStatus('copying');
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/posts/${targetId}`);
+      setShareStatus('copied');
+    } catch {
+      setShareStatus('error');
+    }
   };
 
   const handleDelete = async () => {
@@ -116,7 +116,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
   const videoTitle = textContent.trim().split('\n')[0].slice(0, 120) || 'Video bài giảng';
 
   return (
-    <article className={`mb-4 rounded-2xl border bg-card p-4 shadow-[var(--card-shadow)] md:p-5 ${
+    <article className={`mb-4 rounded-2xl border bg-card p-4 shadow-(--card-shadow) md:p-5 ${
       isApprovalPost ? 'border-academic/30' : 'border-border'
     }`}>
       {/* 1. Card Header */}
@@ -217,7 +217,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
                     </Menu.Item>
                   )}
 
-                  <Menu.Item className={postMenuItemClass} onClick={handleShare}>
+                  <Menu.Item className={postMenuItemClass} onClick={handleShare} disabled={shareStatus === 'copying'}>
                     <Share2 aria-hidden="true" className="size-4 shrink-0" /> Chia sẻ liên kết
                   </Menu.Item>
 
@@ -259,7 +259,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
             <CheckCircle2 aria-hidden="true" /> Đã duyệt vào ngân hàng
           </Badge>
         )}
-        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground md:text-base md:leading-7">
+        <p className="whitespace-pre-wrap wrap-break-word text-sm leading-6 text-foreground md:text-base md:leading-7">
           {isLecture && !isDetail ? (
             <Link to={`/posts/${targetId}`} className="font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring">
               {displayedText}
@@ -295,7 +295,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
       {otherMedia && otherMedia.length > 0 && (
         <div
           className={`grid gap-2 mb-3.5 rounded-2xl overflow-hidden ${
-            otherMedia.length === 1 ? 'grid-cols-1 max-h-[460px]' : 'grid-cols-2 max-h-[380px]'
+            otherMedia.length === 1 ? 'grid-cols-1 max-h-115' : 'grid-cols-2 max-h-95'
           }`}
         >
           {otherMedia.map((media, idx) => (
@@ -317,7 +317,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
 
       {/* 4. Lecturer Note Card (Academic Distinction) */}
       {isApprovalPost && content.lecturerNote && (
-        <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-amber-950/40 dark:via-slate-800/40 dark:to-transparent rounded-2xl border-l-4 border-amber-500 p-3.5 mb-3.5">
+        <div className="bg-linear-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-amber-950/40 dark:via-slate-800/40 dark:to-transparent rounded-2xl border-l-4 border-amber-500 p-3.5 mb-3.5">
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-bold text-xs">
               <Award className="w-4 h-4 text-amber-500" />
@@ -367,6 +367,7 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
           <button
             type="button"
             onClick={handleShare}
+            disabled={shareStatus === 'copying'}
             aria-label="Chia sẻ liên kết"
             className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 transition-colors hover:bg-muted hover:text-foreground"
           >
@@ -387,6 +388,8 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
         )}
       </div>
 
+      <p role="status" className="text-sm text-success">{shareStatus === 'copied' ? 'Đã sao chép liên kết' : ''}</p>
+      <ActionError message={shareStatus === 'error' ? 'Không thể sao chép liên kết bài viết. Hãy thử lại.' : undefined} />
       <ActionError message={deleteError ?? (reactionError ? getActionErrorMessage(reactionError, 'Không thể cập nhật cảm xúc. Hãy thử lại.') : undefined)} />
       {/* 6. Comment Drawer */}
       {showComments && <CommentSection targetType="POST" targetId={targetId} />}

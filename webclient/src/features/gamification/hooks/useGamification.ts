@@ -99,10 +99,10 @@ export function useDailyCheckIn() {
         res.data?.message ||
           `Điểm danh thành công! +${res.data?.coinEarned} xu. Streak: ${res.data?.currentStreak} ngày.`
       );
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.checkInStatus() });
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.leaderboard() });
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myBadges() });
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.shop() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.leaderboard() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myBadges() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.shop() });
+      return queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.checkInStatus() });
     },
   });
 }
@@ -358,8 +358,8 @@ export function usePredictGame1() {
     mutationFn: (data: Game1PredictionRequest) => gamificationService.predictGame1(data),
     onSuccess: () => {
       toast.success('Đặt dự đoán Game 1 thành công!');
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.game1Classes() });
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      return queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.game1Classes() });
     },
   });
 }
@@ -371,7 +371,7 @@ export function usePredictGame2() {
     mutationFn: (data: Game2PredictionRequest) => gamificationService.predictGame2(data),
     onSuccess: () => {
       toast.success('Đặt dự đoán Game 2 thành công!');
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
     },
   });
 }
@@ -383,7 +383,7 @@ export function usePredictGame4() {
     mutationFn: (data: Game4PredictionRequest) => gamificationService.predictGame4(data),
     onSuccess: () => {
       toast.success('Đặt dự đoán Game 4 thành công!');
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
     },
   });
 }
@@ -406,8 +406,8 @@ export function useSubmitGame6() {
     mutationFn: (data: Game6SubmitRequest) => gamificationService.submitGame6(data),
     onSuccess: () => {
       toast.success('Nộp thử thách Game 6 thành công!');
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.activeGame6() });
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.myPredictions() });
+      return queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.activeGame6() });
     },
   });
 }
@@ -438,7 +438,7 @@ export function useReviewErrorHunter() {
     }) => gamificationService.reviewErrorGame5(questionId, ratingUserId, data),
     onSuccess: () => {
       toast.success('Đã thẩm định báo lỗi thành công!');
-      queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.leaderboard() });
+      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.leaderboard() });
     },
   });
 }
