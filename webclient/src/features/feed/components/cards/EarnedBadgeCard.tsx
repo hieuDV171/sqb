@@ -42,7 +42,7 @@ export const EarnedBadgeCard: React.FC<EarnedBadgeCardProps> = ({ item }) => {
   });
 
   return (
-    <div className="bg-gradient-to-br from-amber-500/10 via-purple-500/5 to-transparent dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-amber-500/30 dark:border-amber-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
+    <div className="bg-linear-to-br from-amber-500/10 via-purple-500/5 to-transparent dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-amber-500/30 dark:border-amber-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-3.5">
         <div className="flex items-center gap-3">
@@ -84,7 +84,7 @@ export const EarnedBadgeCard: React.FC<EarnedBadgeCardProps> = ({ item }) => {
 
       {/* Badge Showcase Box */}
       <div className="flex items-center gap-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xs rounded-2xl p-4 border border-amber-500/20 dark:border-amber-900/50 mb-3.5">
-        <div className="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-200 flex items-center justify-center shadow-lg shadow-amber-500/20 text-3xl">
+        <div className="w-16 h-16 shrink-0 rounded-2xl bg-linear-to-tr from-amber-400 to-amber-200 flex items-center justify-center shadow-lg shadow-amber-500/20 text-3xl">
           {content.badgeIconUrl ? (
             <img
               src={content.badgeIconUrl}

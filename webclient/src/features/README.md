@@ -36,6 +36,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang Bạn bè](../pages/friends/FriendsPage.tsx) giữ tab trong URL và điều hướng đến hội thoại. [FriendsHub](friends/components/FriendsHub.tsx) quản lý danh sách, nhận, từ chối và rút lời mời. Hồ sơ gửi lời mời qua [hook kết bạn](friends/hooks/useProfileFriendship.ts), còn Chat đọc cùng [danh sách bạn bè](friends/hooks/useFriendLists.ts) để chọn người nhắn tin.
 
+[Phần đầu hồ sơ](profile/components/ProfileHeader.tsx) ghép thao tác theo dõi ở `/users/:userId` và mở [hộp thoại danh sách](follow/components/FollowListModal.tsx) ở `/profile`. `features/follow` sở hữu API, phân trang, thao tác theo dõi và đồng bộ số đếm hồ sơ với hai danh sách.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { chatService } from '@/features/chat/services/chatService';
+import { FOLLOW_LIST_KEYS } from '@/features/follow/hooks/useFollowLists';
 import { ConnectionList, ConnectionRow, type ConnectionPerson } from '@/features/profile/components/ConnectionList';
 import { connectionDate } from '@/features/profile/hooks/useConnections';
 import { FRIEND_LIST_KEYS, useFriendLists } from '../hooks/useFriendLists';
@@ -56,7 +57,7 @@ export function FriendsHub({ activeTab, onTabChange, onConversationOpen }: Frien
       if (action === 'message') return;
       setConfirm(undefined);
       toast.success({ accept: 'Đã chấp nhận lời mời', decline: 'Đã từ chối lời mời', cancel: 'Đã rút lời mời', unfriend: 'Đã hủy kết bạn' }[action]);
-      await Promise.all([...FRIEND_LIST_KEYS, 'userProfile', 'followingList', 'followersList'].map(
+      await Promise.all([...FRIEND_LIST_KEYS, 'userProfile', ...FOLLOW_LIST_KEYS].map(
         (key) => queryClient.invalidateQueries({ queryKey: [key] }),
       ));
     },

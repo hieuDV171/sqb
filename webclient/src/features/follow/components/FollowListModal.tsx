@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, X } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { userService } from '../services/userService';
-import { toast } from '@/stores/useToastStore';
-import { useFollowLists } from '../hooks/useConnections';
-import { ConnectionList, ConnectionRow } from './ConnectionList';
-
-type FollowTab = 'following' | 'followers';
+import { ConnectionList, ConnectionRow } from '@/features/profile/components/ConnectionList';
+import { useFollowLists } from '../hooks/useFollowLists';
+import { useFollowListMutation } from '../hooks/useFollowListMutation';
+import type { FollowTab } from '../types/follow.types';
 
 export function FollowListModal({ isOpen, onClose, initialTab = 'following' }: {
   isOpen: boolean;
@@ -21,20 +18,8 @@ export function FollowListModal({ isOpen, onClose, initialTab = 'following' }: {
 }) {
   const [tab, setTab] = useState<FollowTab>(initialTab);
   const [search, setSearch] = useState('');
-  const queryClient = useQueryClient();
   const lists = useFollowLists(isOpen, tab);
-  const mutation = useMutation({
-    mutationFn: async ({ id, following }: { id: number; following: boolean }) => {
-      if (following) await userService.unfollowUser(id);
-      else await userService.followUser(id);
-    },
-    onSuccess: async (_, { following }) => {
-      toast.success(following ? 'Đã hủy theo dõi' : 'Đã theo dõi');
-      await Promise.all(['followingList', 'followersList', 'userProfile'].map(
-        (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-      ));
-    },
-  });
+  const mutation = useFollowListMutation();
 
   const rows = tab === 'following'
     ? (lists.following.data?.pages.flatMap((page) => page.items) ?? []).map((person) => ({ person, following: true }))

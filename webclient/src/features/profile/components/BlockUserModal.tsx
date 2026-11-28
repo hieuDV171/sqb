@@ -5,6 +5,7 @@ import { Loader2, ShieldAlert } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
+import { FOLLOW_LIST_KEYS } from '@/features/follow/hooks/useFollowLists';
 import { FRIEND_LIST_KEYS } from '@/features/friends/hooks/useFriendLists';
 import { userService } from '../services/userService';
 import { toast } from '@/stores/useToastStore';
@@ -24,7 +25,7 @@ export function BlockUserModal({ isOpen, onClose, targetUserId, targetUserName }
     mutationFn: () => userService.blockUser(targetUserId),
     onSuccess: () => {
       toast.success(`Đã chặn ${targetUserName}`);
-      for (const key of ['blockedUsers', 'userProfile', 'followingList', 'followersList',
+      for (const key of ['blockedUsers', 'userProfile', ...FOLLOW_LIST_KEYS,
         ...FRIEND_LIST_KEYS, 'activity-feeds', 'post-detail']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }

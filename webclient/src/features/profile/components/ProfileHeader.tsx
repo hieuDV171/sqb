@@ -1,19 +1,19 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Link, useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { userService } from '../services/userService';
-import { chatService } from '@/features/chat';
+import { useMutation } from '@tanstack/react-query';
+import { chatService } from '@/features/chat/services/chatService';
+import { FollowListModal } from '@/features/follow/components/FollowListModal';
+import { useProfileFollow } from '@/features/follow/hooks/useProfileFollow';
+import type { FollowTab } from '@/features/follow/types/follow.types';
 import { useProfileFriendship } from '@/features/friends/hooks/useProfileFriendship';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
-import { toast } from '@/stores/useToastStore';
 import type { ProfileResponse } from '../types/profile.types';
 import { AvatarWithFrame } from './AvatarWithFrame';
 import { ProfilePhotoViewer } from './ProfilePhotoViewer';
 import { EditProfileModal } from './EditProfileModal';
-import { FollowListModal } from './FollowListModal';
 import { BlockUserModal } from './BlockUserModal';
 import { ReportModal } from '@/features/report/components/ReportModal';
 import { Badge } from '@/components/ui/badge';
@@ -56,65 +56,29 @@ function ProfileActionMenu({ trigger, children }: { trigger: ReactElement; child
 }
 
 export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const currentRole = useAuthStore((state) => state.user?.role);
 
   const [actionError, setActionError] = useState<string>();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isFollowModalOpen, setIsFollowModalOpen] = useState(false);
-  const [followModalTab, setFollowModalTab] = useState<'following' | 'followers'>('following');
+  const [followModalTab, setFollowModalTab] = useState<FollowTab>('following');
   const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
 
   const isPeer = Boolean(currentRole && currentRole === profile.role);
-  const profileKey = ['userProfile', profile.userId] as const;
 
   const relationships = profile.relationships;
   const isFollowing = relationships?.isFollowed ?? false;
   const friendStatus = relationships?.friendRequestStatus ?? 'NONE';
   const isFriend = relationships?.isFriend ?? false;
 
-  const setFollowState = (following: boolean, followersCount: number) => {
-    queryClient.setQueryData<ProfileResponse>(profileKey, (old) => old && ({
-      ...old,
-      followersCount,
-      relationships: {
-        ...(old.relationships ?? { isFriend: false, isFollowing: false, friendRequestStatus: 'NONE' }),
-        isFollowed: following,
-      },
-    }));
-  };
+  const followMutation = useProfileFollow(profile.userId, setActionError);
 
-  const followMutation = useMutation({
-    mutationFn: (wasFollowing: boolean) => {
-      return wasFollowing ? userService.unfollowUser(profile.userId) : userService.followUser(profile.userId);
-    },
-    onMutate: async (wasFollowing) => {
-      setActionError(undefined);
-      await queryClient.cancelQueries({ queryKey: profileKey, exact: true });
-      const previous = queryClient.getQueryData<ProfileResponse>(profileKey);
-      if (previous) {
-        setFollowState(!wasFollowing, Math.max(0, (previous.followersCount ?? 0) + (wasFollowing ? -1 : 1)));
-      }
-      return previous;
-    },
-    onError: (error, _vars, previous) => {
-      if (previous) {
-        setFollowState(previous.relationships?.isFollowed ?? false, previous.followersCount);
-      }
-      setActionError(getActionErrorMessage(error, 'Không thể cập nhật theo dõi. Hãy thử lại.'));
-    },
-    onSuccess: ({ data }, wasFollowing) => {
-      if (data) setFollowState(!wasFollowing, data.newFollowersCount);
-      toast.success(wasFollowing ? 'Đã hủy theo dõi' : 'Đã theo dõi người dùng');
-    },
-    onSettled: () => {
-      return Promise.all([profileKey, ['userProfile', 'me'], ['followingList'], ['followersList']].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      ));
-    },
-  });
+  function changeFollow() {
+    setActionError(undefined);
+    followMutation.mutate(isFollowing);
+  }
 
   const friendMutation = useProfileFriendship(profile.userId);
 
@@ -146,7 +110,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
     profile.className && `Lớp ${profile.className}`,
   ].filter(Boolean).join(' · ');
 
-  const openFollowList = (tab: 'followers' | 'following') => {
+  const openFollowList = (tab: FollowTab) => {
     setFollowModalTab(tab);
     setIsFollowModalOpen(true);
   };
@@ -217,7 +181,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
                     </Button>
                   ) : (
                     <Button variant={isFollowing ? 'outline' : 'default'} aria-pressed={isFollowing}
-                      disabled={relationshipBusy} onClick={() => followMutation.mutate(isFollowing)}>
+                      disabled={relationshipBusy} onClick={changeFollow}>
                       {isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
                     </Button>
                   )}
@@ -228,7 +192,7 @@ export function ProfileHeader({ profile, isOwnProfile }: ProfileHeaderProps) {
                   )}>
                     {isPeer ? (
                       <Menu.Item className={actionItemClass} disabled={relationshipBusy}
-                        onClick={() => followMutation.mutate(isFollowing)}>
+                        onClick={changeFollow}>
                         {isFollowing ? <UserMinus className="size-4" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
                         {isFollowing ? 'Hủy theo dõi' : 'Theo dõi'}
                       </Menu.Item>

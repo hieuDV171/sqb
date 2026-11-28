@@ -17,7 +17,7 @@ export const ApprovedSessionCard: React.FC<ApprovedSessionCardProps> = ({ item }
   const sessionId = item.targetType === 'SESSION' ? item.targetId ?? content.sessionId : content.sessionId;
 
   return (
-    <div className="bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-emerald-500/30 dark:border-emerald-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
+    <div className="bg-linear-to-br from-emerald-500/10 via-emerald-500/5 to-transparent dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-emerald-500/30 dark:border-emerald-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-3.5">
         <div className="flex items-center gap-3">

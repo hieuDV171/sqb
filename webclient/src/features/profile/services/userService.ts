@@ -4,10 +4,6 @@ import type {
   ProfileResponse,
   AccountDeletionResponse,
   UpdateProfileRequest,
-  FollowingListResponseDto,
-  FollowerListResponseDto,
-  FollowResponseDto,
-  UnfollowResponseDto,
   RelationshipStatsResponseDto,
   BlockedListResponseDto,
   BlockResponseDto,
@@ -39,50 +35,12 @@ export const userService = {
   cancelAccountDeletion: () =>
     axiosClient.delete<unknown, GlobalResponse<AccountDeletionResponse>>('/users/me/deletion'),
 
-  // ==================== FOLLOWS ====================
-  getFollowing: async (
-    cursor?: string | number,
-    limit: number = 20
-  ): Promise<GlobalResponse<FollowingListResponseDto>> => {
-    return axiosClient.get<unknown, GlobalResponse<FollowingListResponseDto>>('/follows/following', {
-      params: {
-        cursor: typeof cursor === 'string' ? cursor : undefined,
-        after: typeof cursor === 'number' ? cursor : undefined,
-        limit,
-      },
-    });
-  },
-
-  getFollowers: async (
-    cursor?: string | number,
-    limit: number = 20
-  ): Promise<GlobalResponse<FollowerListResponseDto>> => {
-    return axiosClient.get<unknown, GlobalResponse<FollowerListResponseDto>>('/follows/followers', {
-      params: {
-        cursor: typeof cursor === 'string' ? cursor : undefined,
-        after: typeof cursor === 'number' ? cursor : undefined,
-        limit,
-      },
-    });
-  },
-
+  /** @deprecated Profile responses include relationship stats. */
   getUserRelationshipStats: async (
     userId: number
   ): Promise<GlobalResponse<RelationshipStatsResponseDto>> => {
     return axiosClient.get<unknown, GlobalResponse<RelationshipStatsResponseDto>>(
       `/users/${userId}/relationship-stats`
-    );
-  },
-
-  followUser: async (targetUserId: number): Promise<GlobalResponse<FollowResponseDto>> => {
-    return axiosClient.post<GlobalResponse<FollowResponseDto>, GlobalResponse<FollowResponseDto>>(
-      `/follows/${targetUserId}`, undefined,
-    );
-  },
-
-  unfollowUser: async (targetUserId: number): Promise<GlobalResponse<UnfollowResponseDto>> => {
-    return axiosClient.delete<GlobalResponse<UnfollowResponseDto>, GlobalResponse<UnfollowResponseDto>>(
-      `/follows/${targetUserId}`,
     );
   },
 

@@ -11,7 +11,7 @@ export const MilestoneCard: React.FC<MilestoneCardProps> = ({ item }) => {
   const { actor, content, createdAt } = item;
 
   return (
-    <div className="bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent dark:from-orange-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-orange-500/30 dark:border-orange-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
+    <div className="bg-linear-to-br from-orange-500/10 via-amber-500/5 to-transparent dark:from-orange-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-orange-500/30 dark:border-orange-800/50 p-5 shadow-xs transition-all hover:shadow-md mb-4">
       <div className="flex items-center justify-between mb-3.5">
         <div className="flex items-center gap-3">
           <UserAvatar
