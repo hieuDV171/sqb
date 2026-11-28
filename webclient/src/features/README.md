@@ -30,6 +30,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Các route quản trị](../pages/admin/) ghép màn quản lý tài khoản, huy hiệu, học vụ, báo cáo và đồng bộ bảng xếp hạng. Các trang báo cáo đọc bộ lọc và ID từ URL để giữ ngữ cảnh khi điều hướng. Tạo tài khoản, nhập Excel và cấp lại mật khẩu thuộc [AdminUserManagement](admin/components/AdminUserManagement.tsx) và [service Admin](admin/services/adminService.ts). [Cổng hostname](../components/routing/AdminHostRoute.tsx) và [guard theo vai trò](../components/routing/RoleGuard.tsx) bảo vệ các điểm vào route.
 
+[Trang danh sách lớp](../pages/lecturer/CourseClassesPage.tsx) giữ bộ lọc học kỳ trong URL. [Trang chi tiết lớp](../pages/lecturer/CourseClassDetailPage.tsx) đọc ID và giữ đường quay lại danh sách. [CourseClassList](course-class/components/CourseClassList.tsx) quản lý danh sách và tạo lớp, còn [CourseClassDetail](course-class/components/CourseClassDetail.tsx) tải chi tiết, lọc sinh viên và mở hộp thoại ghi danh.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

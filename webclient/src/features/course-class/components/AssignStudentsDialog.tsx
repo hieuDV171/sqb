@@ -1,9 +1,11 @@
 import { Form } from '@/components/ui/form';
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, UserPlus, X } from 'lucide-react';
-import { useAssignStudents } from '@/features/course-class';
-import type { AssignStudentsResponse } from '@/features/course-class';
-import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { ActionError } from '@/components/ui/action-error';
+import { useModalFocusTrap } from '@/hooks/useModalFocusTrap';
+import { getActionErrorMessage } from '@/lib/errorMessage';
+import { useAssignStudents } from '../hooks/useCourseClasses';
+import type { AssignStudentsResponse } from '../types/courseClass.types';
 
 interface AssignStudentsDialogProps {
   open: boolean;
@@ -16,7 +18,7 @@ export function AssignStudentsDialog({ open, courseClassId, classCode, onClose }
   const [rawCodes, setRawCodes] = useState('');
   const [result, setResult] = useState<AssignStudentsResponse | null>(null);
   const assignMutation = useAssignStudents(courseClassId);
-  const dialogRef = useModalFocusTrap(open, onClose, assignMutation.isPending);
+  const dialogRef = useModalFocusTrap(open, handleClose, assignMutation.isPending);
   const studentCodes = useMemo(
     () => Array.from(new Set(rawCodes.split(/[\s,;]+/).map((code) => code.trim()).filter(Boolean))),
     [rawCodes]
@@ -24,19 +26,19 @@ export function AssignStudentsDialog({ open, courseClassId, classCode, onClose }
 
   if (!open) return null;
 
-  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (studentCodes.length === 0) return;
-    const response = await assignMutation.mutateAsync({ studentCodes });
-    setResult(response.data);
+    if (assignMutation.isPending || studentCodes.length === 0) return;
+    assignMutation.mutate({ studentCodes }, { onSuccess: ({ data }) => setResult(data) });
   };
 
-  const handleClose = () => {
+  function handleClose() {
     if (assignMutation.isPending) return;
+    assignMutation.reset();
     setRawCodes('');
     setResult(null);
     onClose();
-  };
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
@@ -111,6 +113,9 @@ export function AssignStudentsDialog({ open, courseClassId, classCode, onClose }
               )}
             </div>
           )}
+
+          <ActionError message={assignMutation.isError
+            ? getActionErrorMessage(assignMutation.error, 'Không thể ghi danh sinh viên. Hãy thử lại.') : undefined} />
 
           <div className="flex justify-end gap-3 pt-1">
             <button

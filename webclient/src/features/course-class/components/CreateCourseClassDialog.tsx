@@ -2,10 +2,12 @@ import { Form, ValidatedField } from '@/components/ui/form';
 import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Loader2, School, X } from 'lucide-react';
+import { ActionError } from '@/components/ui/action-error';
 import { FilterSelect } from '@/components/ui/filter-select';
 import type { SubjectResponse } from '@/features/session/types/session.types';
-import type { LecturerSummaryResponse } from '@/features/course-class';
-import { useCreateCourseClass } from '@/features/course-class';
+import { getActionErrorMessage } from '@/lib/errorMessage';
+import type { LecturerSummaryResponse } from '../types/courseClass.types';
+import { useCreateCourseClass } from '../hooks/useCourseClasses';
 
 interface CreateCourseClassDialogProps {
   open: boolean;
@@ -28,23 +30,32 @@ export function CreateCourseClassDialog({
   const classCodeRef = useRef<HTMLInputElement>(null);
   const createMutation = useCreateCourseClass();
 
-  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!classCode.trim() || !subjectId || (isAdmin && !lecturerId)) return;
-    await createMutation.mutateAsync({
+    if (createMutation.isPending || !classCode.trim() || !subjectId || (isAdmin && !lecturerId)) return;
+    createMutation.mutate({
       classCode: classCode.trim(),
       subjectId: Number(subjectId),
       lecturerId: isAdmin ? Number(lecturerId) : undefined,
+    }, {
+      onSuccess: () => {
+        setClassCode('');
+        setSubjectId('');
+        setLecturerId('');
+        onClose();
+      },
     });
-    setClassCode('');
-    setSubjectId('');
-    setLecturerId('');
+  };
+
+  const handleClose = () => {
+    if (createMutation.isPending) return;
+    createMutation.reset();
     onClose();
   };
 
   return (
     <Dialog.Root open={open} disablePointerDismissal onOpenChange={(next) => {
-      if (!next && !createMutation.isPending) onClose();
+      if (!next) handleClose();
     }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm" />
@@ -66,7 +77,7 @@ export function CreateCourseClassDialog({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={createMutation.isPending}
               aria-label="Đóng hộp thoại"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50 dark:hover:bg-slate-800"
@@ -124,10 +135,13 @@ export function CreateCourseClassDialog({
               />
             )}
 
+            <ActionError message={createMutation.isError
+              ? getActionErrorMessage(createMutation.error, 'Không thể tạo lớp học phần. Hãy thử lại.') : undefined} />
+
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 disabled={createMutation.isPending}
                 className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >

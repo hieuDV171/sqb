@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/stores/useToastStore';
-import { courseClassService } from '@/features/course-class';
-import type { AssignStudentsRequest, CreateCourseClassRequest } from '@/features/course-class';
+import { courseClassService } from '../services/courseClassService';
+import type { AssignStudentsRequest, CreateCourseClassRequest } from '../types/courseClass.types';
 
 export const COURSE_CLASS_KEYS = {
   all: ['course-classes'] as const,

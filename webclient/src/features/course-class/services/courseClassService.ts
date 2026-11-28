@@ -7,7 +7,7 @@ import type {
   CourseClassResponse,
   CreateCourseClassRequest,
   LecturerSummaryResponse,
-} from '@/features/course-class';
+} from '../types/courseClass.types';
 
 export const courseClassService = {
   getClassesBySemester: async (semesterId?: number): Promise<GlobalResponse<CourseClassResponse[]>> =>
