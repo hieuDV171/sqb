@@ -1,7 +1,7 @@
 import { axiosClient } from '@/api/axiosClient';
 import { revokeAccessSession, withAuthSessionLock } from './accessSession';
 import { useAuthStore } from '../stores/useAuthStore';
-import type { AuthResponse, ChangePasswordRequest, LoginRequest, RefreshTokenResponse } from '../types/auth.types';
+import type { AccountDeletionResponse, AuthResponse, ChangePasswordRequest, LoginRequest, RefreshTokenResponse } from '../types/auth.types';
 import type { GlobalResponse } from '@/types/response.types.ts';
 
 let pendingLogout: Promise<void> | undefined;
@@ -35,6 +35,15 @@ export const authService = {
   confirmEmailVerification: async (verifyCode: string): Promise<GlobalResponse<void>> => {
     return await axiosClient.post<GlobalResponse<void>>('/auth/email-verification/confirm', { verifyCode }) as unknown as GlobalResponse<void>;
   },
+
+  getAccountDeletion: (signal?: AbortSignal) =>
+    axiosClient.get<unknown, GlobalResponse<AccountDeletionResponse>>('/users/me/deletion', { signal }),
+
+  requestAccountDeletion: () =>
+    axiosClient.delete<unknown, GlobalResponse<AccountDeletionResponse>>('/users/me'),
+
+  cancelAccountDeletion: () =>
+    axiosClient.delete<unknown, GlobalResponse<AccountDeletionResponse>>('/users/me/deletion'),
 
   refreshToken: async (): Promise<GlobalResponse<RefreshTokenResponse>> => {
     return await axiosClient.post<GlobalResponse<RefreshTokenResponse>>(

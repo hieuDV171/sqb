@@ -19,7 +19,7 @@ export function subjectOptionsQuery(userId: number, role: UserRole, scope: Subje
 
       // Preserve the publishing form's existing fallback order and current classes.
       if (role === 'LECTURER') {
-        const classes = (await courseClassService.getMyClasses(false, signal)).data ?? [];
+        const classes = (await courseClassService.getMyClasses({ includeHistory: false }, signal)).data ?? [];
         return [...new Map(classes.filter(item => item.subjectId).map(item => [item.subjectId, {
           subjectId: item.subjectId, code: item.subjectCode || '', name: item.subjectName || '',
         }])).values()];

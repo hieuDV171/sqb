@@ -811,3 +811,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 28/11/2026.** Dùng `src/pages/` để ghép màn hình theo route, xử lý tham số, chuyển hướng và điều hướng. Đặt thành phần, truy vấn, service, kiểu dữ liệu và state theo phạm vi nghiệp vụ dưới `src/features/`. Hạ tầng dùng chung nằm ở các thư mục cấp `src`.
 - Áp dụng trước cho Bảng tin và chi tiết bài viết. Route dùng các thành phần của feature thông qua import trực tiếp. Giữ các điểm nạp lazy của từng route và guard hiện có theo ADR-071. [Quy ước Webclient](webclient/src/features/README.md) · [Route loaders](webclient/src/components/routing/routeModules.ts)
+
+### ADR-104 Phạm vi feature Webclient sau rà soát
+
+- **Ngày 29/11/2026.** Giữ feature cấp cao cho luồng nghiệp vụ độc lập hoặc chức năng dùng ở nhiều khu vực. Profile sở hữu theo dõi và chặn trong hai thư mục con. Friends sở hữu lời mời và danh sách bạn bè dùng trong Chat. Đặt UI kết nối dùng chung tại `components/common/`.
+- Course Class sở hữu điểm gọi API và khóa cache danh sách lớp, danh sách giảng viên. Exam và Lecturer dùng chung truy vấn lớp. Admin dùng chung truy vấn giảng viên và làm mới cache lớp sau khi nhập Excel. [Bản đồ feature hiện hành](webclient/src/features/README.md#bản-đồ-feature-hiện-hành)

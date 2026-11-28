@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { chatService } from '@/features/chat';
+import { chatService } from '../services/chatService';
 import { useChatStore } from '../stores/useChatStore';
 import type {
   CreateDirectConversationDto,

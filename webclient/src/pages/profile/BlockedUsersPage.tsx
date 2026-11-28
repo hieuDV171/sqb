@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BlockedUsers } from '@/features/block/components/BlockedUsers';
+import { BlockedUsers } from '@/features/profile/block/components/BlockedUsers';
 
 export function BlockedUsersPage() {
   return (

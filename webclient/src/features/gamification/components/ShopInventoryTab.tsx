@@ -2,7 +2,7 @@ import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import { useRef, useState } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Check, Eye, Loader2, Package, ShoppingBag } from 'lucide-react';
-import { SqbCoin } from '@/components/common/SqbCoin';
+import { SqbCoin } from './SqbCoin';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';

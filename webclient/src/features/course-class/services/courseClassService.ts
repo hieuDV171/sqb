@@ -6,6 +6,7 @@ import type {
   ClassStudentResponse,
   CourseClassResponse,
   CreateCourseClassRequest,
+  LecturerClassFilters,
   LecturerSummaryResponse,
 } from '../types/courseClass.types';
 
@@ -15,10 +16,10 @@ export const courseClassService = {
       '/lecturer/course-classes', { params: { semesterId } },
     ),
 
-  getMyClasses: async (includeHistory = true, signal?: AbortSignal): Promise<GlobalResponse<CourseClassResponse[]>> =>
-    (await axiosClient.get('/lecturer/course-classes/my-classes', {
-      params: { includeHistory }, signal,
-    })) as never,
+  getMyClasses: (params: LecturerClassFilters, signal?: AbortSignal) =>
+    axiosClient.get<unknown, GlobalResponse<CourseClassResponse[]>>(
+      '/lecturer/course-classes/my-classes', { params, signal },
+    ),
 
   getDetail: async (courseClassId: number): Promise<GlobalResponse<CourseClassResponse>> =>
     (await axiosClient.get(`/lecturer/course-classes/${courseClassId}`)) as never,

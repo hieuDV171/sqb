@@ -57,3 +57,8 @@ export interface RefreshTokenResponse {
     accessToken: string;
     refreshToken: string | null;
 }
+
+export interface AccountDeletionResponse {
+  scheduledFor: string | null;
+  canCancel: boolean;
+}

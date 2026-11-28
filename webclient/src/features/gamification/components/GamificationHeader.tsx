@@ -1,5 +1,5 @@
 import { Award, CheckCircle, Flame, ShoppingBag, Target, Trophy } from 'lucide-react';
-import { SqbCoin } from '@/components/common/SqbCoin';
+import { SqbCoin } from './SqbCoin';
 import { Button } from '@/components/ui/button';
 import { useCheckInModalStore } from '../stores/useCheckInModalStore';
 import type { GamificationTab } from '../types/gamification.types';

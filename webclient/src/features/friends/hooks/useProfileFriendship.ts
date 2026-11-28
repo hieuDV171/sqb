@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { FOLLOW_LIST_KEYS } from '@/features/follow/hooks/useFollowLists';
+import { FOLLOW_LIST_KEYS } from '@/features/profile/follow/hooks/useFollowLists';
 import { toast } from '@/stores/useToastStore';
 import { friendshipService } from '../services/friendshipService';
 import { FRIEND_LIST_KEYS } from './useFriendLists';

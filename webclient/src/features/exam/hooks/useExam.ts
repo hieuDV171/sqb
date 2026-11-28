@@ -12,8 +12,6 @@ export const EXAM_KEYS = {
   list: (subjectId?: number) => [...EXAM_KEYS.all, 'list', subjectId] as const,
   detail: (examId?: number) => [...EXAM_KEYS.all, 'detail', examId] as const,
   bankSummary: (subjectId?: number) => [...EXAM_KEYS.all, 'bank-summary', subjectId] as const,
-  classes: (params?: { semesterId?: number; includeHistory?: boolean }) =>
-    [...EXAM_KEYS.all, 'lecturer-classes', params] as const,
 };
 
 export function useExamBankSummary(subjectId?: number) {
@@ -48,19 +46,6 @@ export function useExamDetail(examId?: number) {
       return res.data;
     },
     enabled: !!examId,
-  });
-}
-
-export function useLecturerClasses(params?: {
-  semesterId?: number;
-  includeHistory?: boolean;
-}) {
-  return useQuery({
-    queryKey: EXAM_KEYS.classes(params),
-    queryFn: async () => {
-      const res = await examService.getLecturerClasses(params);
-      return res.data || [];
-    },
   });
 }
 

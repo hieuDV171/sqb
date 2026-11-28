@@ -1,3 +1,4 @@
+import { useLecturerClasses } from '@/features/course-class/hooks/useCourseClasses';
 import { Form } from '@/components/ui/form';
 import { useId, useState } from 'react';
 import { BookOpen, Download, Loader2 } from 'lucide-react';
@@ -5,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getExamSubjects } from '../examPresentation';
-import { useExportQuestions, useLecturerClasses } from '../hooks/useExam';
+import { useExportQuestions } from '../hooks/useExam';
 
 export function LecturerQuestionsExportCard() {
   const classes = useLecturerClasses();

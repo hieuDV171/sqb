@@ -14,7 +14,7 @@ import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { toast } from '@/stores/useToastStore';
 import type { Gender, ProfileResponse, UpdateProfileRequest } from '../types/profile.types';
 import { normalizeProfileTimezone } from '../profileTimezones';
-import { AvatarWithFrame } from './AvatarWithFrame';
+import { AvatarWithFrame } from '@/components/common/AvatarWithFrame';
 import { ProfileTimezoneSelect } from './ProfileTimezoneSelect';
 
 interface EditProfileModalProps {

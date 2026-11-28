@@ -57,14 +57,6 @@ export interface ExcelImportClassResult {
     credentials: IssuedAccountCredential[];
 }
 
-export interface LecturerSummary {
-    id: number;
-    fullName: string;
-    email: string;
-    studentLecturerCode?: string;
-    schoolFaculty?: string;
-}
-
 export interface CreateSemesterRequest {
     name: string;
     startDate?: string;

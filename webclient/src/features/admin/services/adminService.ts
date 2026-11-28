@@ -7,22 +7,12 @@ import type {
   BulkImportResult,
   CreateSemesterRequest,
   ExcelImportClassResult,
-  LecturerSummary,
   SemesterResponse,
 } from '../types/admin.types';
 import type { UserRole } from '@/features/auth/types/auth.types';
 import type { GlobalResponse } from '@/types/response.types';
 
 export const adminService = {
-  /**
-   * Lấy danh sách Giảng viên hoạt động trong hệ thống
-   */
-  getLecturers: async (): Promise<GlobalResponse<LecturerSummary[]>> => {
-    return axiosClient.get<unknown, GlobalResponse<LecturerSummary[]>>(
-      '/lecturer/course-classes/lecturers'
-    );
-  },
-
   /**
    * Import danh sách lớp và sinh viên đầu kỳ từ file Excel
    * Tự động tạo tài khoản SV mới (chưa xác thực, bắt buộc đổi mật khẩu tạm) và ghi danh vào lớp

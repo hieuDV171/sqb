@@ -2,7 +2,7 @@ import { Loader2, Shield } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
-import { ConnectionList, ConnectionRow } from '@/features/profile/components/ConnectionList';
+import { ConnectionList, ConnectionRow } from '@/components/common/ConnectionList';
 import { connectionDate } from '@/lib/connectionDate';
 import { useUnblockUser } from '../hooks/useBlockActions';
 import { useBlockedList } from '../hooks/useBlockedList';

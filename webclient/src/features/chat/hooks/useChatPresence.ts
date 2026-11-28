@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { stompClient, useStompStatus, useStompSubscription } from '@/lib/stompClient';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
-import { chatService } from '@/features/chat';
+import { chatService } from '../services/chatService';
 import { useChatStore } from '../stores/useChatStore';
 import { useChatPresenceStore } from '../stores/useChatPresenceStore';
 import type { ChatPresenceDto } from '../types/chat.types';

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Package, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AvatarWithFrame } from '@/features/profile/components/AvatarWithFrame';
+import { AvatarWithFrame } from '@/components/common/AvatarWithFrame';
 import { useCurrentUserAvatarName } from '@/features/profile/hooks/useCurrentUserAvatarName';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import type { EquippedItemDto, InventoryItemDto } from '../types/gamification.types';

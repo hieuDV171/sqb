@@ -6,7 +6,7 @@ import { useDailyCheckIn } from '../hooks/useGamification';
 import { ActionError } from '@/components/ui/action-error';
 import { Button } from '@/components/ui/button';
 import { getActionErrorMessage } from '@/lib/errorMessage';
-import { SqbCoin } from '@/components/common/SqbCoin';
+import { SqbCoin } from './SqbCoin';
 
 interface DailyCheckInModalProps {
   currentStreak?: number;

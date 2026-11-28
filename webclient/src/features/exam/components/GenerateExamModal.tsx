@@ -1,3 +1,4 @@
+import { useLecturerClasses } from '@/features/course-class/hooks/useCourseClasses';
 import { Form } from '@/components/ui/form';
 import { useId, useState, type SubmitEvent } from 'react';
 import { FilePlus2 } from 'lucide-react';
@@ -9,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { examDifficulties, getExamSubjects } from '../examPresentation';
-import { useExamBankSummary, useGenerateExam, useLecturerClasses } from '../hooks/useExam';
+import { useExamBankSummary, useGenerateExam } from '../hooks/useExam';
 import { ExamDialog } from './ExamDialog';
 import { maxQuestionCount, QuestionCountInput } from './QuestionCountInput';
 

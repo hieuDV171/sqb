@@ -4,7 +4,7 @@ import { Loader2, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { userService } from '../services/userService';
+import { authService } from '../services/authService';
 import { toast } from '@/stores/useToastStore';
 
 const deadlineFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'short' });
@@ -17,14 +17,14 @@ export function AccountDeletionSettings({ userId }: { userId: number }) {
   const queryKey = ['account-deletion', userId];
   const status = useQuery({
     queryKey,
-    queryFn: ({ signal }) => userService.getAccountDeletion(signal).then(({ data }) => data),
+    queryFn: ({ signal }) => authService.getAccountDeletion(signal).then(({ data }) => data),
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
   const deletion = useMutation({
     mutationFn: (action: 'request' | 'cancel') => action === 'request'
-      ? userService.requestAccountDeletion()
-      : userService.cancelAccountDeletion(),
+      ? authService.requestAccountDeletion()
+      : authService.cancelAccountDeletion(),
     onSuccess: async ({ data }, action) => {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, data);

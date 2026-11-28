@@ -10,7 +10,7 @@ import { OnboardingRoute } from "./components/routing/OnboardingRoute";
 import { AdminHostRoute } from "./components/routing/AdminHostRoute";
 import { RoleGuard } from "./components/routing/RoleGuard";
 import { GlobalToastContainer } from "./components/ui/GlobalToastContainer";
-import { FeedbackButton } from "./features/feedback/components/FeedbackButton";
+import { FeedbackButton } from "./components/common/FeedbackButton";
 import { useAuthStore } from "./features/auth/stores/useAuthStore";
 
 const LoginPage = lazy(routeModules.LoginPage);

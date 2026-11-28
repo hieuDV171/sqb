@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
-import type { CommentResponseDto } from '@/features/feed/types/post.types';
 import { ReportModal } from './ReportModal';
 
-export function ReportCommentAction({ comment }: { comment: CommentResponseDto }) {
+interface ReportableComment {
+  commentId: number;
+  author?: { userId: number | null } | null;
+  deleted?: boolean;
+}
+
+export function ReportCommentAction({ comment }: { comment: ReportableComment }) {
   const userId = useAuthStore((state) => state.user?.id);
   const [open, setOpen] = useState(false);
   if (userId == null || comment.deleted || comment.author?.userId === userId) return null;

@@ -6,7 +6,7 @@ import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ConnectionList, ConnectionRow } from '@/features/profile/components/ConnectionList';
+import { ConnectionList, ConnectionRow } from '@/components/common/ConnectionList';
 import { useFollowLists } from '../hooks/useFollowLists';
 import { useFollowListMutation } from '../hooks/useFollowListMutation';
 import type { FollowTab } from '../types/follow.types';

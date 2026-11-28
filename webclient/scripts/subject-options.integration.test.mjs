@@ -20,7 +20,7 @@ test('subject queries preserve publishing rules, cancellation, account isolation
     const calls = [];
     sessionService.getMyEnrolledSubjects = async signal => { calls.push(['enrolled', signal]); return { data: [] }; };
     sessionService.getAllSubjects = async signal => { calls.push(['catalog', signal]); return { data: [{ subjectId: 99, code: 'ALL', name: 'Catalog' }] }; };
-    courseClassService.getMyClasses = async (history, signal) => {
+    courseClassService.getMyClasses = async ({ includeHistory: history }, signal) => {
       calls.push(['classes', history, signal]);
       return { data: [{ subjectId: 4, subjectCode: 'C4', subjectName: 'Teaching' }, { subjectId: 4, subjectCode: 'C4', subjectName: 'Teaching' }] };
     };

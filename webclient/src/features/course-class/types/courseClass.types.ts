@@ -1,3 +1,8 @@
+export interface LecturerClassFilters {
+  semesterId?: number;
+  includeHistory?: boolean;
+}
+
 export interface CourseClassResponse {
   courseClassId: number;
   classCode: string;

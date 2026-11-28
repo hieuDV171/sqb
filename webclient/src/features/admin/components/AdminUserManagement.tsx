@@ -2,7 +2,9 @@ import { Form } from '@/components/ui/form';
 import React, { useId, useState, useRef, useEffect } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { Select } from "@base-ui/react/select";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { COURSE_CLASS_KEYS, useLecturers } from "@/features/course-class/hooks/useCourseClasses";
+import type { LecturerSummaryResponse } from "@/features/course-class/types/courseClass.types";
 import { ActionError } from "@/components/ui/action-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +23,6 @@ import type {
   BulkImportResult,
   IssuedAccountCredential,
   ExcelImportClassResult,
-  LecturerSummary,
   SingleUserImportDto,
 } from "../types/admin.types";
 import type { UserRole } from "@/features/auth/types/auth.types";
@@ -94,7 +95,7 @@ function AccountFormError({ message }: { message: string | null }) {
 }
 
 function LecturerPicker({ lecturers, value, onChange, disabled, pending }: {
-  lecturers: LecturerSummary[];
+  lecturers: LecturerSummaryResponse[];
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
@@ -127,7 +128,7 @@ function LecturerPicker({ lecturers, value, onChange, disabled, pending }: {
           <Combobox.Popup className="max-h-[min(20rem,var(--available-height))] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg">
             <Combobox.Empty className="px-3 py-2 text-sm text-muted-foreground empty:p-0">Không tìm thấy giảng viên.</Combobox.Empty>
             <Combobox.List>
-              {(lecturer: LecturerSummary) => (
+              {(lecturer: LecturerSummaryResponse) => (
                 <Combobox.Item key={lecturer.id} value={lecturer}
                   className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm outline-none data-highlighted:bg-accent">
                   <span className="min-w-0">
@@ -285,13 +286,10 @@ export function AdminUserManagement() {
   // =========================================================================
   // TAB 1: EXCEL IMPORT STATE
   // =========================================================================
+  const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [lecturerId, setLecturerId] = useState<string>("");
-  const lecturersQuery = useQuery({
-    queryKey: ["admin", "lecturers"],
-    queryFn: async () => (await adminService.getLecturers()).data,
-    enabled: activeTab === "excel",
-  });
+  const lecturersQuery = useLecturers(activeTab === "excel");
   const [isExcelUploading, setIsExcelUploading] = useState(false);
   const [excelResult, setExcelResult] = useState<Omit<ExcelImportClassResult, "credentials"> | null>(null);
   const [excelError, setExcelError] = useState<string | null>(null);
@@ -343,6 +341,7 @@ export function AdminUserManagement() {
     try {
       const parsedLecturerId = lecturerId ? parseInt(lecturerId, 10) : undefined;
       const res = await adminService.importExcelCourseClass(selectedFile, parsedLecturerId);
+      void queryClient.invalidateQueries({ queryKey: COURSE_CLASS_KEYS.all });
       if (!mounted.current) return;
       const { credentials: issued, ...summary } = res.data;
       setCredentials(issued);

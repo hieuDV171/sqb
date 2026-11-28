@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/stores/useToastStore';
 import { courseClassService } from '../services/courseClassService';
-import type { AssignStudentsRequest, CreateCourseClassRequest } from '../types/courseClass.types';
+import type { AssignStudentsRequest, CreateCourseClassRequest, LecturerClassFilters } from '../types/courseClass.types';
 
 export const COURSE_CLASS_KEYS = {
   all: ['course-classes'] as const,
@@ -14,15 +14,19 @@ export const COURSE_CLASS_KEYS = {
 
 export function useCourseClasses(isAdmin: boolean, includeHistory = true, semesterId?: number) {
   return useQuery({
-    queryKey: COURSE_CLASS_KEYS.list(isAdmin, includeHistory, isAdmin ? semesterId : undefined),
-    queryFn: async () => {
+    queryKey: COURSE_CLASS_KEYS.list(isAdmin, includeHistory, semesterId),
+    queryFn: async ({ signal }) => {
       const response = isAdmin
         ? await courseClassService.getClassesBySemester(semesterId)
-        : await courseClassService.getMyClasses(includeHistory);
+        : await courseClassService.getMyClasses({ includeHistory, semesterId }, signal);
       return response.data ?? [];
     },
     staleTime: 60_000,
   });
+}
+
+export function useLecturerClasses({ includeHistory = false, semesterId }: LecturerClassFilters = {}) {
+  return useCourseClasses(false, includeHistory, semesterId);
 }
 
 export function useCourseClassDetail(courseClassId: number) {

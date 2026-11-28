@@ -1,3 +1,4 @@
+import { useLecturerClasses } from '@/features/course-class/hooks/useCourseClasses';
 import { useState } from 'react';
 import { Calendar, Download, Eye, FileText, GraduationCap, Plus, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +9,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getExamSubjects } from '../examPresentation';
-import { useLecturerClasses, useMyExams } from '../hooks/useExam';
+import { useMyExams } from '../hooks/useExam';
 import { ExamDetailModal } from './ExamDetailModal';
 import { ExamDifficultySummary } from './ExamDifficultySummary';
 import { ExportExamModal } from './ExportExamModal';
