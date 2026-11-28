@@ -1,4 +1,4 @@
-import type { AuthorDto, MediaItem, PostType, PostVisibility } from '@/types/post.types';
+import type { AuthorDto, MediaItem, PostType, PostVisibility } from './post.types';
 
 export type ActionType =
   | 'CREATED_POST'

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { commentService, type CreateCommentRequest } from '../services/commentService';
-import type { CommentResponseDto, PostResponseDto } from '@/types/post.types';
+import type { CommentResponseDto, PostResponseDto } from '../types/post.types';
 import type { CursorResponse } from '@/types/user.types';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 import { useToastStore } from '@/stores/useToastStore';

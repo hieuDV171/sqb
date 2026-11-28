@@ -25,7 +25,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
     <aside
       className={cn(
         'sticky top-(--app-header-height) z-30 hidden h-[calc(100dvh-var(--app-header-height))] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 motion-reduce:transition-none md:flex',
-        isCollapsed ? 'w-[var(--app-sidebar-collapsed-width)]' : 'w-[var(--app-sidebar-width)]'
+        isCollapsed ? 'w-(--app-sidebar-collapsed-width)' : 'w-(--app-sidebar-width)'
       )}
       data-slot="desktop-sidebar"
       data-collapsed={isCollapsed}
@@ -45,7 +45,7 @@ export function Sidebar({ isCollapsed, onToggleCollapse }: SidebarProps) {
       </div>
 
       <nav
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-offset-[-2px]"
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-4 scrollbar-none [&::-webkit-scrollbar]:hidden focus-visible:-outline-offset-2"
         aria-label={ROLE_LABELS[currentRole]}
         tabIndex={0}
       >

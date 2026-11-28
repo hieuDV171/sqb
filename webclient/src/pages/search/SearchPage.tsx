@@ -196,7 +196,7 @@ function SearchPageContent() {
                           {item.user.role === 'LECTURER' ? 'Giảng viên' : 'Sinh viên'}
                         </Badge>
                       </div>
-                      <p className="mt-1 break-words text-sm text-muted-foreground">
+                      <p className="mt-1 wrap-break-word text-sm text-muted-foreground">
                         {getUserIdentifier(item.user) || 'Thành viên SQB'} • {item.user.schoolFaculty || item.user.major || 'Đại học Bách Khoa Hà Nội'}
                       </p>
                     </div>
@@ -228,7 +228,7 @@ function SearchPageContent() {
                     )}
                   </div>
 
-                  <p className="line-clamp-3 break-words text-base leading-relaxed text-foreground">
+                  <p className="line-clamp-3 wrap-break-word text-base leading-relaxed text-foreground">
                     {item.post.content}
                   </p>
 
@@ -260,7 +260,7 @@ function SearchPageContent() {
                     )}
                   </div>
 
-                  <p className="line-clamp-3 break-words text-base font-medium leading-relaxed text-foreground">
+                  <p className="line-clamp-3 wrap-break-word text-base font-medium leading-relaxed text-foreground">
                     {item.question.content}
                   </p>
 

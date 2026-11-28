@@ -207,7 +207,7 @@ function SemesterSettings() {
                         <span className="font-mono text-xs font-normal text-muted-foreground">#{semester.semesterId}</span>
                       </div>
                     </th>
-                    <td className="px-2 py-3 align-middle text-xs break-words tabular-nums sm:px-4 sm:text-sm">
+                    <td className="px-2 py-3 align-middle text-xs wrap-break-word tabular-nums sm:px-4 sm:text-sm">
                       {semester.startDate
                         ? <time dateTime={semester.startDate}>{semester.startDate.split('-').reverse().join('/')}</time>
                         : <span className="text-muted-foreground">Chưa nhập</span>}

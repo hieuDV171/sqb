@@ -122,7 +122,7 @@ export function AdminLeaderboardsPage() {
                     <label
                       key={option.value}
                       className={cn(
-                        'flex min-h-28 cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all duration-150 active:scale-[0.99] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-slate-950',
+                        'flex min-h-28 cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all duration-150 active:scale-[0.99] has-focus-visible:ring-2 has-focus-visible:ring-indigo-500 has-focus-visible:ring-offset-2 dark:has-focus-visible:ring-offset-slate-950',
                         checked
                           ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/15 dark:border-indigo-500 dark:bg-indigo-950/40'
                           : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800/60'

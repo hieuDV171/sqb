@@ -83,7 +83,7 @@ export async function warmInitialRoute(pathname: string): Promise<void> {
   const isPublic = route?.[1] === 'LoginPage' || route?.[1] === 'AccountSetupPage';
   // Imports only: guards still wait for the validated cookie session/profile.
   await Promise.all([
-    ...(!isPublic ? [routeModules.AppLayout()] : []),
-    ...(route ? [routeModules[route[1]]()] : []),
+    ...(!isPublic ? [await routeModules.AppLayout()] : []),
+    ...(route ? [await routeModules[route[1]]()] : []),
   ]);
 }

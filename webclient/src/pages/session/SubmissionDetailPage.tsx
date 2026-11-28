@@ -414,7 +414,7 @@ export function SubmissionDetailPage() {
         onSave={async (sessionId, data) => {
           await updateMutation.mutateAsync({ sessionId, data });
           setIsEditModalOpen(false);
-          refetch();
+          await refetch();
         }}
         isSaving={updateMutation.isPending}
       />

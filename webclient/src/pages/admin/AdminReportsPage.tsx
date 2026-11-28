@@ -28,7 +28,7 @@ function ReportTarget({ report }: { report: AdminReportSummary }) {
       <p className="font-semibold">{report.targetType ? targetLabels[report.targetType] ?? 'Đối tượng' : 'Đối tượng'}
         {report.targetId != null && <span className="ml-1.5 font-normal text-muted-foreground">#{report.targetId}</span>}
       </p>
-      {report.preview && <p className="mt-0.5 line-clamp-2 break-words text-sm text-muted-foreground">{report.preview}</p>}
+      {report.preview && <p className="mt-0.5 line-clamp-2 wrap-break-word text-sm text-muted-foreground">{report.preview}</p>}
     </div>
   );
 }

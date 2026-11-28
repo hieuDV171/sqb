@@ -69,7 +69,7 @@ export function LecturerQuestionsPage() {
 
       <LecturerQuestionsExportCard />
 
-      <section aria-labelledby="lecturer-topics-title" className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-[var(--card-shadow)]">
+      <section aria-labelledby="lecturer-topics-title" className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-(--card-shadow)">
         <div className="space-y-3 border-b border-border px-4 py-3 sm:px-6">
           <h2 id="lecturer-topics-title" className="text-lg font-semibold sm:text-xl">Chủ đề môn học</h2>
           {subjects.size > 0 && (
@@ -161,7 +161,7 @@ export function LecturerQuestionsPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {currentClasses.slice(0, CLASS_PREVIEW_LIMIT).map((courseClass) => (
-              <article key={courseClass.courseClassId} className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-[var(--card-shadow)]">
+              <article key={courseClass.courseClassId} className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-(--card-shadow)">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="border-academic/25 bg-academic-soft text-academic">{courseClass.subjectCode}</Badge>
                 </div>

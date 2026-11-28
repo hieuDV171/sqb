@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { axiosClient } from '@/api/axiosClient';
 import type { GlobalResponse } from '@/types/response.types';
-import type { MediaItem } from '@/types/post.types';
+import type { MediaItem } from '../types/post.types';
 
 const LECTURE_UPLOAD_PATH = '/lecturer/medias/lecture-uploads';
 

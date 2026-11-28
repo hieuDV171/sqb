@@ -1,4 +1,4 @@
-import type { MediaItem } from '@/types/post.types';
+import type { MediaItem } from '../types/post.types';
 
 export type ApiMedia = Omit<MediaItem, 'objectKey' | 'mediaType'> &
   Partial<Pick<MediaItem, 'objectKey' | 'mediaType'>> & { key?: string; type?: string };

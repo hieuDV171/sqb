@@ -10,7 +10,7 @@ import type {
   VideoPostItemDto,
   MediaItem,
   UpdateLecturerNoteRequest,
-} from '@/types/post.types';
+} from '../types/post.types';
 import { normalizePostMedia, type ApiMedia } from '../utils/postMedia';
 
 type ApiPost<T> = Omit<T, 'mediaUrls'> & { mediaUrls?: ApiMedia[] };

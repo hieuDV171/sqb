@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import type { PostVisibility } from '@/types/post.types';
+import type { PostVisibility } from '../types/post.types';
 import { Globe, Users, Lock, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

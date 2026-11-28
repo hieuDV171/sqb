@@ -806,3 +806,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 - **Ngày 28/11/2026.** Mọi biểu mẫu JSX đi qua `Form`. Component tắt tooltip của trình duyệt, đọc ràng buộc qua `ValidityState` và dùng thông báo tiếng Việt trong `ValidatedField`. Nếu trường chưa có vị trí hiển thị riêng, lỗi xuất hiện trong form. `ValidatedField` đặt `aria-invalid` và liên kết trường với thông báo qua `aria-describedby`.
 - Form có quy tắc nghiệp vụ riêng dùng `validation="manual"` và tự hiển thị lỗi ở trường hoặc nhóm tương ứng. Lỗi gửi hoặc lưu xuất hiện tại vùng thao tác. Lỗi tải xuất hiện tại vùng dữ liệu cần tải lại. [Chuẩn trải nghiệm](docs/clients/DESIGN.md)
 - ESLint kiểm tra cấu trúc form và các API kích hoạt hoặc đọc thông báo mặc định. Bước lint trong workflow Webclient áp dụng quy tắc này. Vị trí của lỗi nghiệp vụ được kiểm tra trong luồng sử dụng. [ESLint](webclient/eslint.config.js) · [Form](webclient/src/components/ui/form.tsx)
+
+### ADR-103 Ranh giới route và module nghiệp vụ Webclient
+
+- **Ngày 28/11/2026.** Dùng `src/pages/` để ghép màn hình theo route, xử lý tham số, chuyển hướng và điều hướng. Đặt thành phần, truy vấn, service, kiểu dữ liệu và state theo phạm vi nghiệp vụ dưới `src/features/`. Hạ tầng dùng chung nằm ở các thư mục cấp `src`.
+- Áp dụng trước cho Bảng tin và chi tiết bài viết. Route dùng các thành phần của feature thông qua import trực tiếp. Giữ các điểm nạp lazy của từng route và guard hiện có theo ADR-071. [Quy ước Webclient](webclient/src/features/README.md) · [Route loaders](webclient/src/components/routing/routeModules.ts)

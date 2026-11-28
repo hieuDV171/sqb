@@ -1,11 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Newspaper } from 'lucide-react';
-import { ErrorState } from '@/components/ui/error-state';
-import { FeedCardSkeleton } from '@/features/feed/components/FeedCardSkeleton';
-import { PostFeedCard } from '@/features/feed/components/PostFeedCard';
-import { usePostDetail } from '@/features/feed/hooks/usePostDetail';
-import { toFeedItem } from '@/features/feed/utils/toFeedItem';
+import { PostDetail } from '@/features/feed/components/PostDetail';
 
 export function PostDetailPage() {
   const { postId: postIdParam } = useParams<{ postId: string }>();
@@ -14,9 +10,6 @@ export function PostDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const pageRef = useRef<HTMLDivElement>(null);
-  const { data: post, isLoading, isError, refetch } = usePostDetail(postId);
-
-  const feedItem = useMemo(() => (post ? toFeedItem(post) : null), [post]);
 
   useEffect(() => {
     pageRef.current?.focus();
@@ -66,30 +59,7 @@ export function PostDetailPage() {
         </Link>
       </div>
 
-      {postId === null ? (
-        <ErrorState
-          title="Đường dẫn bài viết không hợp lệ"
-          message="Mã bài viết trong đường dẫn không đúng. Hãy quay lại bảng tin và chọn lại bài viết."
-        />
-      ) : isLoading ? (
-        <div aria-busy="true" aria-live="polite">
-          <span className="sr-only">Đang tải chi tiết bài viết</span>
-          <FeedCardSkeleton />
-        </div>
-      ) : isError || !feedItem ? (
-        <ErrorState
-          title="Không thể mở bài viết"
-          message="Bài viết không tồn tại, đã bị xóa hoặc bạn không có quyền xem nội dung này."
-          onRetry={() => refetch()}
-        />
-      ) : (
-        <PostFeedCard
-          isDetail
-          item={feedItem}
-          initiallyShowComments
-          onDeleted={() => navigate('/feed', { replace: true })}
-        />
-      )}
+      <PostDetail postId={postId} onDeleted={() => navigate('/feed', { replace: true })} />
     </div>
   );
 }

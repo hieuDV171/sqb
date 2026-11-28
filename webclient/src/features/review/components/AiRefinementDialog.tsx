@@ -10,6 +10,7 @@ import { reviewService } from '../services/reviewService';
 import type { AiRefinement, AiRefinementPreview, SessionQuestionReviewDto } from '../types/review.types';
 
 const starterPrompts = ['Viết lại câu hỏi cho rõ hơn', 'Cải thiện phương án nhiễu', 'Giải thích đáp án đúng'];
+const compositionEndWindowMs = 50;
 
 type Draft = AiRefinement['suggestedQuestion'];
 type RefineRequest = { prompt: string; previousEditLogId?: number };
@@ -156,6 +157,7 @@ export function AiRefinementDialog({ question, sessionId, open, onClose }: {
 }) {
   const client = useQueryClient();
   const composer = useRef<HTMLTextAreaElement>(null);
+  const lastCompositionEndAt = useRef<number | null>(null);
   const history = useRef<HTMLDivElement>(null);
   const latestReply = useRef<HTMLDivElement>(null);
   const [prompt, setPrompt] = useState('');
@@ -240,7 +242,7 @@ export function AiRefinementDialog({ question, sessionId, open, onClose }: {
           </header>
 
           <div ref={history}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-subtle px-4 py-4 [scrollbar-color:var(--muted-foreground)_transparent] [scrollbar-width:thin] sm:px-5">
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-subtle px-4 py-4 [scrollbar-color:var(--muted-foreground)_transparent] scrollbar-thin sm:px-5">
             <div className="space-y-5">
               <details className="group rounded-xl border border-border bg-card">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
@@ -331,11 +333,17 @@ export function AiRefinementDialog({ question, sessionId, open, onClose }: {
                 disabled={busy}
                 placeholder={auditing ? 'Chờ BTProp kiểm chứng…' : previousEditLogId ? 'Bạn muốn chỉnh thêm gì?' : 'Nhập yêu cầu tinh chỉnh…'}
                 onChange={(event) => setPrompt(event.target.value)}
+                onCompositionEnd={(event) => { lastCompositionEndAt.current = event.timeStamp; }}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
+                  const compositionEndAt = lastCompositionEndAt.current;
+                  lastCompositionEndAt.current = null;
+                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+
+                  // Safari can deliver compositionend before the Enter keydown that confirms it.
+                  if (compositionEndAt !== null && Math.abs(event.timeStamp - compositionEndAt) < compositionEndWindowMs) return;
+
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
                 }}
                 className="min-h-11 resize-none border-0 bg-transparent px-2 py-1.5 focus-visible:ring-0" />
               <Button render={<button type="submit" />} size="icon" aria-label="Gửi yêu cầu" title="Gửi yêu cầu"

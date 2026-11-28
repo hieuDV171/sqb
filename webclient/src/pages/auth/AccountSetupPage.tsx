@@ -106,7 +106,7 @@ export function AccountSetupPage() {
         </header>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-          <section className="rounded-3xl bg-primary p-6 text-primary-foreground shadow-[var(--shadow-primitive-md)] sm:p-8">
+          <section className="rounded-3xl bg-primary p-6 text-primary-foreground shadow-(--shadow-primitive-md) sm:p-8">
             <span className="grid size-12 place-items-center rounded-2xl bg-white/15"><ShieldCheck className="size-6" /></span>
             <p className="mt-7 text-sm font-semibold uppercase tracking-[0.16em] text-primary-foreground/70">Thiết lập lần đầu</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Bảo vệ tài khoản trước khi vào SQB</h1>

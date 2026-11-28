@@ -120,8 +120,8 @@ export function Header({ isMobileMenuOpen, onToggleMobileMenu }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-[var(--app-header-height)] border-b border-border bg-[var(--shell-header)] backdrop-blur-xl">
-        <div className="mx-auto flex h-full w-full max-w-[var(--app-content-max-width)] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
+      <header className="sticky top-0 z-40 h-(--app-header-height) border-b border-border bg-(--shell-header) backdrop-blur-xl">
+        <div className="mx-auto flex h-full w-full max-w-(--app-content-max-width) items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6">
           <div className="flex min-w-0 items-center gap-2 md:w-[calc(var(--app-sidebar-width)-1.5rem)] md:shrink-0">
             <button
               type="button"
@@ -195,7 +195,7 @@ export function Header({ isMobileMenuOpen, onToggleMobileMenu }: HeaderProps) {
             >
               <MessageSquare className="size-5" aria-hidden="true" />
               {hasUnreadMessages && (
-                <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-full bg-destructive ring-2 ring-[var(--shell-header)]" />
+                <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-full bg-destructive ring-2 ring-(--shell-header)" />
               )}
             </Link>
             <span role="status" aria-atomic="true" className="sr-only">
@@ -246,7 +246,7 @@ export function Header({ isMobileMenuOpen, onToggleMobileMenu }: HeaderProps) {
               </button>
 
               {isProfileOpen && (
-                  <div id="header-account-menu" role="menu" aria-label="Tài khoản" className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[var(--shadow-primitive-md)]">
+                  <div id="header-account-menu" role="menu" aria-label="Tài khoản" className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-(--shadow-primitive-md)">
                     <div className="border-b border-border bg-surface-subtle px-4 py-4">
                       <p className="truncate text-sm font-semibold text-foreground">{user?.username || 'Tài khoản SQB'}</p>
                       <div className="mt-2 flex items-center gap-2">

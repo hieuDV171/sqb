@@ -112,9 +112,9 @@ export function DatePicker({ id, value, onChange, disabled, allowClear, allowYea
         <CalendarDays aria-hidden="true" className="text-academic" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner align="start" sideOffset={8} className="z-[60]">
+        <Popover.Positioner align="start" sideOffset={8} className="z-60">
           <Popover.Popup initialFocus={activeDay} aria-labelledby={titleId}
-            className="max-h-[var(--available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-xl">
+            className="max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-xl">
             <div className="grid grid-cols-[auto_auto_1fr_auto_auto] items-center">
               <Button type="button" size="icon" variant="ghost" aria-label="Năm trước" disabled={year === 1} onClick={() => move(addMonths(cursor, -12))}><ChevronsLeft aria-hidden="true" /></Button>
               <Button type="button" size="icon" variant="ghost" aria-label="Tháng trước" disabled={year === 1 && month === 0} onClick={() => move(addMonths(cursor, -1))}><ChevronLeft aria-hidden="true" /></Button>

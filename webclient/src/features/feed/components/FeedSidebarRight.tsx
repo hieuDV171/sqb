@@ -1,4 +1,4 @@
-import type { SubjectItem } from '@/types/post.types';
+import type { SubjectItem } from '../types/post.types';
 import { Link } from 'react-router-dom';
 import { BookOpen, Trophy, Zap, ExternalLink, Target, Users } from 'lucide-react';
 import { useLeaderboard } from '@/features/gamification/hooks/useGamification';
@@ -29,7 +29,7 @@ export function FeedSidebarRight({
 
   return (
     <aside className="space-y-4 w-full">
-      
+
       {/* Widget 1: Real enrolled-subject filter */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3 transition-colors">
         <div className="flex items-center justify-between">

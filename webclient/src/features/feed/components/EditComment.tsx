@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/useAuthStore';
-import type { CommentResponseDto } from '@/types/post.types';
+import type { CommentResponseDto } from '../types/post.types';
 import type { CursorResponse } from '@/types/response.types';
 import { commentService } from '../services/commentService';
 

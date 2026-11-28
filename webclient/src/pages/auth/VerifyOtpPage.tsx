@@ -35,7 +35,7 @@ export function VerifyOtpPage() {
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
 
-    // Auto focus next input
+    // Autofocus next input
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }

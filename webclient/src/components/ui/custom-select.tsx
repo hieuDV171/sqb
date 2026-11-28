@@ -108,7 +108,7 @@ export function CustomSelect({
         aria-describedby={ariaDescribedBy}
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`w-full min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2 text-xs rounded-xl border transition-all text-left cursor-pointer ${
+        className={`w-full min-h-10.5 px-3.5 py-2 flex items-center justify-between gap-2 text-xs rounded-xl border transition-all text-left cursor-pointer ${
           disabled ? "opacity-50 cursor-not-allowed" : ""
         } ${
           isOpen

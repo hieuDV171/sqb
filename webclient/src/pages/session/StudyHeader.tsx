@@ -16,7 +16,7 @@ export function StudyHeader({ section, title, description, action }: StudyHeader
           <BookOpen aria-hidden="true" className="size-4" />
           {section}
         </p>
-        <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="wrap-break-word text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         {description && <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="shrink-0 self-start sm:self-auto">{action}</div>}

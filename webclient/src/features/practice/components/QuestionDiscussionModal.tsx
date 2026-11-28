@@ -9,7 +9,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { commentService } from '@/features/feed/services/commentService';
 import { EditComment } from '@/features/feed/components/EditComment';
 import { ReportCommentAction } from '@/features/report/components/ReportCommentAction';
-import type { CommentResponseDto } from '@/types/post.types';
+import type { CommentResponseDto } from '@/features/feed/types/post.types';
 import { updatePracticeQuestion } from '../hooks/updatePracticeQuestion';
 
 interface QuestionDiscussionModalProps {
@@ -166,7 +166,7 @@ export const QuestionDiscussionModal: React.FC<QuestionDiscussionModalProps> = (
                         • {new Date(c.createdAt).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                    <p className="text-slate-700 dark:text-slate-300 leading-relaxed wrap-break-word">
                       {c.content}
                     </p>
                     <EditComment comment={c} />

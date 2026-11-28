@@ -1,4 +1,4 @@
-import {
+import React, {
   useEffect,
   useRef,
   useState,
@@ -243,7 +243,7 @@ function OpenGlobalSearchModal({
 
   const panel = (
     <div
-      className={`fixed inset-0 z-[60] ${
+      className={`fixed inset-0 z-60 ${
         isDesktop
           ? 'bg-transparent'
           : 'flex items-start justify-center bg-black/50 px-3 pb-3 pt-16 backdrop-blur-xs'

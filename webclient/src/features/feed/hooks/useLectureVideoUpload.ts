@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { cancelLectureVideoUpload, uploadLectureVideo } from '../services/lectureVideoUploadService';
-import type { MediaItem } from '@/types/post.types';
+import type { MediaItem } from '../types/post.types';
 
 type Upload = { id: string; file: File } & (
   | { state: 'uploading'; loaded: number }

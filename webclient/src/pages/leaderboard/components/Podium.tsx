@@ -22,7 +22,7 @@ export function Podium({ topUsers, scope }: PodiumProps) {
         
         {/* RANK 2: SILVER (Left) */}
         {rank2 && (
-          <div className="flex-1 flex flex-col items-center max-w-[240px] group">
+          <div className="flex-1 flex flex-col items-center max-w-60 group">
             {/* Avatar & User Details */}
             <div className="relative mb-3 flex flex-col items-center">
               <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 flex items-center justify-center mb-1 shadow-xs">
@@ -75,7 +75,7 @@ export function Podium({ topUsers, scope }: PodiumProps) {
 
         {/* RANK 1: GOLD (Center, Tallest) */}
         {rank1 && (
-          <div className="flex-1 flex flex-col items-center max-w-[260px] z-10 group">
+          <div className="flex-1 flex flex-col items-center max-w-65 z-10 group">
             {/* Crown & Avatar & User Details */}
             <div className="relative mb-3 flex flex-col items-center">
               <div className="relative flex items-center justify-center mb-1">
@@ -131,7 +131,7 @@ export function Podium({ topUsers, scope }: PodiumProps) {
 
         {/* RANK 3: BRONZE (Right) */}
         {rank3 && (
-          <div className="flex-1 flex flex-col items-center max-w-[240px] group">
+          <div className="flex-1 flex flex-col items-center max-w-60 group">
             {/* Avatar & User Details */}
             <div className="relative mb-3 flex flex-col items-center">
               <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-950/60 text-amber-800 dark:text-amber-300 border border-orange-200 dark:border-orange-800/60 flex items-center justify-center mb-1 shadow-xs">

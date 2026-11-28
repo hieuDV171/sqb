@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/useAuthStore';
-import type { CommentResponseDto } from '@/types/post.types';
+import type { CommentResponseDto } from '@/features/feed/types/post.types';
 import { ReportModal } from './ReportModal';
 
 export function ReportCommentAction({ comment }: { comment: CommentResponseDto }) {

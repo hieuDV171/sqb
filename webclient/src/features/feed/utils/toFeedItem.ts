@@ -1,5 +1,5 @@
-import type { ActivityFeedItemDto } from '@/features/feed/types/feed.types';
-import type { PostResponseDto } from '@/types/post.types';
+import type { ActivityFeedItemDto } from '../types/feed.types';
+import type { PostResponseDto } from '../types/post.types';
 
 export function toFeedItem(post: PostResponseDto): ActivityFeedItemDto {
   return {

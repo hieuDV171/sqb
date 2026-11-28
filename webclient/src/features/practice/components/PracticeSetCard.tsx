@@ -38,8 +38,8 @@ export function PracticeSetCard({ session, catalogSearch }: { session: PracticeS
         <ActionError className="basis-full" message={copyError} />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
-        <h2 className="break-words text-lg font-semibold">{session.title}</h2>
-        {session.content && <p className="line-clamp-2 break-words text-sm text-muted-foreground">{session.content}</p>}
+        <h2 className="wrap-break-word text-lg font-semibold">{session.title}</h2>
+        {session.content && <p className="line-clamp-2 wrap-break-word text-sm text-muted-foreground">{session.content}</p>}
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

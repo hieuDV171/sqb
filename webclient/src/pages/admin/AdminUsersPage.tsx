@@ -814,7 +814,7 @@ export function AdminUsersPage() {
                   {bulkResult.errors.length > 0 && (
                     <div className="space-y-1 rounded-lg border border-destructive/20 bg-card p-3 text-sm">
                       <p className="font-semibold text-destructive">Chi tiết lỗi</p>
-                      <ul className="list-disc space-y-1 break-words pl-5">
+                      <ul className="list-disc space-y-1 wrap-break-word pl-5">
                         {bulkResult.errors.map((err, i) => <li key={i}>{err}</li>)}
                       </ul>
                     </div>

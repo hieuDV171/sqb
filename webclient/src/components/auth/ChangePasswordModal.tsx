@@ -86,7 +86,7 @@ export function ChangePasswordModal({ isOpen, onClose, required = false, onSucce
         role="dialog"
         aria-modal="true"
         aria-labelledby="change-password-title"
-        className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-popover p-5 text-popover-foreground shadow-[var(--shadow-primitive-md)] sm:p-6"
+        className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-popover p-5 text-popover-foreground shadow-(--shadow-primitive-md) sm:p-6"
       >
         {!required && (
           <button

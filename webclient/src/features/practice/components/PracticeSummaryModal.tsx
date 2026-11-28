@@ -38,7 +38,7 @@ export function PracticeSummaryModal({
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <Dialog.Title className="text-xl font-semibold">Kết quả luyện tập</Dialog.Title>
-              <Dialog.Description className="break-words text-sm text-muted-foreground">
+              <Dialog.Description className="wrap-break-word text-sm text-muted-foreground">
                 {[subjectName, sessionTitle].filter(Boolean).join(' · ')}
               </Dialog.Description>
             </div>

@@ -1,6 +1,6 @@
 import { Form } from '@/components/ui/form';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
-import type { CommentResponseDto } from '@/types/post.types';
+import type { CommentResponseDto } from '../types/post.types';
 import React, { useRef, useState } from 'react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useComments, useCommentReplies } from '../hooks/useComments';

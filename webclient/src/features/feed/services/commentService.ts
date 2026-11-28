@@ -1,7 +1,7 @@
 import { axiosClient } from '@/api/axiosClient';
 import type { GlobalResponse } from '@/types/response.types';
 import type { CursorResponse } from '@/types/user.types';
-import type { CommentResponseDto } from '@/types/post.types';
+import type { CommentResponseDto } from '../types/post.types';
 
 export interface CreateCommentRequest {
   targetType: 'POST' | 'COMMENT' | 'QUESTION' | 'SESSION';

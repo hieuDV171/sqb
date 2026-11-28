@@ -52,7 +52,7 @@ export function LecturerExamsPage() {
         </Button>
       </header>
 
-      <section aria-label="Bộ lọc đề thi" className="space-y-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-[var(--card-shadow)]">
+      <section aria-label="Bộ lọc đề thi" className="space-y-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-(--card-shadow)">
         <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,25rem)_auto] sm:justify-between">
           <FilterSelect label="Môn học" value={selectedSubjectId?.toString() ?? ''}
             disabled={subjects.length === 0}
@@ -100,7 +100,7 @@ export function LecturerExamsPage() {
               {exams.map((exam) => {
                 const title = exam.title || `Đề thi #${exam.examId}`;
                 return (
-                  <article key={exam.examId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-[var(--card-shadow)]">
+                  <article key={exam.examId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-(--card-shadow)">
                     <div className="flex flex-wrap items-center gap-2">
                       {exam.subjectCode && <Badge variant="outline" className="border-academic/25 bg-academic-soft text-academic">{exam.subjectCode}</Badge>}
                       <Badge variant="secondary">{exam.questionCount} câu hỏi</Badge>

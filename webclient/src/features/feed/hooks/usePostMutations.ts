@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { postService } from '../services/postService';
-import type { CreatePostRequest, UpdatePostRequest, UpdateLecturerNoteRequest } from '@/types/post.types';
+import type { CreatePostRequest, UpdatePostRequest, UpdateLecturerNoteRequest } from '../types/post.types';
 import { useToastStore } from '@/stores/useToastStore';
 
 export function usePostMutations() {

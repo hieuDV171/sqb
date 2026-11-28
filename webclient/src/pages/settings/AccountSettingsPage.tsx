@@ -78,7 +78,7 @@ export function AccountSettingsPage() {
       </div>
 
       {!user?.verified ? (
-        <section role="alert" className="rounded-3xl border border-destructive/30 bg-destructive/10 p-5 text-destructive shadow-[var(--shadow-primitive-sm)] sm:p-6">
+        <section role="alert" className="rounded-3xl border border-destructive/30 bg-destructive/10 p-5 text-destructive shadow-(--shadow-primitive-sm) sm:p-6">
           <div className="flex items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-destructive/15">
               <AlertTriangle className="size-5" aria-hidden="true" />

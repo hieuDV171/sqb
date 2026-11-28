@@ -48,7 +48,7 @@ function ToastCard({
             {item.title}
           </h5>
         )}
-        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed wrap-break-word">
           {item.message}
         </p>
       </div>

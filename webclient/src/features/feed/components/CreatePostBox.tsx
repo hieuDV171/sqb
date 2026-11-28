@@ -10,7 +10,7 @@ import { useSubjectOptions } from '@/features/session/hooks/useSubjectOptions';
 import { mediaService } from '@/services/mediaService';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
-import type { PostVisibility, PostType, MediaItem } from '@/types/post.types';
+import type { PostVisibility, PostType, MediaItem } from '../types/post.types';
 import {
   Image as ImageIcon,
   Video,
@@ -141,7 +141,7 @@ export const CreatePostBox: React.FC = () => {
   };
 
   return (
-    <section aria-labelledby="create-post-heading" className="relative z-30 mb-6 rounded-2xl border border-border bg-card shadow-[var(--card-shadow)]">
+    <section aria-labelledby="create-post-heading" className="relative z-30 mb-6 rounded-2xl border border-border bg-card shadow-(--card-shadow)">
       {/* Role & Post Type Switcher (Dành riêng cho Giảng viên / Admin) */}
       {isLecturerOrAdmin && (
         <div className="bg-slate-50/90 dark:bg-slate-800/50 px-4 py-2.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs rounded-t-3xl">
@@ -192,7 +192,7 @@ export const CreatePostBox: React.FC = () => {
 
       {/* LEARNING_VIDEO Banner for Lecturer */}
       {postType === 'LEARNING_VIDEO' && (
-        <div className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border-b border-indigo-200/60 dark:border-indigo-900/40 px-4 py-2.5 flex items-center justify-between text-xs">
+        <div className="bg-linear-to-r from-indigo-500/10 via-purple-500/10 to-transparent border-b border-indigo-200/60 dark:border-indigo-900/40 px-4 py-2.5 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-medium">
             <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>
@@ -223,10 +223,10 @@ export const CreatePostBox: React.FC = () => {
               <span
                 className={`absolute -bottom-1 -right-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full border border-white dark:border-slate-900 ${
                   user.role === 'LECTURER'
-                    ? 'bg-amber-500 text-white dark:bg-amber-400 dark:text-amber-950'
+                    ? 'bg-amber-700 text-white dark:bg-amber-400 dark:text-amber-950'
                     : user.role === 'ADMIN'
-                    ? 'bg-rose-500 text-white dark:bg-rose-400 dark:text-rose-950'
-                    : 'bg-blue-500 text-white dark:bg-blue-400 dark:text-blue-950'
+                    ? 'bg-rose-700 text-white dark:bg-rose-400 dark:text-rose-950'
+                    : 'bg-blue-700 text-white dark:bg-blue-400 dark:text-blue-950'
                 }`}
               >
                 {user.role === 'LECTURER' ? 'GV' : user.role === 'ADMIN' ? 'AD' : 'SV'}

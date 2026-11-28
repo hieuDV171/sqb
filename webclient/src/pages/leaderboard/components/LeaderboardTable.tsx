@@ -139,7 +139,7 @@ export function LeaderboardTable({ entries, myRank, scopeTitle }: LeaderboardTab
               </div>
 
               {/* Right: Points */}
-              <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 min-w-[90px] justify-end shrink-0">
+              <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5 font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 min-w-22.5 justify-end shrink-0">
                 <Zap className="w-3.5 h-3.5 fill-indigo-600 dark:fill-indigo-400 shrink-0" />
                 <span>{user.totalPoints.toLocaleString()}</span>
               </div>

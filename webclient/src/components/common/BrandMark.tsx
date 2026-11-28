@@ -9,12 +9,12 @@ interface BrandMarkProps {
 export function BrandMark({ compact = false, className }: BrandMarkProps) {
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-3', className)}>
-      <span className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-[var(--shadow-primitive-sm)]">
+      <span className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-(--shadow-primitive-sm)">
         <BookOpenCheck className="size-5" aria-hidden="true" />
       </span>
       {!compact && (
         <span className="min-w-0 leading-none">
-          <span className="block truncate text-[1.05rem] font-bold tracking-[-0.025em] text-foreground">
+          <span className="block truncate text-[1.05rem] font-bold tracking-tight text-foreground">
             SQB
           </span>
           <span className="mt-1 block truncate text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">

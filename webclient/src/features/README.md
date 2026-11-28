@@ -1,6 +1,16 @@
 # 📦 SQB Webclient Features Architecture (Domain-Driven Modules)
 
-Cấu trúc thư mục `features/` bám sát 23 module của backend. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).
+## Ranh giới giữa route và nghiệp vụ
+
+- `src/pages/` ghép màn hình theo route. Trang đọc URL, xử lý chuyển hướng và điều hướng, rồi ghép các thành phần của feature vào khung màn hình.
+- `src/features/<nghiệp vụ>/` sở hữu UI nghiệp vụ trong `components/`, truy vấn và điều phối dữ liệu trong `hooks/`, lời gọi backend trong `services/` và kiểu dữ liệu trong `types/`. Đặt state riêng cạnh nơi sử dụng và thêm thư mục con theo nhu cầu của module.
+- `src/api/`, `src/components/ui/` và `src/lib/` cung cấp hạ tầng dùng chung. Feature dùng các thành phần này và có thể dùng chức năng của feature khác. Giữ hướng phụ thuộc từ `pages/` xuống `features/`. Bên trong feature, import trực tiếp từ tệp sở hữu mã để tránh vòng qua tệp tái xuất.
+
+Bảng tin là module mẫu. [Route Bảng tin](../pages/feed/FeedPage.tsx) giữ liên kết cũ và ghép [dòng hoạt động](feed/components/FeedTimeline.tsx). [Route chi tiết bài viết](../pages/feed/PostDetailPage.tsx) xử lý tham số URL và điều hướng. [Nội dung chi tiết](feed/components/PostDetail.tsx) quản lý truy vấn và trạng thái hiển thị. Hai route có loader riêng trong [routeModules.ts](../components/routing/routeModules.ts).
+
+## Bản đồ nghiệp vụ trong lộ trình ban đầu
+
+Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).
 
 ```
 src/features/
@@ -17,10 +27,3 @@ src/features/
 ├── search/         # Module 13: Tìm kiếm toàn cục đa thực thể (Phase 10)
 └── admin/          # Module 20: Quản trị người dùng & Báo cáo vi phạm (Phase 10)
 ```
-
-## Chuẩn Quy ước trong từng Feature (Feature Internal Anatomy):
-Mỗi thư mục feature tuân thủ 4 thành phần con:
-- `api/`: Các hàm gọi API (sử dụng `axiosClient`) và custom React Query hooks (`useQuery`, `useMutation`).
-- `components/`: Các component giao diện thuộc về nghiệp vụ của feature đó.
-- `types/`: Kiểu dữ liệu TypeScript đặc tả cho Request/Response và state nội bộ.
-- `hooks/`: Các custom hook xử lý business logic độc lập với UI.

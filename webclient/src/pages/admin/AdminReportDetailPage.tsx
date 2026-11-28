@@ -138,7 +138,7 @@ function Evidence({ report }: { report: AdminReportDetail }) {
                     </Button>
                   </div>
                 ) : (
-                  <div ref={viewport} className="min-h-0 flex-1 bg-muted [container-type:size]">
+                  <div ref={viewport} className="min-h-0 flex-1 bg-muted @container-size">
                     <TransformComponent wrapperStyle={{ width: '100%', height: '100%', touchAction: 'none' }}
                       wrapperClass="cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                       wrapperProps={{ role: 'region', 'aria-label': 'Vùng xem ảnh. Kéo hoặc dùng phím mũi tên để di chuyển.' }}>

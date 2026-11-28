@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import { StudySubjectSelect } from '@/features/session/components/StudySubjectSelect';
-import type { SubjectItem } from '@/types/post.types';
+import type { SubjectItem } from '../types/post.types';
 import type { useLectureVideos } from '../hooks/useLectureVideos';
 import { FeedCardSkeleton } from './FeedCardSkeleton';
 import { PostFeedCard } from './PostFeedCard';

@@ -137,7 +137,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               </span>
             </div>
 
-            <Dialog.Title className="break-words text-lg font-bold text-foreground sm:text-xl">
+            <Dialog.Title className="wrap-break-word text-lg font-bold text-foreground sm:text-xl">
               {detail?.title || 'Chi tiết phiên nộp câu hỏi'}
             </Dialog.Title>
 
