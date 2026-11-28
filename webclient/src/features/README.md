@@ -9,7 +9,7 @@
 
 Bảng tin là module mẫu. [Route Bảng tin](../pages/feed/FeedPage.tsx) giữ liên kết cũ và ghép [dòng hoạt động](feed/components/FeedTimeline.tsx). [Route chi tiết bài viết](../pages/feed/PostDetailPage.tsx) xử lý tham số URL và điều hướng. [Nội dung chi tiết](feed/components/PostDetail.tsx) quản lý truy vấn và trạng thái hiển thị. Hai route có loader riêng trong [routeModules.ts](../components/routing/routeModules.ts).
 
-Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messages` và `/messages/:conversationId`. Trang truyền ID hội thoại và các thao tác điều hướng vào [ChatInbox](chat/components/ChatInbox.tsx). Hook và store dùng chung [khóa query](chat/chatQueryKeys.ts), còn [index.ts](chat/index.ts) xuất các điểm tích hợp cho phần còn lại của ứng dụng.
+Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messages` và `/messages/:conversationId`. Trang truyền ID hội thoại và các thao tác điều hướng vào [ChatInbox](chat/components/ChatInbox.tsx). Hook và store dùng chung [khóa query](chat/chatQueryKeys.ts). [AppLayout](../layouts/AppLayout.tsx) import trực tiếp hook realtime và cửa sổ Chat nổi.
 
 [Bảng xếp hạng](../pages/leaderboard/LeaderboardPage.tsx) và [Cửa hàng](../pages/shop/ShopPage.tsx) dùng chung [điều hướng Gamification](../pages/gamification/GamificationRoute.tsx) để đọc tab và xử lý liên kết cũ. [GamificationHub](gamification/components/GamificationHub.tsx) ghép các tab với dữ liệu từ feature. [Store điểm danh](gamification/stores/useCheckInModalStore.ts) giữ trạng thái mở hộp thoại.
 

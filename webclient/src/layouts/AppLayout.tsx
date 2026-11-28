@@ -8,8 +8,9 @@ import { toast } from '@/stores/useToastStore';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
-import { useChatRealtimeListener, FloatingChatWidget } from '@/features/chat';
+import { FloatingChatWidget } from '@/features/chat/components/FloatingChatWidget';
 import { useChatPresence } from '@/features/chat/hooks/useChatPresence';
+import { useChatRealtimeListener } from '@/features/chat/hooks/useChatRealtime';
 import { NOTIFICATION_KEYS, useNotificationRealtime, usePushNotificationClick } from '@/features/notification/hooks/useNotification';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sqb-sidebar-collapsed';
