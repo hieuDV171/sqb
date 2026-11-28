@@ -5,7 +5,7 @@ import type {
   ReadNotificationResponseDto,
   PushSettingsResponseDto,
   UpdatePushSettingsRequestDto,
-} from '@/features/notification';
+} from '../types/notification.types';
 
 export const notificationService = {
   /**

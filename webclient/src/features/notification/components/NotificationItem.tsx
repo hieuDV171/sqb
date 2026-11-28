@@ -10,8 +10,8 @@ import {
   Award,
   Bell,
 } from 'lucide-react';
-import type { NotificationDto, NotificationType } from '@/features/notification';
-import { useMarkAsRead } from '@/features/notification';
+import type { NotificationDto, NotificationType } from '../types/notification.types';
+import { useMarkAsRead } from '../hooks/useNotification';
 
 interface NotificationItemProps {
   notification: NotificationDto;

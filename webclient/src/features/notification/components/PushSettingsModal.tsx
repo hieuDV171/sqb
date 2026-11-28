@@ -6,8 +6,8 @@ import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
-import { usePushSettings, useUpdatePushSettings } from '@/features/notification';
-import type { PushSettingsResponseDto } from '@/features/notification';
+import { usePushSettings, useUpdatePushSettings } from '../hooks/useNotification';
+import type { PushSettingsResponseDto } from '../types/notification.types';
 import { QuietHoursTimePicker } from './QuietHoursTimePicker';
 
 const categoryOptions = [

@@ -12,6 +12,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Bảng xếp hạng](../pages/leaderboard/LeaderboardPage.tsx) và [Cửa hàng](../pages/shop/ShopPage.tsx) dùng chung [điều hướng Gamification](../pages/gamification/GamificationRoute.tsx) để đọc tab và xử lý liên kết cũ. [GamificationHub](gamification/components/GamificationHub.tsx) ghép các tab với dữ liệu từ feature. [Store điểm danh](gamification/stores/useCheckInModalStore.ts) giữ trạng thái mở hộp thoại. [Store thông báo chưa đọc](notification/stores/useNotificationUnreadStore.ts) cấp số đếm cho Header và đọc được dữ liệu dưới khóa lưu trữ cũ.
 
+[Trang Thông báo](../pages/notification/NotificationsPage.tsx) ghép [hộp thư thông báo](notification/components/NotificationInbox.tsx) vào route. Hộp thư và [menu Header](notification/components/NotificationDropdown.tsx) dùng chung [hooks của Notification](notification/hooks/useNotification.ts) để tải danh sách và đánh dấu đã đọc. AppLayout đăng ký sự kiện STOMP cho cả hai giao diện.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

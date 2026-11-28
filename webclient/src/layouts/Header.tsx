@@ -24,7 +24,7 @@ import { useCurrentUserAvatarName } from '@/features/profile/hooks/useCurrentUse
 import { BrandMark } from '@/components/common/BrandMark';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import { useHasUnreadMessages } from '@/features/chat/hooks/useChat';
-import { NotificationDropdown } from '@/features/notification';
+import { NotificationDropdown } from '@/features/notification/components/NotificationDropdown';
 import { GlobalSearchModal } from '@/features/search';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useNotificationUnreadStore } from '@/features/notification/stores/useNotificationUnreadStore';
