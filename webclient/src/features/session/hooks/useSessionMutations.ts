@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { sessionService } from '@/features/session';
+import { sessionService } from '../services/sessionService';
 import { toast } from '@/stores/useToastStore';
 import type {
   ProposeSessionRequest,
   UpdateSubmissionSessionRequest,
   Game2PredictionRequest,
-} from '@/features/session';
+} from '../types/session.types';
 
 export function useSessionMutations() {
   const queryClient = useQueryClient();

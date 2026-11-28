@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { sessionService } from '@/features/session';
-import type { SessionStatus } from '@/features/session';
+import { sessionService } from '../services/sessionService';
+import type { SessionStatus } from '../types/session.types';
 
 interface UseMySubmissionsOptions {
   subjectId?: number;

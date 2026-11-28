@@ -11,7 +11,7 @@ import type {
   GetMySubmissionsParams,
   Game2PredictionRequest,
   GamePredictionResponse,
-} from '@/features/session';
+} from '../types/session.types';
 
 export const sessionService = {
   /**

@@ -24,8 +24,8 @@ export function PracticeSummaryModal({
   let previouslyAnswered = 0;
   for (const question of questions) {
     const result = userAnswersRecord[question.questionId];
-    if (result?.isCorrect === true) correctCount++;
-    else if (result?.isCorrect === false) incorrectCount++;
+    if (result?.isCorrect) correctCount++;
+    else if (!result?.isCorrect) incorrectCount++;
     else if (question.myInteraction.answered) previouslyAnswered++;
   }
   const answeredCount = correctCount + incorrectCount + previouslyAnswered;

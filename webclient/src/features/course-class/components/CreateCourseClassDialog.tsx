@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Loader2, School, X } from 'lucide-react';
 import { FilterSelect } from '@/components/ui/filter-select';
-import type { SubjectResponse } from '@/features/session';
+import type { SubjectResponse } from '@/features/session/types/session.types';
 import type { LecturerSummaryResponse } from '@/features/course-class';
 import { useCreateCourseClass } from '@/features/course-class';
 

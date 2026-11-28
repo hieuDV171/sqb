@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { SubmissionCard } from './SubmissionCard';
-import { SubmissionCardSkeleton } from '@/features/session';
+import { SubmissionCardSkeleton } from './SubmissionCardSkeleton';
 import { EmptySubmissions } from './EmptySubmissions';
 import type {
   SubmissionSessionSummaryDto,
   SessionStatus,
-} from '@/features/session';
+} from '../types/session.types';
 
 interface SubmissionListProps {
   submissions: SubmissionSessionSummaryDto[];

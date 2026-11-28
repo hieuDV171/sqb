@@ -20,6 +20,8 @@ Chat dùng chung [trang tin nhắn](../pages/chat/MessagesPage.tsx) cho `/messag
 
 [Trang kho luyện tập](../pages/practice/PracticeCatalogPage.tsx) quản lý bộ lọc trong URL. [Trang làm bài](../pages/practice/PracticeWorkspacePage.tsx) đọc phiên, câu hỏi được liên kết và trạng thái thảo luận, rồi tính đường quay về kho. [PracticeCatalog](practice/components/PracticeCatalog.tsx) tải danh sách bộ câu hỏi. [PracticeWorkspace](practice/components/PracticeWorkspace.tsx) tải câu hỏi, gửi đáp án và hiển thị tiến độ từ dữ liệu Practice.
 
+[Trang phiên nộp](../pages/session/SessionsPage.tsx) chọn chế độ danh sách hoặc đề xuất theo URL. [SessionContent](session/components/SessionContent.tsx) quản lý bộ lọc, danh sách, các hộp thoại và ghép biểu mẫu đề xuất. [Trang chi tiết phiên](../pages/session/SubmissionDetailPage.tsx) đọc ID và điều hướng, còn [SubmissionDetail](session/components/SubmissionDetail.tsx) tải dữ liệu phiên và điều phối các thao tác trên phiên.
+
 ## Bản đồ nghiệp vụ trong lộ trình ban đầu
 
 Danh sách dưới đây mô tả phạm vi nghiệp vụ theo phase. Cấu trúc hiện hành được xác định theo mã nguồn. Các API được mô tả trong [Swagger UI](https://hieudv.id.vn/api/v1/docs).

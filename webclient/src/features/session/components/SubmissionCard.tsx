@@ -4,7 +4,7 @@ import { Check, ChevronRight, Copy, Edit3, Heart, MessageSquare, PlayCircle, Tra
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ActionError } from '@/components/ui/action-error';
-import type { SubmissionSessionSummaryDto, SessionStatus } from '@/features/session';
+import type { SubmissionSessionSummaryDto, SessionStatus } from '../types/session.types';
 
 interface SubmissionCardProps {
   submission: SubmissionSessionSummaryDto;

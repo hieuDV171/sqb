@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import type {
   MySubmissionDetailResponse,
   SessionStatus,
-} from '@/features/session';
+} from '../types/session.types';
 import { QuestionReviewResult } from './QuestionReviewResult';
 import { questionDifficultyLabels } from '@/lib/questionDifficulty';
 import { SubmissionReviewNotice } from './SubmissionReviewNotice';

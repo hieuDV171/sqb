@@ -7,7 +7,7 @@ import { ActionError } from '@/components/ui/action-error';
 import { useSessionFormError } from '../hooks/useSessionFormError';
 import {mediaService} from '@/services/mediaService';
 import {toast} from '@/stores/useToastStore';
-import type {MySubmissionDetailResponse, QuestionUpdateDto, UpdateSubmissionSessionRequest,} from '@/features/session';
+import type {MySubmissionDetailResponse, QuestionUpdateDto, UpdateSubmissionSessionRequest,} from '../types/session.types';
 import { QuestionDifficultySelect } from './QuestionDifficultySelect';
 import { QuestionTopicSelect } from './QuestionTopicSelect';
 
