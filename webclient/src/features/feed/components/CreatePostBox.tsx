@@ -1,5 +1,6 @@
 import { Form } from '@/components/ui/form';
 import React, { useState, useRef } from 'react';
+import { Popover } from '@base-ui/react/popover';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import type { PostVisibility, PostType, MediaItem } from '../types/post.types';
 import {
+  CircleQuestionMark,
   Image as ImageIcon,
   Video,
   Globe,
@@ -236,7 +238,31 @@ export const CreatePostBox: React.FC = () => {
       )}
 
       <Form onSubmit={handleSubmit} className="p-4 md:p-5">
-        <h2 id="create-post-heading" className="mb-4 text-base font-semibold text-foreground">Chia sẻ với cộng đồng</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2">
+          <h2 id="create-post-heading" className="text-base font-semibold text-foreground">Chia sẻ với cộng đồng</h2>
+          {postType === 'SOCIAL_POST' && (
+            <Popover.Root>
+              <Popover.Trigger
+                type="button" openOnHover delay={200} closeDelay={120}
+                className="ml-auto inline-flex min-h-11 cursor-help items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
+              >
+                Có áp dụng giới hạn
+                <CircleQuestionMark aria-hidden="true" className="size-3.5 shrink-0" />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={12} className="z-50">
+                  <Popover.Popup aria-label="Giới hạn đính kèm"
+                    className="max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-lg">
+                    <Popover.Description className="space-y-1 tabular-nums">
+                      <span className="block">{imageCount}/{maxPostImages} ảnh · {videoCount}/{maxPostVideos} video</span>
+                      <span className="block text-muted-foreground">Tối đa {maxPostVideoMiB} MiB/video</span>
+                    </Popover.Description>
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+          )}
+        </div>
         <div className="flex gap-3.5 items-start">
           <div className="relative shrink-0">
             <UserAvatar
@@ -434,20 +460,16 @@ export const CreatePostBox: React.FC = () => {
                 <span>Tải tệp video bài giảng</span>
               </button>
             ) : (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingMedia || isCreating}
-                  aria-describedby={error?.area === 'media' ? 'post-video-limit post-action-error' : 'post-video-limit'}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  <ImageIcon className="w-4 h-4 text-emerald-500" />
-                  <span>Ảnh / Video</span>
-                  <span className="tabular-nums text-muted-foreground">{imageCount}/{maxPostImages} ảnh · {videoCount}/{maxPostVideos} video</span>
-                </button>
-                <span id="post-video-limit" className="px-3 text-xs text-muted-foreground">Tối đa {maxPostVideoMiB} MiB/video</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingMedia || isCreating}
+                aria-describedby={error?.area === 'media' ? 'post-action-error' : undefined}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <ImageIcon aria-hidden="true" className="w-4 h-4 text-emerald-500" />
+                <span>Ảnh / Video</span>
+              </button>
             )}
 
             {/* Visibility Selector: Luôn luôn hiển thị ngay từ đầu cho mọi màn hình */}
