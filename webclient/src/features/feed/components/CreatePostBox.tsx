@@ -73,12 +73,13 @@ export const CreatePostBox: React.FC = () => {
     setIsUploadingMedia(true);
     try {
       const uploadPromises = files.map(async (file) => {
-        const { objectKey, publicUrl } = await mediaService.uploadViaPresign(file, 'POST');
+        const { objectKey, publicUrl, dimensions } = await mediaService.uploadViaPresign(file, 'POST');
         const isVideo = file.type.startsWith('video/');
         const mediaItem: MediaItem = {
           objectKey,
           url: publicUrl,
           mediaType: isVideo ? 'VIDEO' : 'IMAGE',
+          ...dimensions,
           size: file.size,
           name: file.name,
         };

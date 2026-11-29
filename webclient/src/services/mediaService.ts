@@ -9,6 +9,11 @@ import type {
   MediaVerifyResponse,
 } from '@/types/media.types';
 
+interface PreparedUpload {
+  file: File;
+  dimensions?: { width: number; height: number };
+}
+
 /**
  * Tự động nén ảnh sang định dạng WebP bằng HTML5 Canvas để tối ưu 90-95% dung lượng lưu trữ R2:
  * - Avatar: Tối đa 512px, chất lượng 85%
@@ -16,10 +21,10 @@ import type {
  * - Khác (Post, Question, Chat): Tối đa 1920px, chất lượng 82%
  * - Bỏ qua tệp GIF (giữ animation) và SVG (vector)
  */
-async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTION'): Promise<File> {
+async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTION'): Promise<PreparedUpload> {
   // Chỉ nén các tệp hình ảnh, bỏ qua GIF và SVG
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
-    return file;
+    return { file };
   }
 
   // Cấu hình kích thước trần theo mục đích
@@ -33,13 +38,14 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
     quality = 0.82;
   }
 
-  return new Promise<File>((resolve) => {
+  return new Promise<PreparedUpload>((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
 
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
       let { width, height } = img;
+      const original = { file, dimensions: { width, height } };
 
       // Tính toán tỉ lệ scale giữ nguyên aspect ratio
       if (width > maxDimension || height > maxDimension) {
@@ -58,7 +64,7 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
 
       const ctx = canvas.getContext('2d');
       if (!ctx) {
-        resolve(file); // Fallback nếu không lấy được 2d context
+        resolve(original); // Fallback nếu không lấy được 2d context
         return;
       }
 
@@ -68,7 +74,7 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
         (blob) => {
           if (!blob || blob.size >= file.size) {
             // Nếu nén không làm giảm dung lượng (rất hiếm), giữ nguyên file gốc
-            resolve(file);
+            resolve(original);
             return;
           }
 
@@ -79,7 +85,7 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
             lastModified: Date.now(),
           });
 
-          resolve(compressedFile);
+          resolve({ file: compressedFile, dimensions: { width, height } });
         },
         'image/webp',
         quality
@@ -88,7 +94,7 @@ async function compressImageIfNeeded(file: File, purpose: MediaPurpose = 'QUESTI
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      resolve(file); // Fallback an toàn nếu có lỗi giải mã ảnh
+      resolve({ file }); // Fallback an toàn nếu có lỗi giải mã ảnh
     };
 
     img.src = objectUrl;
@@ -111,9 +117,9 @@ export const mediaService = {
     file: File,
     purpose: MediaPurpose = 'QUESTION',
     options?: { preserveOriginal?: boolean },
-  ): Promise<{ objectKey: string; publicUrl: string; expiresInSeconds: number }> => {
-    const processedFile = options?.preserveOriginal
-      ? file
+  ): Promise<{ objectKey: string; publicUrl: string; expiresInSeconds: number; dimensions?: PreparedUpload['dimensions'] }> => {
+    const { file: processedFile, dimensions } = options?.preserveOriginal
+      ? { file }
       : await compressImageIfNeeded(file, purpose).catch(throwPresignedUploadError);
     const contentType = processedFile.type || 'application/octet-stream';
     const presignPayload: PresignMediaRequest = {
@@ -143,6 +149,7 @@ export const mediaService = {
       objectKey: presignedItem.objectKey,
       publicUrl: presignedItem.publicUrl,
       expiresInSeconds: presignedItem.expiresInSeconds,
+      dimensions,
     };
   },
 
@@ -153,7 +160,7 @@ export const mediaService = {
     file: File,
     purpose: MediaPurpose = 'QUESTION'
   ): Promise<MediaUploadResponse> => {
-    const processedFile = await compressImageIfNeeded(file, purpose);
+    const { file: processedFile } = await compressImageIfNeeded(file, purpose);
 
     const formData = new FormData();
     formData.append('file', processedFile);
