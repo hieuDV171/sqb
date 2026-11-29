@@ -22,9 +22,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.frozenheart.backend.core.config.property.R2Properties;
+import com.frozenheart.backend.core.constant.MediaLimits;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.constant.Time;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
+import com.frozenheart.backend.core.entity.media.MediaItem;
 import com.frozenheart.backend.core.entity.media.MediaPurpose;
 import com.frozenheart.backend.core.entity.media.MediaType;
 import com.frozenheart.backend.core.entity.user.UserRole;
@@ -49,6 +51,8 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class MediaServiceImpl implements MediaService {
+
+    private static final String POST_VIDEO_FOLDER = "posts/videos";
 
     private final MinioClient minioClient;
     private final R2Properties r2Properties;
@@ -298,6 +302,10 @@ public class MediaServiceImpl implements MediaService {
     // Sinh đường dẫn lưu trữ ObjectKey trên R2 theo cấu trúc: {folder}/{yyyy/MM}/{uuid}{extension}
     private String generateObjectKey(MediaPurpose purpose, String originalFilename) {
         String folder = (purpose != null) ? purpose.getFolderName() : "others";
+        return generateObjectKey(folder, originalFilename);
+    }
+
+    private String generateObjectKey(String folder, String originalFilename) {
         String datePath = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy/MM"));
         String extension = getFileExtension(originalFilename);
 
@@ -321,8 +329,15 @@ public class MediaServiceImpl implements MediaService {
             if (item.purpose() == MediaPurpose.BADGE_ICON) {
                 throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Biểu tượng huy hiệu sử dụng API upload trực tiếp.");
             }
-            validateFileSize(item.purpose(), item.fileSize(), item.fileName());
-            uploads.add(new SizedUpload(generateObjectKey(item.purpose(), item.fileName()), item.fileSize()));
+            boolean postVideo = item.purpose() == MediaPurpose.POST && isVideoContentType(item.contentType());
+            if (postVideo) {
+                validatePostVideoSize(item.fileSize());
+            } else {
+                validateFileSize(item.purpose(), item.fileSize(), item.fileName());
+            }
+            String key = postVideo ? generateObjectKey(POST_VIDEO_FOLDER, item.fileName())
+                    : generateObjectKey(item.purpose(), item.fileName());
+            uploads.add(new SizedUpload(key, item.fileSize()));
         }
 
         Instant expiresAt = Instant.now().plusSeconds(Time.DEFAULT_EXPIRATION_SECONDS);
@@ -337,7 +352,8 @@ public class MediaServiceImpl implements MediaService {
                 }
                 String uploadUrl;
                 try {
-                    uploadUrl = r2.presignPut(bucket, upload.key(), upload.size(), ttl);
+                    String signedContentType = isPostVideoKey(upload.key()) ? item.contentType() : null;
+                    uploadUrl = r2.presignPut(bucket, upload.key(), upload.size(), ttl, signedContentType);
                 } catch (Exception e) {
                     log.error("[MediaServiceImpl] Lỗi khi sinh Presigned URL cho file {}: ", item.fileName(), e);
                     throw new AppException(ResponseCode.FILE_UPLOAD_FAILED, "Sinh presigned URL thất bại cho file: " + item.fileName());
@@ -365,6 +381,64 @@ public class MediaServiceImpl implements MediaService {
         return PresignMediaResponse.builder()
                 .presignedUrls(resultItems)
                 .build();
+    }
+
+    @Override
+    public void validatePostVideos(List<MediaItem> requested, List<MediaItem> existing) {
+        if (requested == null || requested.isEmpty()) return;
+
+        var videos = requested.stream().filter(Objects::nonNull).filter(item -> item.type() == MediaType.VIDEO
+                || isPostVideoKey(extractObjectKey(item.key())) || isPostVideoKey(extractObjectKey(item.url())))
+                .toList();
+        if (videos.isEmpty()) return;
+
+        var previous = existing == null ? new ArrayList<MediaItem>() : new ArrayList<>(existing);
+        var added = videos.stream().filter(item -> !previous.remove(item)).toList();
+        // Let older posts retain or remove existing videos, even when they already exceed the limit.
+        if (added.isEmpty()) return;
+        if (videos.size() > 1) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Mỗi bài đăng tối đa 1 video.");
+        }
+
+        var video = added.getFirst();
+        String key = extractObjectKey(video.url());
+        String providedKey = extractObjectKey(video.key());
+        if (video.type() != MediaType.VIDEO || key == null || !key.startsWith(MediaPurpose.POST.getFolderName() + "/")
+                || !Objects.equals(video.url(), buildPublicUrl(key)) || (providedKey != null && !key.equals(providedKey))) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Hãy đính kèm video đã tải lên cho bài đăng.");
+        }
+        if (video.size() != null) {
+            validatePostVideoSize(video.size());
+        }
+
+        var args = StatObjectArgs.builder().bucket(r2Properties.getBucketName()).object(key).build();
+        try {
+            var object = minioClient.statObject(args);
+            validatePostVideoSize(object.size());
+            if (!isVideoContentType(object.contentType())) {
+                throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Tệp đính kèm phải là video.");
+            }
+        } catch (AppException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            log.warn("Không thể xác minh video bài đăng {}", key, exception);
+            throw new AppException(ResponseCode.FILE_UPLOAD_FAILED, "Không thể xác minh video đã tải lên. Hãy thử lại.");
+        }
+    }
+
+    private static boolean isPostVideoKey(String key) {
+        return key != null && key.startsWith(POST_VIDEO_FOLDER + "/");
+    }
+
+    private static boolean isVideoContentType(String contentType) {
+        return contentType != null && contentType.length() > 6 && contentType.regionMatches(true, 0, "video/", 0, 6);
+    }
+
+    private static void validatePostVideoSize(long size) {
+        if (size <= 0 || size > MediaLimits.POST_VIDEO_MAX_BYTES) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE,
+                    "Dung lượng video phải lớn hơn 0 và không quá " + MediaLimits.POST_VIDEO_MAX_MIB + " MiB.");
+        }
     }
 
     private void validateFileSize(MediaPurpose purpose, long fileSize, String fileName) {

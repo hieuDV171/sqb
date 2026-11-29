@@ -70,10 +70,20 @@ class LectureVideoUploadServiceTest {
     void signsLengthOnOrdinaryMediaUploads() throws Exception {
         try (var r2 = new R2MultipartClient(MinioAsyncClient.builder()
                 .endpoint("https://example.com").region("auto").credentials("test", "test").build())) {
-            var url = HttpUrl.get(r2.presignPut("sqb-media", "images/test.webp", 100, 900));
+            var url = HttpUrl.get(r2.presignPut("sqb-media", "images/test.webp", 100, 900, null));
             assertEquals("/sqb-media/images/test.webp", url.encodedPath());
             assertEquals("content-length;host", url.queryParameter("X-Amz-SignedHeaders"));
             assertEquals("900", url.queryParameter("X-Amz-Expires"));
+        }
+    }
+
+    @Test
+    void signsContentTypeAndLengthOnPostVideoUploads() throws Exception {
+        try (var r2 = new R2MultipartClient(MinioAsyncClient.builder()
+                .endpoint("https://example.com").region("auto").credentials("test", "test").build())) {
+            var url = HttpUrl.get(r2.presignPut("sqb-media", "posts/videos/test.mp4", 104857600, 900, "video/mp4"));
+            assertEquals("/sqb-media/posts/videos/test.mp4", url.encodedPath());
+            assertEquals("content-length;content-type;host", url.queryParameter("X-Amz-SignedHeaders"));
         }
     }
 

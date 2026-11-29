@@ -23,15 +23,15 @@ public final class R2MultipartClient extends MinioAsyncClient {
 
     public String presignPart(String bucket, String key, String uploadId, int number, long size, int expires)
             throws MinioException {
-        return presignSizedPut(bucket, key, size, expires,
+        return presignSizedPut(bucket, key, size, expires, null,
                 new Http.QueryParameters("uploadId", uploadId, "partNumber", Integer.toString(number)));
     }
 
-    public String presignPut(String bucket, String key, long size, int expires) throws MinioException {
-        return presignSizedPut(bucket, key, size, expires, new Http.QueryParameters());
+    public String presignPut(String bucket, String key, long size, int expires, String contentType) throws MinioException {
+        return presignSizedPut(bucket, key, size, expires, contentType, new Http.QueryParameters());
     }
 
-    private String presignSizedPut(String bucket, String key, long size, int expires, Http.QueryParameters params)
+    private String presignSizedPut(String bucket, String key, long size, int expires, String contentType, Http.QueryParameters params)
             throws MinioException {
         var region = getRegion(bucket, null).join();
         var credentials = provider.fetch();
@@ -44,8 +44,11 @@ public final class R2MultipartClient extends MinioAsyncClient {
                 .header("Host", url.uri().getRawAuthority())
                 .header("Content-Length", Long.toString(size))
                 .header("X-Amz-Date", ZonedDateTime.now(ZoneOffset.UTC).format(Time.AMZ_DATE_FORMAT))
-                .put(RequestBody.create(new byte[0])).build();
-        return Signer.presignV4(request, region, credentials.accessKey(), credentials.secretKey(), expires).toString();
+                .put(RequestBody.create(new byte[0]));
+        if (contentType != null) {
+            request.header("Content-Type", contentType);
+        }
+        return Signer.presignV4(request.build(), region, credentials.accessKey(), credentials.secretKey(), expires).toString();
     }
 
     public ListPartsResult listParts(String bucket, String key, String uploadId, Integer marker) {

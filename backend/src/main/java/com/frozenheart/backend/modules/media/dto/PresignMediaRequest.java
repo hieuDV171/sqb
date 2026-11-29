@@ -2,6 +2,7 @@ package com.frozenheart.backend.modules.media.dto;
 
 import java.util.List;
 
+import com.frozenheart.backend.core.constant.MediaLimits;
 import com.frozenheart.backend.core.entity.media.MediaPurpose;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,10 +31,10 @@ public record PresignMediaRequest(
         @NotBlank(message = "Tên tệp không được để trống")
         String fileName,
 
-        @Schema(description = "Kích thước tệp tính bằng byte (trần DTO 15 MiB, còn chịu giới hạn riêng theo purpose)", example = "204800")
+        @Schema(description = "Kích thước tệp tính bằng byte. Trần 100 MiB cho video mục đích POST; các tệp khác chịu giới hạn theo purpose", example = "204800")
         @NotNull(message = "Dung lượng tệp không được để trống")
         @Positive(message = "Dung lượng tệp phải lớn hơn 0")
-        @Max(value = 15 * 1024 * 1024L, message = "Dung lượng tệp không được vượt quá 15MB")
+        @Max(value = MediaLimits.POST_VIDEO_MAX_BYTES, message = "Dung lượng tệp không được vượt quá 100 MiB")
         Long fileSize,
 
         @Schema(description = "MIME Content-Type của tệp", example = "image/webp")

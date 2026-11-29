@@ -125,6 +125,7 @@ class PostServiceImplTest {
         var response = service.createPost(CreatePostRequest.builder().mediaUrls(media).build());
 
         assertEquals(media, response.getMediaUrls());
+        verify(mediaService).validatePostVideos(media, null);
         verify(mediaService).confirmMediaPermanent(media.stream().map(MediaItem::key).toList());
     }
 
@@ -145,6 +146,7 @@ class PostServiceImplTest {
         when(lectureVideoUploadService.preparePostMedia(existing, existing, false, 7L)).thenReturn(existing);
         when(postRepository.save(post)).thenReturn(post);
         service.updatePost(42L, UpdatePostRequest.builder().content("Nội dung mới").mediaUrls(existing).build());
+        verify(mediaService).validatePostVideos(existing, existing);
         assertEquals(existing, post.getMediaUrls());
         assertEquals("Nội dung mới", post.getContent());
     }

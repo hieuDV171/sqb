@@ -816,3 +816,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 29/11/2026.** Giữ feature cấp cao cho luồng nghiệp vụ độc lập hoặc chức năng dùng ở nhiều khu vực. Profile sở hữu theo dõi và chặn trong hai thư mục con. Friends sở hữu lời mời và danh sách bạn bè dùng trong Chat. Đặt UI kết nối dùng chung tại `components/common/`.
 - Course Class sở hữu điểm gọi API và khóa cache danh sách lớp, danh sách giảng viên. Exam và Lecturer dùng chung truy vấn lớp. Admin dùng chung truy vấn giảng viên và làm mới cache lớp sau khi nhập Excel. [Bản đồ feature hiện hành](webclient/src/features/README.md#bản-đồ-feature-hiện-hành)
+
+### ADR-105 Xác minh video đính kèm bài đăng thường
+
+- **Ngày 29/11/2026.** Bài đăng thường nhận tối đa 1 video, dung lượng tối đa 100 MiB. API tải lên dùng mục đích `POST` và MIME `video/*`, giữ chỗ dung lượng R2 rồi cấp URL PUT ký cả `Content-Length` và `Content-Type`. Namespace `posts/videos/` định danh video bài đăng ngay cả khi kiểu đính kèm trong yêu cầu lưu bài bị khai báo sai.
+- Khi tạo hoặc sửa bài thường, backend kiểm tra số video và đọc metadata từ R2 cho video mới trước khi xác nhận media vĩnh viễn. Bài cũ có thể giữ nguyên hoặc gỡ video đã đăng. Video bài giảng dùng phiên tải multipart.

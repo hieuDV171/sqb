@@ -26,6 +26,9 @@ import { PostVisibilityDropdown } from './PostVisibilityDropdown';
 import { SubjectSelectDropdown } from './SubjectSelectDropdown';
 
 const maxPostImages = 10;
+const maxPostVideos = 1;
+const maxPostVideoMiB = 100;
+const maxPostVideoBytes = maxPostVideoMiB * 1024 * 1024;
 
 export const CreatePostBox: React.FC = () => {
   const { user } = useAuthStore();
@@ -44,6 +47,7 @@ export const CreatePostBox: React.FC = () => {
   const subjects = subjectQuery.data ?? [];
   const [mediaList, setMediaList] = useState<MediaItem[]>([]);
   const imageCount = mediaList.filter((media) => media.mediaType === 'IMAGE').length;
+  const videoCount = mediaList.filter((media) => media.mediaType === 'VIDEO').length;
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const lectureVideo = useLectureVideoUpload();
   const { upload } = lectureVideo;
@@ -60,12 +64,21 @@ export const CreatePostBox: React.FC = () => {
     e.currentTarget.value = '';
     if (isCreating || isUploadingMedia || files.length === 0) return;
 
-    const selectedImageCount = files.filter((file) => !file.type.startsWith('video/')).length;
+    const videos = files.filter((file) => file.type.startsWith('video/'));
+    const selectedImageCount = files.length - videos.length;
     if (imageCount + selectedImageCount > maxPostImages) {
       setError({
         area: 'media',
         message: `Mỗi bài đăng tối đa ${maxPostImages} ảnh. Bạn đã chọn ${imageCount}/${maxPostImages} ảnh.`,
       });
+      return;
+    }
+    if (videoCount + videos.length > maxPostVideos) {
+      setError({ area: 'media', message: `Mỗi bài đăng tối đa ${maxPostVideos} video.` });
+      return;
+    }
+    if (videos.some((video) => video.size === 0 || video.size > maxPostVideoBytes)) {
+      setError({ area: 'media', message: `Dung lượng video phải lớn hơn 0 và không quá ${maxPostVideoMiB} MiB.` });
       return;
     }
 
@@ -74,7 +87,7 @@ export const CreatePostBox: React.FC = () => {
     try {
       const uploadPromises = files.map(async (file) => {
         const { objectKey, publicUrl, dimensions } = await mediaService.uploadViaPresign(file, 'POST');
-        const isVideo = file.type.startsWith('video/');
+        const isVideo = videos.includes(file);
         const mediaItem: MediaItem = {
           objectKey,
           url: publicUrl,
@@ -97,6 +110,7 @@ export const CreatePostBox: React.FC = () => {
 
   const removeMedia = (index: number) => {
     setMediaList((prev) => prev.filter((_, i) => i !== index));
+    if (error?.area === 'media') setError(undefined);
   };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -279,6 +293,7 @@ export const CreatePostBox: React.FC = () => {
                       <div className="w-full h-full relative flex items-center justify-center bg-slate-900">
                         <video
                           src={media.url}
+                          preload="metadata"
                           className="w-full h-full object-cover opacity-80"
                           controls={false}
                         />
@@ -419,17 +434,20 @@ export const CreatePostBox: React.FC = () => {
                 <span>Tải tệp video bài giảng</span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploadingMedia || isCreating}
-                aria-describedby={error?.area === 'media' ? 'post-action-error' : undefined}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <ImageIcon className="w-4 h-4 text-emerald-500" />
-                <span>Ảnh / Video</span>
-                <span className="tabular-nums text-muted-foreground">{imageCount}/{maxPostImages} ảnh</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingMedia || isCreating}
+                  aria-describedby={error?.area === 'media' ? 'post-video-limit post-action-error' : 'post-video-limit'}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <ImageIcon className="w-4 h-4 text-emerald-500" />
+                  <span>Ảnh / Video</span>
+                  <span className="tabular-nums text-muted-foreground">{imageCount}/{maxPostImages} ảnh · {videoCount}/{maxPostVideos} video</span>
+                </button>
+                <span id="post-video-limit" className="px-3 text-xs text-muted-foreground">Tối đa {maxPostVideoMiB} MiB/video</span>
+              </div>
             )}
 
             {/* Visibility Selector: Luôn luôn hiển thị ngay từ đầu cho mọi màn hình */}

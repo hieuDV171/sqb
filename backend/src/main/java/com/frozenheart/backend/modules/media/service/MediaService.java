@@ -2,6 +2,7 @@ package com.frozenheart.backend.modules.media.service;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import com.frozenheart.backend.core.entity.media.MediaItem;
 import com.frozenheart.backend.core.entity.media.MediaPurpose;
 import com.frozenheart.backend.modules.media.dto.MediaUploadResponse;
 import com.frozenheart.backend.modules.media.dto.PresignMediaRequest;
@@ -24,5 +25,7 @@ public interface MediaService {
     List<String> findMissingObjects(List<String> urlsOrKeys);
 
     PresignMediaResponse generatePresignedUrls(PresignMediaRequest request);
+
+    void validatePostVideos(List<MediaItem> requested, List<MediaItem> existing);
 
 }

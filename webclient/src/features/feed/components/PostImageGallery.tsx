@@ -45,7 +45,7 @@ export function PostImageGallery({ images }: { images: MediaItem[] }) {
               }}
               className={cn(
                 'cursor-pointer overflow-hidden rounded-xl bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                tile ? 'absolute' : 'block w-full',
+                tile ? 'absolute' : 'mx-auto block w-fit max-w-full',
               )}
               style={tile && { inset: [tile.top, tile.right, tile.bottom, tile.left].map(previewInset).join(' ') }}
             >
@@ -56,7 +56,7 @@ export function PostImageGallery({ images }: { images: MediaItem[] }) {
                 } : undefined}
                 onError={needsRatio ? () => saveRatio(image.url, 1) : undefined}
                 className={total === 1
-                  ? 'mx-auto block max-h-[min(65svh,36rem)] max-w-full object-contain'
+                  ? 'block max-h-[min(65svh,36rem)] max-w-full object-contain'
                   : 'absolute inset-0 size-full object-cover'} />
               {hasMore && (
                 <span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-black/55 text-xl font-semibold text-white sm:text-3xl">

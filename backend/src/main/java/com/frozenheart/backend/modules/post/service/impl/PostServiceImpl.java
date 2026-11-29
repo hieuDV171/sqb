@@ -107,6 +107,9 @@ public class PostServiceImpl implements PostService {
         }
 
         validateImageLimit(request.getMediaUrls(), null);
+        if (postType == PostType.SOCIAL_POST) {
+            mediaService.validatePostVideos(request.getMediaUrls(), null);
+        }
         List<MediaItem> media = lectureVideoUploadService.preparePostMedia(request.getMediaUrls(), null,
                 postType == PostType.LEARNING_VIDEO, currentUserId);
         confirmMediaItemsPermanent(media);
@@ -212,6 +215,9 @@ public class PostServiceImpl implements PostService {
         }
 
         validateImageLimit(request.getMediaUrls(), post.getMediaUrls());
+        if (post.getPostType() == PostType.SOCIAL_POST) {
+            mediaService.validatePostVideos(request.getMediaUrls(), post.getMediaUrls());
+        }
         List<MediaItem> media = lectureVideoUploadService.preparePostMedia(request.getMediaUrls(), post.getMediaUrls(),
                 post.getPostType() == PostType.LEARNING_VIDEO, currentUserId);
         confirmMediaItemsPermanent(media);
