@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { getActionErrorMessage } from '@/lib/errorMessage';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { commentService } from '@/features/feed/services/commentService';
+import { CommentContent } from '@/features/feed/components/CommentContent';
 import { EditComment } from '@/features/feed/components/EditComment';
-import { ReportCommentAction } from '@/features/report/components/ReportCommentAction';
 import type { CommentResponseDto } from '@/features/feed/types/post.types';
 import { updatePracticeQuestion } from '../hooks/updatePracticeQuestion';
 
@@ -145,33 +145,16 @@ export const QuestionDiscussionModal: React.FC<QuestionDiscussionModalProps> = (
             </div>
           ) : (
             comments.map((c) => (
-              <div key={c.commentId} className="flex gap-3 text-xs">
+              <div key={c.commentId} className="flex items-start gap-3">
                 <UserAvatar
                   name={c.author?.fullName}
                   avatarUrl={c.author?.avatarUrl}
-                  className="size-8 text-xs ring-1 ring-slate-200 dark:ring-slate-700"
+                  className="size-8 shrink-0 text-xs ring-1 ring-slate-200 dark:ring-slate-700"
                   decorative
                 />
-                <div className="flex-1 space-y-1">
-                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 dark:text-white">
-                        {c.author?.fullName || 'Thành viên'}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(c.createdAt).toLocaleTimeString('vi-VN', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}{' '}
-                        • {new Date(c.createdAt).toLocaleDateString('vi-VN')}
-                      </span>
-                    </div>
-                    <p className="text-slate-700 dark:text-slate-300 leading-relaxed wrap-break-word">
-                      {c.content}
-                    </p>
-                    <EditComment comment={c} />
-                    <ReportCommentAction comment={c} />
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <CommentContent comment={c} />
+                  <EditComment comment={c} />
                 </div>
               </div>
             ))

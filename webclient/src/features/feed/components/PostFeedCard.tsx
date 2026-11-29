@@ -15,6 +15,7 @@ import { AuthorRoleBadge } from './AuthorRoleBadge';
 import { LecturerNoteModal } from './LecturerNoteModal';
 import { LectureVideo } from './LectureVideo';
 import { PostReactionButton } from './PostReactionButton';
+import { PostImageGallery } from './PostImageGallery';
 import { isVideoMedia } from '../utils/postMedia';
 import { ReportModal } from '@/features/report/components/ReportModal';
 import type { ActivityFeedItemDto } from '../types/feed.types';
@@ -113,6 +114,8 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
   const video = isLecture ? content.mediaUrls?.find(isVideoMedia) : undefined;
   const lectureSource = video?.url || content.mediaUrl;
   const otherMedia = content.mediaUrls?.filter((media) => media.url !== video?.url);
+  const images = otherMedia?.filter((media) => !isVideoMedia(media)) ?? [];
+  const inlineVideos = otherMedia?.filter(isVideoMedia) ?? [];
   const videoTitle = textContent.trim().split('\n')[0].slice(0, 120) || 'Video bài giảng';
 
   return (
@@ -292,24 +295,14 @@ export const PostFeedCard: React.FC<PostFeedCardProps> = ({
           )}
         </div>
       )}
-      {otherMedia && otherMedia.length > 0 && (
-        <div
-          className={`grid gap-2 mb-3.5 rounded-2xl overflow-hidden ${
-            otherMedia.length === 1 ? 'grid-cols-1 max-h-115' : 'grid-cols-2 max-h-95'
-          }`}
-        >
-          {otherMedia.map((media, idx) => (
-            <div key={idx} className="relative min-h-48 overflow-hidden rounded-xl bg-muted">
-              {isVideoMedia(media) ? (
-                <video src={media.url} controls className="w-full h-full object-cover" />
-              ) : (
-                <img
-                  src={media.url}
-                  alt="post attachment"
-                  className="w-full h-full object-cover hover:scale-102 transition-transform duration-300"
-                  loading="lazy"
-                />
-              )}
+      {images.length > 0 && <PostImageGallery key={targetId} images={images} />}
+      {inlineVideos.length > 0 && (
+        <div className={`mb-3.5 grid gap-2 ${inlineVideos.length > 1 ? 'grid-cols-2' : ''}`}>
+          {inlineVideos.map((media, index) => (
+            <div key={`${media.objectKey}-${index}`} className="min-w-0 overflow-hidden rounded-xl bg-muted">
+              <video src={media.url} controls preload="metadata" className={inlineVideos.length === 1
+                ? 'mx-auto block max-h-[min(65svh,36rem)] max-w-full object-contain'
+                : 'block aspect-square w-full object-contain sm:aspect-4/3'} />
             </div>
           ))}
         </div>

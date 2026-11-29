@@ -25,6 +25,8 @@ import { cn } from '@/lib/utils';
 import { PostVisibilityDropdown } from './PostVisibilityDropdown';
 import { SubjectSelectDropdown } from './SubjectSelectDropdown';
 
+const maxPostImages = 10;
+
 export const CreatePostBox: React.FC = () => {
   const { user } = useAuthStore();
   const avatarName = useCurrentUserAvatarName(user);
@@ -41,6 +43,7 @@ export const CreatePostBox: React.FC = () => {
   const subjectQuery = useSubjectOptions('publishing');
   const subjects = subjectQuery.data ?? [];
   const [mediaList, setMediaList] = useState<MediaItem[]>([]);
+  const imageCount = mediaList.filter((media) => media.mediaType === 'IMAGE').length;
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const lectureVideo = useLectureVideoUpload();
   const { upload } = lectureVideo;
@@ -53,13 +56,23 @@ export const CreatePostBox: React.FC = () => {
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = '';
+    if (isCreating || isUploadingMedia || files.length === 0) return;
+
+    const selectedImageCount = files.filter((file) => !file.type.startsWith('video/')).length;
+    if (imageCount + selectedImageCount > maxPostImages) {
+      setError({
+        area: 'media',
+        message: `Mỗi bài đăng tối đa ${maxPostImages} ảnh. Bạn đã chọn ${imageCount}/${maxPostImages} ảnh.`,
+      });
+      return;
+    }
 
     setError(undefined);
     setIsUploadingMedia(true);
     try {
-      const uploadPromises = Array.from(files).map(async (file) => {
+      const uploadPromises = files.map(async (file) => {
         const { objectKey, publicUrl } = await mediaService.uploadViaPresign(file, 'POST');
         const isVideo = file.type.startsWith('video/');
         const mediaItem: MediaItem = {
@@ -78,9 +91,6 @@ export const CreatePostBox: React.FC = () => {
       setError({ area: 'media', message: getActionErrorMessage(error, 'Không thể tải tệp lên. Hãy thử lại.') });
     } finally {
       setIsUploadingMedia(false);
-      if (e.target) {
-        e.target.value = '';
-      }
     }
   };
 
@@ -289,6 +299,7 @@ export const CreatePostBox: React.FC = () => {
                     )}
                     <button
                       type="button"
+                      aria-label={`Gỡ ${media.name || `tệp ${idx + 1}`}`}
                       onClick={() => removeMedia(idx)}
                       className="absolute top-1.5 right-1.5 p-1 bg-black/60 hover:bg-black text-white rounded-full transition-colors cursor-pointer shadow-xs"
                     >
@@ -367,7 +378,7 @@ export const CreatePostBox: React.FC = () => {
           </div>
         </div>
 
-        <ActionError className="mt-2" message={error && error.area !== 'content' ? error.message : undefined} />
+        <ActionError id="post-action-error" className="mt-2" message={error && error.area !== 'content' ? error.message : undefined} />
         {/* Footer Actions */}
         <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex-wrap gap-2">
           <div className="flex items-center gap-2 flex-wrap">
@@ -411,10 +422,12 @@ export const CreatePostBox: React.FC = () => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingMedia || isCreating}
+                aria-describedby={error?.area === 'media' ? 'post-action-error' : undefined}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs md:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4 text-emerald-500" />
                 <span>Ảnh / Video</span>
+                <span className="tabular-nums text-muted-foreground">{imageCount}/{maxPostImages} ảnh</span>
               </button>
             )}
 

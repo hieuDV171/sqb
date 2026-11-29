@@ -2,6 +2,7 @@ package com.frozenheart.backend.modules.post.service.impl;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.entity.media.MediaItem;
+import com.frozenheart.backend.core.entity.media.MediaType;
 import com.frozenheart.backend.core.entity.post.Post;
 import com.frozenheart.backend.core.entity.post.PostType;
 import com.frozenheart.backend.core.entity.post.PostVisibility;
@@ -57,6 +58,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PostServiceImpl implements PostService {
+    private static final int MAX_POST_IMAGES = 10;
 
     private final PostRepository postRepository;
     private final UserRepository userRepository;
@@ -104,6 +106,7 @@ public class PostServiceImpl implements PostService {
             postType = PostType.SOCIAL_POST;
         }
 
+        validateImageLimit(request.getMediaUrls(), null);
         List<MediaItem> media = lectureVideoUploadService.preparePostMedia(request.getMediaUrls(), null,
                 postType == PostType.LEARNING_VIDEO, currentUserId);
         confirmMediaItemsPermanent(media);
@@ -208,6 +211,7 @@ public class PostServiceImpl implements PostService {
             throw new AppException(ResponseCode.ACCESS_DENIED, "Bạn không có quyền sửa bài viết này");
         }
 
+        validateImageLimit(request.getMediaUrls(), post.getMediaUrls());
         List<MediaItem> media = lectureVideoUploadService.preparePostMedia(request.getMediaUrls(), post.getMediaUrls(),
                 post.getPostType() == PostType.LEARNING_VIDEO, currentUserId);
         confirmMediaItemsPermanent(media);
@@ -418,6 +422,22 @@ public class PostServiceImpl implements PostService {
     }
 
     // --- Helper Methods ---
+
+    private static void validateImageLimit(List<MediaItem> requested, List<MediaItem> existing) {
+        long requestedImageCount = countImages(requested);
+        // Allow older posts to keep or reduce their current image count.
+        if (requestedImageCount > MAX_POST_IMAGES && requestedImageCount > countImages(existing)) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Mỗi bài đăng tối đa " + MAX_POST_IMAGES + " ảnh.");
+        }
+    }
+
+    private static long countImages(List<MediaItem> mediaItems) {
+        if (mediaItems == null) return 0;
+        return mediaItems.stream()
+                .filter(Objects::nonNull)
+                .filter(item -> item.type() == MediaType.IMAGE || item.type() == null)
+                .count();
+    }
 
     private List<String> extractMediaKeys(List<MediaItem> mediaItems) {
         if (mediaItems == null || mediaItems.isEmpty())

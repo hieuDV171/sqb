@@ -3,6 +3,8 @@ package com.frozenheart.backend.modules.post.service.impl;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
+import com.frozenheart.backend.core.entity.media.MediaItem;
+import com.frozenheart.backend.core.entity.media.MediaType;
 import com.frozenheart.backend.core.entity.post.Post;
 import com.frozenheart.backend.core.entity.post.PostType;
 import com.frozenheart.backend.core.entity.post.PostVisibility;
@@ -20,8 +22,10 @@ import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.media.service.LectureVideoUploadService;
+import com.frozenheart.backend.modules.post.dto.CreatePostRequest;
 import com.frozenheart.backend.modules.post.dto.PostResponseDto;
 import com.frozenheart.backend.modules.post.dto.UpdateLecturerNoteRequest;
+import com.frozenheart.backend.modules.post.dto.UpdatePostRequest;
 import com.frozenheart.backend.modules.post.repository.PostRepository;
 import com.frozenheart.backend.modules.post.service.LecturerNoteAccess;
 import com.frozenheart.backend.modules.session.repository.SubjectRepository;
@@ -48,6 +52,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,6 +94,65 @@ class PostServiceImplTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void creatingPostWithElevenImagesFailsBeforeMediaIsMadePermanent() {
+        setCurrentUser(7L);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(post(42L, 7L).getPoster()));
+        var request = CreatePostRequest.builder().mediaUrls(images(11)).build();
+
+        var error = assertThrows(AppException.class, () -> service.createPost(request));
+
+        assertEquals(ResponseCode.INVALID_PARAMETER_VALUE, error.getResponseCode());
+        verifyNoInteractions(lectureVideoUploadService, mediaService, postRepository);
+    }
+
+    @Test
+    void creatingPostWithTenImagesAndVideoConfirmsAllAttachments() {
+        setCurrentUser(7L);
+        var video = new MediaItem("posts/video.mp4", "https://example.test/video.mp4", MediaType.VIDEO,
+                null, null, null, null, null, null);
+        var media = Stream.concat(images(10).stream(), Stream.of(video)).toList();
+        when(userRepository.findById(7L)).thenReturn(Optional.of(post(42L, 7L).getPoster()));
+        when(lectureVideoUploadService.preparePostMedia(media, null, false, 7L)).thenReturn(media);
+        when(postRepository.save(any(Post.class))).thenAnswer(invocation -> {
+            Post saved = invocation.getArgument(0);
+            saved.setId(42L);
+            return saved;
+        });
+
+        var response = service.createPost(CreatePostRequest.builder().mediaUrls(media).build());
+
+        assertEquals(media, response.getMediaUrls());
+        verify(mediaService).confirmMediaPermanent(media.stream().map(MediaItem::key).toList());
+    }
+
+    @Test
+    void editingOlderPostCanKeepButCannotIncreaseAnImageCountAboveTen() {
+        setCurrentUser(7L);
+        var post = post(42L, 7L);
+        post.setPostType(PostType.SOCIAL_POST);
+        var existing = images(11);
+        post.setMediaUrls(existing);
+        when(postRepository.findByIdAndDeletedAtIsNull(42L)).thenReturn(Optional.of(post));
+        var oversized = UpdatePostRequest.builder().mediaUrls(images(12)).build();
+
+        var error = assertThrows(AppException.class, () -> service.updatePost(42L, oversized));
+        assertEquals(ResponseCode.INVALID_PARAMETER_VALUE, error.getResponseCode());
+        verifyNoInteractions(lectureVideoUploadService, mediaService);
+
+        when(lectureVideoUploadService.preparePostMedia(existing, existing, false, 7L)).thenReturn(existing);
+        when(postRepository.save(post)).thenReturn(post);
+        service.updatePost(42L, UpdatePostRequest.builder().content("Nội dung mới").mediaUrls(existing).build());
+        assertEquals(existing, post.getMediaUrls());
+        assertEquals("Nội dung mới", post.getContent());
+    }
+
+    private static List<MediaItem> images(int count) {
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(index -> MediaItem.of("https://example.test/image-" + index + ".jpg"))
+                .toList();
     }
 
     @Test

@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { EditComment } from './EditComment';
 import { AuthorProfileLink } from './AuthorProfileLink';
-import { ReportCommentAction } from '@/features/report/components/ReportCommentAction';
+import { CommentContent } from './CommentContent';
 import { useCurrentUserAvatarName } from '@/features/profile/hooks/useCurrentUserAvatarName';
 import {
   Send,
@@ -191,7 +191,10 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                   {[0, 1].map((item) => (
                       <div key={item} className="flex gap-2.5" aria-hidden="true">
                           <Skeleton className="size-10 shrink-0 rounded-full" />
-                          <Skeleton className="h-20 w-full rounded-2xl" />
+                          <div className="flex-1 space-y-2 py-1">
+                              <Skeleton className="h-4 w-40 max-w-full" />
+                              <Skeleton className="h-5 w-3/4" />
+                          </div>
                       </div>
                   ))}
               </div>
@@ -215,48 +218,10 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                               </AuthorProfileLink>
 
                               <div className="min-w-0 flex-1">
-                                  <div className="rounded-2xl border border-border bg-surface-subtle px-3.5 py-2.5 text-base leading-relaxed text-foreground">
-                                      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                                          <AuthorProfileLink userId={comment.author?.userId} name={comment.author?.fullName} className="min-w-0 wrap-anywhere text-sm font-semibold hover:underline">
-                                              {comment.author?.fullName ||
-                                                  "Người dùng SQB"}
-                                          </AuthorProfileLink>
-                                          {comment.author?.role && (
-                                              <span
-                                                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                                      comment.author.role ===
-                                                      "LECTURER"
-                                                          ? "bg-academic-soft text-academic"
-                                                          : "bg-primary/10 text-primary"
-                                                  }`}
-                                              >
-                                                  {comment.author.role ===
-                                                  "LECTURER"
-                                                      ? "Giảng viên"
-                                                      : comment.author.role === 'ADMIN' ? 'Quản trị viên' : "Sinh viên"}
-                                              </span>
-                                          )}
-                                      </div>
-                                      <p className="wrap-anywhere whitespace-pre-wrap">
-                                          {comment.content}
-                                      </p>
-
-                                      {comment.mediaUrl && (
-                                          <img
-                                              src={comment.mediaUrl}
-                                              alt="Ảnh đính kèm bình luận"
-                                              className="mt-2 max-h-48 max-w-full rounded-xl border border-border object-contain"
-                                          />
-                                      )}
-                                  </div>
+                                  <CommentContent comment={comment} showAuthorRole />
 
                                   {/* Actions under comment */}
-                                  <div className="ml-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                                      <span>
-                                          {new Date(
-                                              comment.createdAt,
-                                          ).toLocaleDateString("vi-VN")}
-                                      </span>
+                                  <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                                       {!comment.deleted && (
                                           <button
                                               type="button"
@@ -293,7 +258,6 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                                   </div>
 
                                   <EditComment comment={comment} />
-                                  <ReportCommentAction comment={comment} />
 
                                   {failedDeleteId === comment.commentId && (
                                     <ActionError message={getActionErrorMessage(deleteError, 'Không thể xóa bình luận. Hãy thử lại.')} />
@@ -366,7 +330,7 @@ function CommentReplies({ comment, targetType, targetId }: CommentSectionProps &
   if (total === 0 && !open) return null;
 
   return (
-    <div className="mt-2 space-y-3 border-l-2 border-border pl-2 sm:pl-3">
+    <div className="-ml-6 mt-2 space-y-3 border-l-2 border-border pl-2 sm:ml-0 sm:pl-3">
       <div ref={listRef} className={open ? 'max-h-64 space-y-3 overflow-y-auto overscroll-auto pr-1' : 'space-y-3'}>
         {replies.map((reply) => (
           <div key={reply.commentId} className="flex items-start gap-2">
@@ -374,14 +338,8 @@ function CommentReplies({ comment, targetType, targetId }: CommentSectionProps &
               <UserAvatar avatarUrl={reply.author?.avatarUrl} name={reply.author?.fullName} decorative className="size-9" />
             </AuthorProfileLink>
             <div className="min-w-0 flex-1">
-              <div className="rounded-2xl border border-border bg-surface-subtle px-3 py-2.5 text-foreground">
-                <AuthorProfileLink userId={reply.author?.userId} name={reply.author?.fullName} className="wrap-anywhere text-sm font-semibold hover:underline">
-                  {reply.author?.fullName || 'Người dùng SQB'}
-                </AuthorProfileLink>
-                <p className="mt-1 wrap-anywhere whitespace-pre-wrap text-base leading-relaxed">{reply.content}</p>
-              </div>
+              <CommentContent comment={reply} />
               <EditComment comment={reply} />
-              <ReportCommentAction comment={reply} />
             </div>
           </div>
         ))}
