@@ -20,7 +20,9 @@ import { getActionErrorMessage } from '@/lib/errorMessage';
 import { ActionError } from '@/components/ui/action-error';
 import { useSessionFormError } from '../hooks/useSessionFormError';
 import {CustomSelect} from '@/components/ui/custom-select';
+import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
 import {mediaService} from '@/services/mediaService';
 import {toast} from '@/stores/useToastStore';
 import type {ProposeSessionRequest, ProposeSessionResponse, QuestionProposeDto,} from '../types/session.types';
@@ -506,13 +508,15 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-semibold border border-purple-200/60 dark:border-purple-800/60">
-              AI: {llmQuestionsCount}
-            </span>
-            <span className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200/60 dark:border-indigo-800/60">
-              Tự soạn: {humanQuestionsCount}
-            </span>
+          <div className="flex flex-wrap items-center gap-2" role="status" aria-label="Số câu hỏi theo nguồn">
+            <Badge variant="outline" size="lg" className="min-h-9 border-primary/25 bg-primary/10 text-primary">
+              <Bot aria-hidden="true" className="size-4" />
+              <span>AI: {llmQuestionsCount}</span>
+            </Badge>
+            <Badge variant="outline" size="lg" className="min-h-9 bg-surface-subtle">
+              <User aria-hidden="true" className="size-4" />
+              <span>Tự soạn: {humanQuestionsCount}</span>
+            </Badge>
           </div>
         </div>
 
@@ -537,13 +541,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                 setRequestedCourseClassId(nextId);
               }}
               disabled={isLoadingCourseClasses || courseClassQuery.isError || !courseClasses.length}
+              clearable={false}
               searchable={courseClasses.length > 5}
               placeholder={isLoadingCourseClasses
                 ? 'Đang tải danh sách lớp học phần...'
                 : courseClassQuery.isError
                   ? 'Không tải được lớp học phần'
                   : courseClasses.length ? 'Chọn lớp học phần' : 'Chưa có lớp học phần được phân bổ'}
-              emptyLabel="Chưa chọn lớp học phần"
               options={courseClasses.map((courseClass) => ({
                 value: courseClass.courseClassId.toString(),
                 label: `[${courseClass.subjectCode}] ${courseClass.subjectName} - ${courseClass.semesterName}`,
@@ -656,30 +660,32 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
 
                 <div className="flex items-center gap-3">
                   {/* LLM vs Human toggle */}
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    aria-label={q.llmGenerated
+                      ? 'AI sinh ra. Đổi sang tự biên soạn'
+                      : 'Tự biên soạn. Đổi sang AI sinh ra'}
                     onClick={() =>
                       handleUpdateQuestion(qIndex, 'llmGenerated', !q.llmGenerated)
                     }
                     className={cn(
-                      'flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer',
-                      q.llmGenerated
-                        ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                        : 'bg-slate-100 dark:bg-slate-800 text-foreground border-slate-200 dark:border-slate-700'
+                      'min-h-11 min-w-36',
+                      q.llmGenerated && 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:border-primary/30 dark:bg-primary/10 dark:hover:bg-primary/15'
                     )}
                   >
                     {q.llmGenerated ? (
                       <>
-                        <Bot className="w-3.5 h-3.5 text-purple-600" />
+                        <Bot aria-hidden="true" />
                         <span>AI sinh ra</span>
                       </>
                     ) : (
                       <>
-                        <User className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                        <User aria-hidden="true" />
                         <span>Tự biên soạn</span>
                       </>
                     )}
-                  </button>
+                  </Button>
 
                   {/* Delete question button */}
                   {questions.length > 1 && (
@@ -719,19 +725,23 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
               </div>
 
               {/* Question Media Attachments */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5" />
+              <div
+                role="group"
+                aria-labelledby={`question-media-${qIndex}`}
+                className="space-y-2 rounded-xl border border-dashed border-input bg-surface-subtle px-3 py-2 sm:px-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span id={`question-media-${qIndex}`} className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <ImageIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                     <span>Hình ảnh minh họa đề bài</span>
                   </span>
-                  <label className="cursor-pointer text-xs font-semibold text-academic hover:underline flex items-center gap-1">
-                    <Plus className="w-3 h-3" />
+                  <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-academic hover:bg-academic/10 focus-within:ring-2 focus-within:ring-ring">
+                    <Plus aria-hidden="true" className="size-4" />
                     <span>Thêm ảnh</span>
                     <input
                       type="file"
                       accept="image/*"
-                      className="hidden"
+                      className="sr-only"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) void handleUploadQuestionImage(qIndex, file);
@@ -752,7 +762,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                 {q.mediaUrls && q.mediaUrls.length > 0 && (
                   <div className="flex gap-2 flex-wrap pt-1">
                     {q.mediaUrls.map((url, imgIdx) => (
-                      <div key={imgIdx} className="relative group">
+                      <div key={imgIdx} className="relative">
                         <img
                           src={url}
                           alt="Ảnh đề bài"
@@ -760,6 +770,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                         />
                         <button
                           type="button"
+                          aria-label={`Gỡ ảnh đề bài ${imgIdx + 1}`}
                           onClick={() => {
                             const updated = [...questions];
                             updated[qIndex].mediaUrls = updated[qIndex].mediaUrls?.filter(
@@ -767,9 +778,9 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                             );
                             setQuestions(updated);
                           }}
-                          className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-rose-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-xs cursor-pointer"
+                          className="absolute right-1 top-1 flex size-8 cursor-pointer items-center justify-center rounded-full bg-background text-destructive shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
-                          <X className="w-3 h-3" />
+                          <X aria-hidden="true" className="size-4" />
                         </button>
                       </div>
                     ))}
@@ -900,13 +911,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 pt-1 md:grid-cols-12">
+              <div className="grid grid-cols-1 gap-4 pt-1 md:grid-cols-12 md:gap-y-1.5">
                 {/* Author confidence score */}
-                <div className="space-y-1.5 md:col-span-4">
-                  <div className="flex items-center gap-1.5">
+                <div className="min-w-0 space-y-1.5 md:col-span-4 md:row-span-3 md:grid md:grid-rows-subgrid md:space-y-0">
+                  <div className="flex min-h-6 items-center gap-1.5">
                     <label
                       htmlFor={`confidence-${qIndex}`}
-                      className="text-xs font-bold text-foreground"
+                      className="text-sm font-medium"
                     >
                       Độ tự tin của bạn *
                     </label>
@@ -932,9 +943,9 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                     </span>
                   </div>
                   <div className="relative">
-                    <input
+                    <Input
                       id={`confidence-${qIndex}`}
-                      {...formError.inputProps(`confidence-${qIndex}`)}
+                      aria-invalid={formError.inputProps(`confidence-${qIndex}`)['aria-invalid']}
                       type="number"
                       inputMode="decimal"
                       min="0"
@@ -952,28 +963,30 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                         const normalized = Math.min(4, Math.max(0, Number(e.target.value)));
                         handleUpdateQuestion(qIndex, 'confidence', Math.round(normalized * 100) / 100);
                       }}
-                      aria-describedby={`confidence-help-${qIndex}`}
-                      className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 pr-12 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-white sm:text-sm"
+                      aria-describedby={formError.inputProps(`confidence-${qIndex}`)['aria-describedby'] ?? `confidence-range-${qIndex}`}
+                      className="bg-background pr-12"
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
+                    <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
                       / 4
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Nhập số thập phân trong khoảng 0.00–4.00.
-                  </p>
-                  <ActionError id={`confidence-${qIndex}-error`} message={formError.messageAt(`confidence-${qIndex}`)} />
+                  <div className="space-y-1.5">
+                    <p id={`confidence-range-${qIndex}`} className="text-xs text-muted-foreground">
+                      Nhập số thập phân trong khoảng 0.00–4.00.
+                    </p>
+                    <ActionError id={`confidence-${qIndex}-error`} message={formError.messageAt(`confidence-${qIndex}`)} />
+                  </div>
                 </div>
 
                 {/* Explanation */}
-                <div className="space-y-1.5 md:col-span-8">
+                <div className="min-w-0 space-y-1.5 md:col-span-8 md:row-span-3 md:grid md:grid-rows-subgrid md:space-y-0">
                   <label
                     htmlFor={`explanation-${qIndex}`}
-                    className="block text-xs font-medium text-foreground"
+                    className="flex min-h-6 items-center text-sm font-medium"
                   >
                     Giải thích đáp án chi tiết (nếu có)
                   </label>
-                  <input
+                  <Input
                     id={`explanation-${qIndex}`}
                     type="text"
                     value={q.explanation || ''}
@@ -981,7 +994,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                       handleUpdateQuestion(qIndex, 'explanation', e.target.value)
                     }
                     placeholder="Giải thích vì sao đáp án được chọn là chính xác..."
-                    className="w-full px-3.5 py-2 border border-input bg-background rounded-2xl text-xs sm:text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="bg-background"
                   />
                 </div>
               </div>

@@ -20,6 +20,7 @@ interface CustomSelectProps {
   options: CustomSelectOption[];
   placeholder?: string;
   emptyLabel?: string;
+  clearable?: boolean;
   disabled?: boolean;
   searchable?: boolean;
   className?: string;
@@ -34,6 +35,7 @@ export function CustomSelect({
   options,
   placeholder = "Chọn một mục...",
   emptyLabel = "-- Bỏ trống (Không chỉ định) --",
+  clearable = true,
   disabled = false,
   searchable = true,
   className = "",
@@ -141,7 +143,7 @@ export function CustomSelect({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
-          {value && !disabled && (
+          {clearable && value && !disabled && (
             <span
               role="button"
               onClick={handleClear}
@@ -190,19 +192,20 @@ export function CustomSelect({
 
           {/* Option List */}
           <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
-            {/* Clear / Empty option */}
-            <button
-              type="button"
-              onClick={() => handleSelect("")}
-              className={`w-full px-3 py-2 text-left rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                !value
-                  ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-medium"
-                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
-            >
-              <span className="italic">{emptyLabel}</span>
-              {!value && <Check className="w-4 h-4 shrink-0" />}
-            </button>
+            {clearable && (
+              <button
+                type="button"
+                onClick={() => handleSelect("")}
+                className={`w-full px-3 py-2 text-left rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                  !value
+                    ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-medium"
+                    : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                <span className="italic">{emptyLabel}</span>
+                {!value && <Check className="w-4 h-4 shrink-0" />}
+              </button>
+            )}
 
             {filteredOptions.length === 0 ? (
               <div className="py-4 text-center text-xs text-slate-400 dark:text-slate-500">
