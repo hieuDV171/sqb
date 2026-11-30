@@ -1,5 +1,8 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import { AlertDialog } from '@base-ui/react/alert-dialog';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   Bot,
   Check,
@@ -8,6 +11,7 @@ import {
   HelpCircle,
   ImageIcon,
   Loader2,
+  PencilLine,
   Plus,
   RotateCcw,
   Send,
@@ -23,6 +27,7 @@ import {CustomSelect} from '@/components/ui/custom-select';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
 import {mediaService} from '@/services/mediaService';
 import {toast} from '@/stores/useToastStore';
 import type {ProposeSessionRequest, ProposeSessionResponse, QuestionProposeDto,} from '../types/session.types';
@@ -30,6 +35,7 @@ import { useEnrolledCourseClasses } from '../hooks/useEnrolledCourseClasses';
 import { useSessionMutations } from '../hooks/useSessionMutations';
 import { QuestionDifficultySelect } from './QuestionDifficultySelect';
 import { QuestionTopicSelect } from './QuestionTopicSelect';
+import { ProposalQuestionList } from './ProposalQuestionList';
 import { createDraftAutosave } from '../lib/draftAutosave';
 
 interface ProposeSessionFormProps {
@@ -45,6 +51,26 @@ interface SessionDraft {
   content: string;
   sourceUrl: string;
   questions: QuestionProposeDto[];
+}
+
+function getQuestionIssue(question: QuestionProposeDto, index: number) {
+  if (!question.content.trim()) {
+    return { target: `proposal-question-${index}`, message: 'Nhập nội dung đề bài.' };
+  }
+  if (question.options.length < 2) {
+    return { target: `proposal-options-${index}`, message: 'Câu hỏi phải có ít nhất 2 đáp án lựa chọn.' };
+  }
+  const blankOption = question.options.find((option) => !option.text.trim());
+  if (blankOption) {
+    return { target: `proposal-option-${index}-${blankOption.key}`, message: `Nhập nội dung đáp án ${blankOption.key}.` };
+  }
+  if (!question.options.some((option) => option.isCorrect)) {
+    return { target: `proposal-options-${index}`, message: 'Chọn ít nhất 1 đáp án đúng.' };
+  }
+  const { confidence } = question;
+  if (confidence == null || !Number.isFinite(confidence) || confidence < 0 || confidence > 4) {
+    return { target: `confidence-${index}`, message: 'Độ tự tin phải nằm trong khoảng 0.00 đến 4.00.' };
+  }
 }
 
 export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
@@ -72,8 +98,15 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
   const [questions, setQuestions] = useState<QuestionProposeDto[]>([
     createEmptyQuestion(),
   ]);
+  const [qIndex, setQuestionIndex] = useState(0);
+  const [questionFocus, setQuestionFocus] = useState<{ target: string }>();
+  const q = questions[qIndex];
+  const questionIssues = questions.map(getQuestionIssue);
 
-  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
+  const [uploadingMedia, setUploadingMedia] = useState<{ index: number; target: string } | null>(null);
+  const [failedUpload, setFailedUpload] = useState<{ index: number; target: string }>();
+  const uploadingTarget = uploadingMedia?.target;
+  const uploadInFlight = useRef(false);
   const submitInFlight = useRef(false);
   const [draftAutosave] = useState(() => createDraftAutosave<SessionDraft>(DRAFT_KEY));
   const draftWasEdited = useRef(false);
@@ -112,6 +145,15 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
   const getOptionKey = (idx: number) => String.fromCharCode(65 + idx);
+
+  useLayoutEffect(() => {
+    if (questionFocus) document.getElementById(questionFocus.target)?.focus();
+  }, [questionFocus]);
+
+  const openQuestion = (index: number, target = 'proposal-editor-heading') => {
+    setQuestionIndex(index);
+    setQuestionFocus({ target });
+  };
 
   function createEmptyQuestion(): QuestionProposeDto {
     return {
@@ -153,6 +195,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
   }, [selectedCourseClassId, title, content, sourceUrl, questions, successResponse, draftAutosave]);
 
   const handleRestoreDraft = () => {
+    if (uploadInFlight.current) return;
     setDraftError(undefined);
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -164,6 +207,8 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
       if (parsed.sourceUrl) setSourceUrl(parsed.sourceUrl);
       if (parsed.questions && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
         setQuestions(parsed.questions);
+        setQuestionIndex(0);
+        formError.clear();
       }
       setDraftInfo(null);
       toast.success('Đã khôi phục dữ liệu bản nháp phiên thành công!');
@@ -184,12 +229,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
 
   const handleAddQuestion = () => {
     formError.clear('proposal-questions');
-    setQuestions([...questions, createEmptyQuestion()]);
+    setQuestions((current) => [...current, createEmptyQuestion()]);
+    openQuestion(questions.length);
     toast.info(`Đã thêm câu hỏi #${questions.length + 1}`);
   };
 
   const handleConfirmDelete = () => {
-    if (deleteIndex === null) return;
+    if (deleteIndex === null || uploadInFlight.current) return;
     if (questions.length <= 1) {
       formError.show('proposal-questions', 'Phiên đề xuất phải chứa ít nhất 1 câu hỏi.');
       setDeleteIndex(null);
@@ -198,8 +244,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
     formError.clear();
     const updated = questions.filter((_, idx) => idx !== deleteIndex);
     setQuestions(updated);
+    openQuestion(Math.min(deleteIndex, updated.length - 1));
     toast.success(`Đã xóa câu hỏi #${deleteIndex + 1}`);
     setDeleteIndex(null);
+  };
+
+  const updateQuestion = (index: number, update: (question: QuestionProposeDto) => QuestionProposeDto) => {
+    setQuestions((current) => current.map((question, i) => i === index ? update(question) : question));
   };
 
   const handleUpdateQuestion = <Field extends keyof QuestionProposeDto>(
@@ -207,14 +258,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
     field: Field,
     value: QuestionProposeDto[Field],
   ) => {
-    const updated = [...questions];
     if (field === 'content') formError.clear(`proposal-question-${index}`);
     if (field === 'confidence') formError.clear(`confidence-${index}`);
-    updated[index] = { ...updated[index], [field]: value };
-    setQuestions(updated);
+    updateQuestion(index, (question) => ({ ...question, [field]: value }));
   };
 
   const handleUploadQuestionImage = async (qIndex: number, file: File) => {
+    if (uploadInFlight.current) return;
     const targetKey = `q-${qIndex}`;
     formError.clear(targetKey);
     if (!file.type.startsWith('image/')) {
@@ -226,107 +276,98 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
       return;
     }
 
-    setUploadingTarget(targetKey);
-    try {
-      const res = await mediaService.uploadViaPresign(file, 'QUESTION');
-      if (res.publicUrl) {
-        const updated = [...questions];
-        const current = updated[qIndex].mediaUrls || [];
-        updated[qIndex].mediaUrls = [...current, res.publicUrl];
-        setQuestions(updated);
-        toast.success(`Đã tải ảnh lên thành công!`);
-      }
-    } catch (err) {
-      formError.show(targetKey, getActionErrorMessage(err, 'Không thể tải ảnh câu hỏi lên.'));
-    } finally {
-      setUploadingTarget(null);
-    }
+    await uploadMedia(qIndex, targetKey, file, 'Không thể tải ảnh câu hỏi lên.', (question, url) => ({
+      ...question,
+      mediaUrls: [...(question.mediaUrls ?? []), url],
+    }));
   };
 
   const handleUploadOptionImage = async (qIndex: number, optKey: string, file: File) => {
+    if (uploadInFlight.current) return;
     const targetKey = `opt-${qIndex}-${optKey}`;
     formError.clear(targetKey);
     if (!file.type.startsWith('image/')) {
       formError.show(targetKey, 'Chỉ hỗ trợ tệp hình ảnh.');
       return;
     }
-    setUploadingTarget(targetKey);
+    await uploadMedia(qIndex, targetKey, file, 'Không thể tải ảnh đáp án lên.', (question, url) => ({
+      ...question,
+      options: question.options.map((option) => option.key === optKey ? { ...option, mediaUrl: url } : option),
+    }));
+  };
+
+  const uploadMedia = async (
+    index: number,
+    target: string,
+    file: File,
+    errorMessage: string,
+    attach: (question: QuestionProposeDto, url: string) => QuestionProposeDto,
+  ) => {
+    uploadInFlight.current = true;
+    setUploadingMedia({ index, target });
     try {
-      const res = await mediaService.uploadViaPresign(file, 'QUESTION');
-      if (res.publicUrl) {
-        const updated = [...questions];
-        const opts = [...updated[qIndex].options];
-        const optIdx = opts.findIndex((o) => o.key === optKey);
-        if (optIdx !== -1) {
-          opts[optIdx] = { ...opts[optIdx], mediaUrl: res.publicUrl };
-          updated[qIndex].options = opts;
-          setQuestions(updated);
-          toast.success(`Đã gắn ảnh vào đáp án ${optKey}`);
-        }
+      const { publicUrl } = await mediaService.uploadViaPresign(file, 'QUESTION');
+      if (publicUrl) {
+        updateQuestion(index, (question) => attach(question, publicUrl));
+        toast.success('Đã tải ảnh lên thành công!');
       }
     } catch (err) {
-      formError.show(targetKey, getActionErrorMessage(err, 'Không thể tải ảnh đáp án lên.'));
+      formError.show(target, getActionErrorMessage(err, errorMessage));
+      setFailedUpload({ index, target });
     } finally {
-      setUploadingTarget(null);
+      uploadInFlight.current = false;
+      setUploadingMedia(null);
     }
   };
 
   const handleAddOption = (qIndex: number) => {
     formError.clear(`proposal-options-${qIndex}`);
-    const updated = [...questions];
-    const currentOpts = updated[qIndex].options;
-    const nextKey = getOptionKey(currentOpts.length);
-    updated[qIndex].options = [
-      ...currentOpts,
-      { key: nextKey, text: '', isCorrect: false, mediaUrl: '' },
-    ];
-    setQuestions(updated);
+    const nextKey = getOptionKey(questions[qIndex].options.length);
+    updateQuestion(qIndex, (question) => ({
+      ...question,
+      options: [...question.options, { key: nextKey, text: '', isCorrect: false, mediaUrl: '' }],
+    }));
     toast.info(`Đã thêm đáp án ${nextKey} vào câu hỏi #${qIndex + 1}`);
   };
 
   const handleRemoveOption = (qIndex: number, optIndex: number) => {
-    const updated = [...questions];
-    const currentOpts = updated[qIndex].options;
+    if (uploadInFlight.current) return;
+    const currentOpts = questions[qIndex].options;
     if (currentOpts.length <= 2) {
       formError.show(`proposal-options-${qIndex}`, 'Phải giữ ít nhất 2 đáp án lựa chọn.');
       return;
     }
     formError.clear();
     const removedKey = currentOpts[optIndex].key;
-    const filtered = currentOpts.filter((_, i) => i !== optIndex);
-    updated[qIndex].options = filtered.map((opt, i) => ({
-      ...opt,
-      key: getOptionKey(i),
+    updateQuestion(qIndex, (question) => ({
+      ...question,
+      options: question.options.filter((_, i) => i !== optIndex).map((opt, i) => ({ ...opt, key: getOptionKey(i) })),
     }));
-    setQuestions(updated);
     toast.info(`Đã xóa đáp án ${removedKey} khỏi câu hỏi #${qIndex + 1}`);
   };
 
   const handleRemoveOptionImage = (qIndex: number, optKey: string) => {
-    const updated = [...questions];
-    updated[qIndex].options = updated[qIndex].options.map((opt) =>
-        opt.key === optKey ? {...opt, mediaUrl: undefined} : opt
-    );
-    setQuestions(updated);
+    updateQuestion(qIndex, (question) => ({
+      ...question,
+      options: question.options.map((opt) => opt.key === optKey ? { ...opt, mediaUrl: undefined } : opt),
+    }));
     toast.info(`Đã gỡ ảnh đính kèm của đáp án ${optKey}`);
   };
 
   const handleToggleCorrectOption = (qIndex: number, optKey: string) => {
     formError.clear(`proposal-options-${qIndex}`);
-    const updated = [...questions];
-    updated[qIndex].options = updated[qIndex].options.map((opt) =>
-        opt.key === optKey ? {...opt, isCorrect: !opt.isCorrect} : opt
-    );
-    setQuestions(updated);
+    updateQuestion(qIndex, (question) => ({
+      ...question,
+      options: question.options.map((opt) => opt.key === optKey ? { ...opt, isCorrect: !opt.isCorrect } : opt),
+    }));
   };
 
   const handleUpdateOptionText = (qIndex: number, optKey: string, text: string) => {
     formError.clear(`proposal-option-${qIndex}-${optKey}`);
-    const updated = [...questions];
-    updated[qIndex].options = updated[qIndex].options.map((opt) =>
-        opt.key === optKey ? {...opt, text} : opt
-    );
-    setQuestions(updated);
+    updateQuestion(qIndex, (question) => ({
+      ...question,
+      options: question.options.map((opt) => opt.key === optKey ? { ...opt, text } : opt),
+    }));
   };
 
   const validateForm = (): boolean => {
@@ -345,38 +386,19 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
       return false;
     }
 
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (!q.content.trim()) {
-        formError.show(`proposal-question-${i}`, 'Nhập nội dung đề bài.', true);
-        return false;
-      }
-      if (q.options.length < 2) {
-        formError.show(`proposal-options-${i}`, 'Câu hỏi phải có ít nhất 2 đáp án lựa chọn.', true);
-        return false;
-      }
-      for (const opt of q.options) {
-        if (!opt.text.trim()) {
-          formError.show(`proposal-option-${i}-${opt.key}`, `Nhập nội dung đáp án ${opt.key}.`, true);
-          return false;
-        }
-      }
-      const hasCorrect = q.options.some((o) => o.isCorrect);
-      if (!hasCorrect) {
-        formError.show(`proposal-options-${i}`, 'Chọn ít nhất 1 đáp án đúng.', true);
-        return false;
-      }
-      if (q.confidence == null || !Number.isFinite(q.confidence)
-        || q.confidence < 0 || q.confidence > 4) {
-        formError.show(`confidence-${i}`, 'Độ tự tin phải nằm trong khoảng 0.00 đến 4.00.', true);
-        return false;
-      }
+    const invalidIndex = questionIssues.findIndex(Boolean);
+    const issue = questionIssues[invalidIndex];
+    if (issue) {
+      setIsGame2ModalOpen(false);
+      formError.show(issue.target, issue.message);
+      openQuestion(invalidIndex, issue.target);
+      return false;
     }
     return true;
   };
 
   const handleSubmitSession = async (withGame2 = false) => {
-    if (submitInFlight.current || !validateForm()) return;
+    if (submitInFlight.current || uploadInFlight.current || !validateForm()) return;
 
     const payload: ProposeSessionRequest = {
       title: title.trim(),
@@ -480,6 +502,7 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
             <button
               type="button"
               onClick={handleRestoreDraft}
+              disabled={Boolean(uploadingTarget)}
               className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Khôi phục nháp
@@ -501,11 +524,8 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold">
               <BookOpen aria-hidden="true" className="size-5 text-academic" />
-              <span>1. Thông tin phiên</span>
+              <span>Thông tin phiên</span>
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Đóng góp các câu hỏi trắc nghiệm theo môn học của học kỳ hiện tại
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2" role="status" aria-label="Số câu hỏi theo nguồn">
@@ -521,9 +541,9 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
         </div>
 
         {/* Inputs */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Course class dropdown */}
-          <div className="md:col-span-5 space-y-1.5">
+          <div className="min-w-0 space-y-1.5 lg:col-span-5">
             <label htmlFor="proposal-course-class" className="block text-sm font-medium">
               Lớp học phần tham gia *
             </label>
@@ -570,11 +590,11 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
           </div>
 
           {/* Session Title */}
-          <div className="md:col-span-7 space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-7">
             <label htmlFor="proposal-title" className="block text-sm font-medium">
               Tiêu đề phiên câu hỏi *
             </label>
-            <input
+            <Input
               id="proposal-title"
               {...formError.inputProps('proposal-title')}
               type="text"
@@ -584,81 +604,75 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                 setTitle(e.target.value);
               }}
               placeholder="VD: Trắc nghiệm Chương 3: Định tuyến mạng IP và BGP..."
-              className="w-full px-3.5 py-2.5 border border-input bg-background rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="bg-background"
             />
             <ActionError id="proposal-title-error" message={formError.messageAt('proposal-title')} />
           </div>
 
           {/* Session Content / Note */}
-          <div className="md:col-span-8 space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-8">
             <label htmlFor="proposal-note" className="block text-sm font-medium">
-              Mô tả nội dung / Ghi chú gửi Giảng viên
+              Ghi chú gửi giảng viên
             </label>
-            <input
+            <Input
               id="proposal-note"
               type="text"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="VD: Tổng hợp các dạng bài tập thực hành trắc nghiệm có sơ đồ mạng..."
-              className="w-full px-3.5 py-2.5 border border-input bg-background rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="bg-background"
             />
           </div>
 
           {/* Source URL */}
-          <div className="md:col-span-4 space-y-1.5">
+          <div className="space-y-1.5 lg:col-span-4">
             <label htmlFor="proposal-source" className="block text-sm font-medium">
               Nguồn tài liệu tham khảo (URL)
             </label>
-            <input
+            <Input
               id="proposal-source"
               type="text"
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-3.5 py-2.5 border border-input bg-background rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="bg-background"
             />
           </div>
         </div>
       </div>
 
       {/* Questions Section */}
-      <div id="proposal-questions" tabIndex={-1} className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <HelpCircle aria-hidden="true" className="size-5 text-academic" />
-            <span>2. Soạn câu hỏi ({questions.length})</span>
-          </h2>
-
-          <Button
-            variant="outline"
-            onClick={handleAddQuestion}
-            className="min-h-11"
-          >
-            <Plus aria-hidden="true" />
-            <span>Thêm câu hỏi</span>
-          </Button>
-        </div>
-
+      <section aria-labelledby="proposal-questions" className="space-y-4">
+        <h2 id="proposal-questions" tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold">
+          <PencilLine aria-hidden="true" className="size-5 text-academic" />
+          Soạn câu hỏi
+        </h2>
         <ActionError message={formError.messageAt('proposal-questions')} />
-        {/* Questions List */}
-        <div className="space-y-5">
-          {questions.map((q, qIndex) => (
-            <div
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
+          <ProposalQuestionList
+            questions={questions}
+            ready={questionIssues.map((issue) => !issue)}
+            activeIndex={qIndex}
+            uploadingQuestionNumber={uploadingMedia ? uploadingMedia.index + 1 : undefined}
+            failedUploadQuestionNumber={failedUpload && failedUpload.index !== qIndex && formError.messageAt(failedUpload.target)
+              ? failedUpload.index + 1 : undefined}
+            onSelect={openQuestion}
+            onAdd={handleAddQuestion}
+          />
+          <section
               key={qIndex}
-              className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4"
-            >
+              id="proposal-editor"
+              aria-labelledby="proposal-editor-heading"
+              className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5 xl:col-start-1 xl:row-start-1"
+          >
               {/* Question Card Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shadow-xs">
-                    {qIndex + 1}
-                  </span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    Câu hỏi #{qIndex + 1}
-                  </span>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <h3 id="proposal-editor-heading" tabIndex={-1} className="flex items-baseline gap-1.5 rounded-sm text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+                  Câu {qIndex + 1}
+                  <span className="text-sm font-medium text-muted-foreground">/ {questions.length}</span>
+                </h3>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {/* LLM vs Human toggle */}
                   <Button
                     type="button"
@@ -689,13 +703,18 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
 
                   {/* Delete question button */}
                   {questions.length > 1 && (
-                    <button
+                    <Button
                       type="button"
+                      id="proposal-delete-question"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Xóa câu ${qIndex + 1}`}
                       onClick={() => setDeleteIndex(qIndex)}
-                      className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      disabled={Boolean(uploadingTarget)}
+                      className="size-11 text-muted-foreground hover:text-destructive"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
                   )}
                 </div>
               </div>
@@ -705,19 +724,18 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                 <label htmlFor={`proposal-question-${qIndex}`} className="block text-sm font-medium">
                   Nội dung đề bài *
                 </label>
-                <textarea
+                <Textarea
                   id={`proposal-question-${qIndex}`}
                   {...formError.inputProps(`proposal-question-${qIndex}`)}
                   value={q.content}
                   onChange={(e) => handleUpdateQuestion(qIndex, 'content', e.target.value)}
                   rows={3}
                   placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
-                  className="w-full px-3.5 py-2.5 border border-input bg-background rounded-2xl text-xs sm:text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 />
                 <ActionError id={`proposal-question-${qIndex}-error`} message={formError.messageAt(`proposal-question-${qIndex}`)} />
               </div>
 
-              <div className="max-w-xs space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <QuestionTopicSelect subjectId={selectedCourseClass?.subjectId} value={q.topicId}
                   disabled={proposeMutation.isPending} onChange={(value) => handleUpdateQuestion(qIndex, 'topicId', value)} />
                 <QuestionDifficultySelect label="Độ khó đề xuất" value={q.difficulty} disabled={proposeMutation.isPending}
@@ -735,12 +753,13 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                     <ImageIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                     <span>Hình ảnh minh họa đề bài</span>
                   </span>
-                  <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-academic hover:bg-academic/10 focus-within:ring-2 focus-within:ring-ring">
+                  <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-academic hover:bg-academic/10 focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-60">
                     <Plus aria-hidden="true" className="size-4" />
                     <span>Thêm ảnh</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={Boolean(uploadingTarget)}
                       className="sr-only"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -753,9 +772,9 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
 
                 <ActionError message={formError.messageAt(`q-${qIndex}`)} />
                 {uploadingTarget === `q-${qIndex}` && (
-                  <div className="flex items-center gap-2 p-2 bg-indigo-50 dark:bg-indigo-950/40 rounded-xl text-xs text-indigo-600">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tải ảnh lên MinIO S3...</span>
+                  <div role="status" className="flex items-center gap-2 rounded-lg bg-academic/10 p-2 text-xs text-academic">
+                    <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+                    Đang tải ảnh đề bài…
                   </div>
                 )}
 
@@ -771,13 +790,10 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                         <button
                           type="button"
                           aria-label={`Gỡ ảnh đề bài ${imgIdx + 1}`}
-                          onClick={() => {
-                            const updated = [...questions];
-                            updated[qIndex].mediaUrls = updated[qIndex].mediaUrls?.filter(
-                              (_, i) => i !== imgIdx
-                            );
-                            setQuestions(updated);
-                          }}
+                          onClick={() => updateQuestion(qIndex, (question) => ({
+                            ...question,
+                            mediaUrls: question.mediaUrls?.filter((_, i) => i !== imgIdx),
+                          }))}
                           className="absolute right-1 top-1 flex size-8 cursor-pointer items-center justify-center rounded-full bg-background text-destructive shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           <X aria-hidden="true" className="size-4" />
@@ -789,19 +805,22 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
               </div>
 
               {/* Options */}
-              <div id={`proposal-options-${qIndex}`} tabIndex={-1} className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <label className="block text-xs font-bold text-foreground">
-                    Các đáp án lựa chọn (Click nút chữ cái để bật/tắt đáp án ĐÚNG - hỗ trợ nhiều đáp án đúng):
-                  </label>
-                  <button
+              <div id={`proposal-options-${qIndex}`} tabIndex={-1} className="space-y-2.5 border-t border-border pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <h4 className="text-sm font-semibold">Đáp án</h4>
+                    <p className="text-xs text-muted-foreground">Chọn chữ cái để đánh dấu đáp án đúng. Có thể chọn nhiều đáp án.</p>
+                  </div>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => handleAddOption(qIndex)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-academic hover:bg-indigo-100 text-xs font-semibold transition-colors cursor-pointer"
+                    className="min-h-11"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus aria-hidden="true" />
                     <span>Thêm đáp án ({getOptionKey(q.options.length)})</span>
-                  </button>
+                  </Button>
                 </div>
 
                 <ActionError message={formError.messageAt(`proposal-options-${qIndex}`)} />
@@ -810,10 +829,10 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                     <div
                       key={opt.key}
                       className={cn(
-                        'flex flex-col gap-2 p-2.5 rounded-2xl border transition-all',
+                        'flex min-w-0 flex-col gap-2 rounded-xl border p-2.5 transition-colors',
                         opt.isCorrect
-                          ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-800'
-                          : 'bg-surface-subtle border-slate-200 dark:border-slate-700'
+                          ? 'border-success/35 bg-success-soft'
+                          : 'border-border bg-surface-subtle'
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -821,44 +840,48 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleCorrectOption(qIndex, opt.key)}
-                          title="Nhấn để chọn / bỏ chọn đáp án ĐÚNG"
+                          aria-label={`Đánh dấu đáp án ${opt.key} đúng`}
+                          aria-pressed={opt.isCorrect}
                           className={cn(
                             'w-7 h-7 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer transition-all',
                             opt.isCorrect
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'bg-slate-200 dark:bg-slate-700 text-foreground hover:bg-slate-300'
+                              ? 'bg-success text-background'
+                              : 'bg-muted text-foreground hover:bg-input'
                           )}
                         >
-                          {opt.isCorrect ? <Check className="w-4 h-4" /> : opt.key}
+                          {opt.isCorrect ? <Check aria-hidden="true" className="size-4" /> : opt.key}
                         </button>
 
                         {/* Option text */}
                         <input
                           type="text"
                           id={`proposal-option-${qIndex}-${opt.key}`}
+                          aria-label={`Nội dung đáp án ${opt.key}`}
                           {...formError.inputProps(`proposal-option-${qIndex}-${opt.key}`)}
                           value={opt.text}
                           onChange={(e) =>
                             handleUpdateOptionText(qIndex, opt.key, e.target.value)
                           }
                           placeholder={`Nội dung đáp án ${opt.key}...`}
-                          className="flex-1 bg-transparent border-none text-xs sm:text-sm text-foreground focus:outline-none"
+                          className="min-w-0 flex-1 rounded-sm border-none bg-transparent text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:text-sm"
                         />
 
                         {/* Upload image button */}
                         <label
                           title={`Tải ảnh cho đáp án ${opt.key}`}
-                          className="cursor-pointer p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 shrink-0 transition-colors"
+                          className="shrink-0 cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-60"
                         >
                           {uploadingTarget === `opt-${qIndex}-${opt.key}` ? (
-                            <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                            <Loader2 aria-hidden="true" className="size-4 text-academic motion-safe:animate-spin" />
                           ) : (
-                            <ImageIcon className="w-4 h-4" />
+                            <ImageIcon aria-hidden="true" className="size-4" />
                           )}
                           <input
                             type="file"
                             accept="image/*"
-                            className="hidden"
+                            aria-label={`Tải ảnh cho đáp án ${opt.key}`}
+                            disabled={Boolean(uploadingTarget)}
+                            className="sr-only"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) void handleUploadOptionImage(qIndex, opt.key, file);
@@ -872,10 +895,12 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveOption(qIndex, optIdx)}
+                            disabled={Boolean(uploadingTarget)}
+                            aria-label={`Xóa đáp án ${opt.key}`}
                             title={`Xóa đáp án ${opt.key}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-700 shrink-0 transition-colors cursor-pointer"
+                            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 aria-hidden="true" className="size-4" />
                           </button>
                         )}
                       </div>
@@ -998,16 +1023,23 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
                   />
                 </div>
               </div>
-            </div>
-          ))}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <Button variant="outline" className="min-h-11" disabled={qIndex === 0} onClick={() => openQuestion(qIndex - 1)}>
+                  <ArrowLeft aria-hidden="true" /> Câu trước
+                </Button>
+                <Button variant="outline" className="min-h-11" disabled={qIndex === questions.length - 1} onClick={() => openQuestion(qIndex + 1)}>
+                  Câu tiếp theo <ArrowRight aria-hidden="true" />
+                </Button>
+              </div>
+          </section>
         </div>
-      </div>
+      </section>
 
       {/* Submit Footer Bar */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">3. Gửi xét duyệt</h2>
-          <p className="text-sm text-muted-foreground">{questions.length} câu hỏi trong phiên · Tối thiểu 3 câu</p>
+          <h2 className="text-lg font-semibold">Gửi xét duyệt</h2>
+          <p className="text-sm text-muted-foreground">Mỗi phiên cần ít nhất 3 câu hỏi.</p>
           {!isGame2ModalOpen && <ActionError message={submitError} />}
         </div>
 
@@ -1045,32 +1077,25 @@ export const ProposeSessionForm: React.FC<ProposeSessionFormProps> = ({
 
       {/* Delete Question Modal */}
       {deleteIndex !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="rounded-2xl border border-border bg-card p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h4 className="text-base font-bold text-foreground">
-              Xóa câu hỏi #{deleteIndex + 1}?
-            </h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Bạn có chắc chắn muốn xóa câu hỏi này khỏi danh sách đề xuất?
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteIndex(null)}
-                className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="px-4 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold"
-              >
-                Xóa
-              </button>
-            </div>
-          </div>
-        </div>
+        <AlertDialog.Root open onOpenChange={(open) => {
+          if (open) return;
+          setDeleteIndex(null);
+          setQuestionFocus({ target: 'proposal-delete-question' });
+        }}>
+          <AlertDialog.Portal>
+            <AlertDialog.Backdrop className="fixed inset-0 z-60 bg-black/60" />
+            <AlertDialog.Popup finalFocus={false} className="fixed inset-x-4 top-1/2 z-60 mx-auto max-w-sm -translate-y-1/2 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-xl">
+              <AlertDialog.Title className="text-lg font-semibold">Xóa câu {deleteIndex + 1}?</AlertDialog.Title>
+              <AlertDialog.Description className="text-sm text-muted-foreground">
+                Đề bài, đáp án và ảnh của câu này sẽ bị xóa khỏi phiên đề xuất.
+              </AlertDialog.Description>
+              <div className="flex justify-end gap-2">
+                <AlertDialog.Close render={<Button variant="outline" className="min-h-11" />}>Hủy</AlertDialog.Close>
+                <Button variant="destructive" className="min-h-11" onClick={handleConfirmDelete}>Xóa câu hỏi</Button>
+              </div>
+            </AlertDialog.Popup>
+          </AlertDialog.Portal>
+        </AlertDialog.Root>
       )}
 
       {/* Game 2 Prediction Modal */}
