@@ -19,4 +19,10 @@ public class ActivityFeedMetaData {
     private String cosmeticName;
     private String subjectCode;
     private String subjectName;
+    private HonorPeriod period;
+
+    public enum HonorPeriod {
+        MONTHLY,
+        SEMESTER_END
+    }
 }

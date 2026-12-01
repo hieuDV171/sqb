@@ -10,6 +10,7 @@ public enum ActionType {
     SESSION_RESOLVED_APPROVED,
 
     // Gamification & Cosmetics
+    LEADERBOARD_HONOR_PUBLISHED,
     EARNED_BADGE,
     REACHED_MILESTONE,
 }

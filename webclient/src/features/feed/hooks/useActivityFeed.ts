@@ -174,7 +174,7 @@ export function useActivityFeed(filter: FeedFilter = 'ALL') {
   const filteredItems = allItems.filter((item) => {
     if (filter === 'ALL') return true;
     if (filter === 'POSTS') {
-      return item.actionType === 'CREATED_POST';
+      return item.actionType === 'CREATED_POST' || item.actionType === 'LEADERBOARD_HONOR_PUBLISHED';
     }
     if (filter === 'SESSIONS') {
       return item.actionType === 'SESSION_RESOLVED_APPROVED';

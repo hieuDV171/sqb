@@ -3,6 +3,7 @@ import type { AuthorDto, MediaItem, PostType, PostVisibility } from './post.type
 export type ActionType =
   | 'CREATED_POST'
   | 'PUBLISHED_LECTURE_VIDEO'
+  | 'LEADERBOARD_HONOR_PUBLISHED'
   | 'SESSION_RESOLVED_APPROVED'
   | 'EARNED_BADGE'
   | 'REACHED_MILESTONE';
@@ -32,6 +33,7 @@ export interface ActivityFeedContent {
   // Metadata cho bài viết
   mediaUrls?: MediaItem[];
   postType?: PostType;
+  period?: 'MONTHLY' | 'SEMESTER_END';
 }
 
 export type ActivityFeedTargetType =

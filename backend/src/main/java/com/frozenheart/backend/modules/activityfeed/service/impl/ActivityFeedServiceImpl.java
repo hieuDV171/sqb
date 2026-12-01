@@ -293,6 +293,8 @@ public class ActivityFeedServiceImpl implements ActivityFeedService {
                 contentMap.put("subject_code", m.getSubjectCode());
             if (m.getSubjectName() != null)
                 contentMap.put("subject_name", m.getSubjectName());
+            if (m.getPeriod() != null)
+                contentMap.put("period", m.getPeriod().name());
         }
 
         // Tự động enrich chỉ số tương tác theo targetType
@@ -312,15 +314,15 @@ public class ActivityFeedServiceImpl implements ActivityFeedService {
         if (targetType == ActivityFeedTargetType.POST && targetId != null) {
             Post post = postMap.get(targetId);
             if (post != null) {
+                PostType postType = post.getPostType();
                 contentMap.put("comment_count", post.getCommentCount());
                 contentMap.put("react_count", post.getReactCount());
-                if (post.getPostType() == PostType.LEARNING_VIDEO) {
-                    contentMap.put("post_type", post.getPostType().name());
+                if (postType == PostType.LEARNING_VIDEO || postType == PostType.LEADERBOARD_HONOR
+                        || postType == PostType.QUESTION_APPROVED_NOTIFICATION) {
+                    contentMap.put("post_type", postType.name());
                     contentMap.put("description", post.getContent());
                 }
-                if (post.getPostType() == PostType.QUESTION_APPROVED_NOTIFICATION) {
-                    contentMap.put("post_type", post.getPostType().name());
-                    contentMap.put("description", post.getContent());
+                if (postType == PostType.QUESTION_APPROVED_NOTIFICATION) {
                     contentMap.put("can_edit_lecturer_note", editableNotePostIds.contains(targetId));
                 }
                 if (post.getVisibility() != null) {
@@ -329,7 +331,7 @@ public class ActivityFeedServiceImpl implements ActivityFeedService {
                 if (post.getMediaUrls() != null && !post.getMediaUrls().isEmpty()) {
                     contentMap.put("media_urls", post.getMediaUrls());
                 }
-                if (post.getPostType() == PostType.QUESTION_APPROVED_NOTIFICATION && post.getLecturerNote() != null) {
+                if (postType == PostType.QUESTION_APPROVED_NOTIFICATION && post.getLecturerNote() != null) {
                     contentMap.put("lecturer_note", post.getLecturerNote());
                     if (post.getNotedLecturer() != null) {
                         var lecturer = post.getNotedLecturer();

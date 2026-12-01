@@ -40,6 +40,24 @@ public interface ActivityFeedRepository extends JpaRepository<ActivityFeed, Long
             ))
             """;
 
+    String PERSONALIZED_AUDIENCE_FILTER = """
+            AND (
+                ((:hasBlocked = false OR f.user.id NOT IN :blockedUserIds) AND (
+                    f.user.id IN :networkUserIds
+                    OR f.actionType IN (
+                        com.frozenheart.backend.core.entity.activityfeed.ActionType.SESSION_RESOLVED_APPROVED,
+                        com.frozenheart.backend.core.entity.activityfeed.ActionType.PUBLISHED_LECTURE_VIDEO,
+                        com.frozenheart.backend.core.entity.activityfeed.ActionType.EARNED_BADGE,
+                        com.frozenheart.backend.core.entity.activityfeed.ActionType.REACHED_MILESTONE
+                    )
+                ))
+                OR (f.user IS NULL AND f.actionType = 'LEADERBOARD_HONOR_PUBLISHED' AND f.targetType = 'POST' AND EXISTS (
+                    SELECT 1 FROM Post p WHERE p.id = f.targetId
+                      AND p.postType = 'LEADERBOARD_HONOR' AND p.visibility = 'PUBLIC' AND p.poster IS NULL
+                ))
+            )
+            """;
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT f FROM ActivityFeed f JOIN FETCH f.user
@@ -62,17 +80,7 @@ public interface ActivityFeedRepository extends JpaRepository<ActivityFeed, Long
             SELECT f
             FROM ActivityFeed f
             WHERE f.id < :cursor
-              AND (:hasBlocked = false OR f.user.id NOT IN :blockedUserIds)
-              AND (
-                  f.user.id IN :networkUserIds
-                  OR f.actionType IN (
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.SESSION_RESOLVED_APPROVED,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.PUBLISHED_LECTURE_VIDEO,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.EARNED_BADGE,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.REACHED_MILESTONE
-                  )
-              )
-            """ + LECTURE_VIDEO_FILTER + CURRENT_BADGE_AWARD_FILTER + MODERATED_POST_FILTER + """
+            """ + PERSONALIZED_AUDIENCE_FILTER + LECTURE_VIDEO_FILTER + CURRENT_BADGE_AWARD_FILTER + MODERATED_POST_FILTER + """
             ORDER BY f.id DESC
             """)
     List<ActivityFeed> findPersonalizedFeeds(
@@ -109,17 +117,7 @@ public interface ActivityFeedRepository extends JpaRepository<ActivityFeed, Long
             SELECT COUNT(f)
             FROM ActivityFeed f
             WHERE f.createdAt > :since
-              AND (:hasBlocked = false OR f.user.id NOT IN :blockedUserIds)
-              AND (
-                  f.user.id IN :networkUserIds
-                  OR f.actionType IN (
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.SESSION_RESOLVED_APPROVED,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.PUBLISHED_LECTURE_VIDEO,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.EARNED_BADGE,
-                      com.frozenheart.backend.core.entity.activityfeed.ActionType.REACHED_MILESTONE
-                  )
-              )
-            """ + LECTURE_VIDEO_FILTER + CURRENT_BADGE_AWARD_FILTER + MODERATED_POST_FILTER)
+            """ + PERSONALIZED_AUDIENCE_FILTER + LECTURE_VIDEO_FILTER + CURRENT_BADGE_AWARD_FILTER + MODERATED_POST_FILTER)
     int countPersonalizedNewFeeds(
             @Param("since") Instant since,
             @Param("networkUserIds") Collection<Long> networkUserIds,

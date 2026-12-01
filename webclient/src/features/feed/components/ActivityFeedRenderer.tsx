@@ -18,6 +18,7 @@ export const ActivityFeedRenderer: React.FC<ActivityFeedRendererProps> = ({ item
     case 'REACHED_MILESTONE':
       return <MilestoneCard item={item} />;
     case 'PUBLISHED_LECTURE_VIDEO':
+    case 'LEADERBOARD_HONOR_PUBLISHED':
     case 'CREATED_POST':
     default:
       return <PostFeedCard item={item} />;

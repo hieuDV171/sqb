@@ -73,6 +73,7 @@ import com.frozenheart.backend.modules.user.repository.UserCourseClassRepository
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.core.entity.activityfeed.ActionType;
 import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedMetaData;
+import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedMetaData.HonorPeriod;
 import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedTargetType;
 import com.frozenheart.backend.core.entity.post.Post;
 import com.frozenheart.backend.core.entity.post.PostType;
@@ -1525,8 +1526,10 @@ public class GamificationServiceImpl implements GamificationService {
         ActivityFeedMetaData feedMeta = ActivityFeedMetaData.builder()
                 .title(feedTitle)
                 .description(postContent.length() > 200 ? postContent.substring(0, 200) + "..." : postContent)
+                .period(isEndOfSemester ? HonorPeriod.SEMESTER_END : HonorPeriod.MONTHLY)
                 .build();
-        activityFeedService.logActivity(null, ActionType.CREATED_POST, ActivityFeedTargetType.POST, savedPost.getId(), feedMeta);
+        activityFeedService.logActivity(null, ActionType.LEADERBOARD_HONOR_PUBLISHED,
+                ActivityFeedTargetType.POST, savedPost.getId(), feedMeta);
 
         // 5. Gửi thông báo In-app và Push Notification cho các sinh viên đạt giải
         List<PushMessage> notifs = new ArrayList<>();
@@ -1560,9 +1563,9 @@ public class GamificationServiceImpl implements GamificationService {
         String rankTitle = (w.rank() == 1) ? (isEndOfSemester ? "Thủ khoa" : "Hạng 1") : "Hạng " + w.rank();
         return isEndOfSemester
                 ? "Chúc mừng bạn đã xuất sắc đạt " + rankTitle + " chung cuộc học kỳ " + semester.getName()
-                        + " với " + w.points() + " điểm! Bạn nhận được phần thưởng +" + (long) w.coins() + " Xu 🪙."
+                        + " với " + w.points() + " điểm! Bạn nhận được phần thưởng +" + (long) w.coins() + " Xu."
                 : "Chúc mừng bạn đang đạt " + rankTitle + " Bảng xếp hạng học kỳ " + semester.getName()
-                        + " với " + w.points() + " điểm! Bạn nhận được phần thưởng +" + (long) w.coins() + " Xu 🪙.";
+                        + " với " + w.points() + " điểm! Bạn nhận được phần thưởng +" + (long) w.coins() + " Xu.";
     }
 
     private double calculateHonorCoins(int rank, boolean isEndOfSemester) {
@@ -1614,7 +1617,7 @@ public class GamificationServiceImpl implements GamificationService {
 
             sb.append(medal).append(": ").append(name).append(codeStr)
               .append(" — ⭐ ").append(w.points()).append(" điểm")
-              .append(" 🎁 Thưởng: +").append((long) w.coins()).append(" Xu 🪙\n");
+              .append(" 🎁 Thưởng: +").append((long) w.coins()).append(" Xu\n");
         }
 
         sb.append("\n");

@@ -821,3 +821,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 29/11/2026.** Bài đăng thường nhận tối đa 1 video, dung lượng tối đa 100 MiB. API tải lên dùng mục đích `POST` và MIME `video/*`, giữ chỗ dung lượng R2 rồi cấp URL PUT ký cả `Content-Length` và `Content-Type`. Namespace `posts/videos/` định danh video bài đăng ngay cả khi kiểu đính kèm trong yêu cầu lưu bài bị khai báo sai.
 - Khi tạo hoặc sửa bài thường, backend kiểm tra số video và đọc metadata từ R2 cho video mới trước khi xác nhận media vĩnh viễn. Bài cũ có thể giữ nguyên hoặc gỡ video đã đăng. Video bài giảng dùng phiên tải multipart.
+
+### ADR-106 Sự kiện Bảng tin cho bài vinh danh bảng xếp hạng
+
+- **Ngày 01/12/2026.** Tác vụ vinh danh tháng và cuối kỳ ghi `LEADERBOARD_HONOR_PUBLISHED` với `period` tương ứng `MONTHLY` và `SEMESTER_END` trong metadata. API Bảng tin chuyển loại sự kiện và kỳ vinh danh cho Webclient. Thẻ vinh danh dùng giao diện bài viết hiện có và xuất hiện trong tab Bài viết.
+- Truy vấn Bảng tin cá nhân và số tin mới dùng chung điều kiện chọn bài vinh danh công khai của Hệ thống trước khi phân trang. Triển khai backend và Webclient mới rồi chạy [SQL chuyển dữ liệu](backend/scripts/backfill-leaderboard-honor-feed.sql) cho các sự kiện cũ. Script điền kỳ từ tiêu đề do hệ thống sinh và bỏ biểu tượng đồng xu khỏi nội dung bài đã lưu.

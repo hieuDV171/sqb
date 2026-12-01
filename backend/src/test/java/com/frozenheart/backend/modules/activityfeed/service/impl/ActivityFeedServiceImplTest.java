@@ -3,6 +3,8 @@ package com.frozenheart.backend.modules.activityfeed.service.impl;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.activityfeed.ActionType;
 import com.frozenheart.backend.core.entity.activityfeed.ActivityFeed;
+import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedMetaData;
+import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedMetaData.HonorPeriod;
 import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedTargetType;
 import com.frozenheart.backend.core.entity.post.Post;
 import com.frozenheart.backend.core.entity.post.PostType;
@@ -80,6 +82,40 @@ class ActivityFeedServiceImplTest {
 
         assertEquals(5L, actor.getUserId());
         assertEquals(role.name(), actor.getRole());
+    }
+
+    @ParameterizedTest
+    @EnumSource(HonorPeriod.class)
+    void leaderboardHonorEventReturnsTheFullSystemPost(HonorPeriod period) {
+        var service = new ActivityFeedServiceImpl(feedRepository, profileRepository, friendshipRepository,
+                followRepository, blockRepository, postRepository, new LecturerNoteAccess(postRepository),
+                sessionRepository, questionRepository, reactRepository);
+        var authentication = new UsernamePasswordAuthenticationToken("student", null, List.of());
+        authentication.setDetails(JwtPayload.builder().userId(7L).role("STUDENT").build());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        String postContent = "Top students for the month. ".repeat(12);
+        var post = Post.builder().id(200L).postType(PostType.LEADERBOARD_HONOR)
+                .visibility(PostVisibility.PUBLIC).content(postContent).build();
+        var event = ActivityFeed.builder().id(300L).targetType(ActivityFeedTargetType.POST)
+                .actionType(ActionType.LEADERBOARD_HONOR_PUBLISHED).targetId(200L)
+                .metaData(ActivityFeedMetaData.builder()
+                        .description(postContent.substring(0, 200) + "...").period(period).build())
+                .build();
+        when(feedRepository.findPersonalizedFeeds(anyLong(), any(), any(), anyBoolean(), anyLong(), anyBoolean(), any()))
+                .thenReturn(List.of(event));
+        when(postRepository.findByIdInAndDeletedAtIsNull(List.of(200L))).thenReturn(List.of(post));
+
+        var item = service.getActivityFeeds(null, 20).items().getFirst();
+        var content = (Map<?, ?>) item.getContent();
+
+        assertEquals(ActionType.LEADERBOARD_HONOR_PUBLISHED, item.getActionType());
+        assertEquals(200L, item.getTargetId());
+        assertEquals("SYSTEM", item.getActor().getRole());
+        assertNull(item.getActor().getUserId());
+        assertEquals("LEADERBOARD_HONOR", content.get("post_type"));
+        assertEquals(period.name(), content.get("period"));
+        assertEquals(postContent, content.get("description"));
+        verifyNoInteractions(profileRepository);
     }
 
     @ParameterizedTest
