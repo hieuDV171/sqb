@@ -8,7 +8,6 @@ import { getActionErrorMessage } from '@/lib/errorMessage';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { commentService } from '@/features/feed/services/commentService';
 import { CommentContent } from '@/features/feed/components/CommentContent';
-import { EditComment } from '@/features/feed/components/EditComment';
 import type { CommentResponseDto } from '@/features/feed/types/post.types';
 import { updatePracticeQuestion } from '../hooks/updatePracticeQuestion';
 
@@ -154,7 +153,6 @@ export const QuestionDiscussionModal: React.FC<QuestionDiscussionModalProps> = (
                 />
                 <div className="min-w-0 flex-1">
                   <CommentContent comment={c} />
-                  <EditComment comment={c} />
                 </div>
               </div>
             ))

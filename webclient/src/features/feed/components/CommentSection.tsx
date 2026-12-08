@@ -10,14 +10,12 @@ import { getActionErrorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { EditComment } from './EditComment';
 import { AuthorProfileLink } from './AuthorProfileLink';
-import { CommentContent } from './CommentContent';
+import { CommentContent, type CommentDeletion } from './CommentContent';
 import { useCurrentUserAvatarName } from '@/features/profile/hooks/useCurrentUserAvatarName';
 import {
   Send,
   Loader2,
-  Trash2,
   CornerDownRight,
   Image as ImageIcon,
   X,
@@ -41,8 +39,10 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
     deleteComment,
     deleteError,
     failedDeleteId,
+    isDeleting,
     commentsQuery,
   } = useComments(targetType, targetId);
+  const deletion = { deleteComment, deleteError, failedDeleteId, isDeleting };
 
   const commentsRoot = useRef<HTMLDivElement>(null);
   const [commentError, setCommentError] = useState<string>();
@@ -218,7 +218,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                               </AuthorProfileLink>
 
                               <div className="min-w-0 flex-1">
-                                  <CommentContent comment={comment} showAuthorRole />
+                                  <CommentContent comment={comment} showAuthorRole deletion={deletion} />
 
                                   {/* Actions under comment */}
                                   <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -240,28 +240,8 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                                           </button>
                                       )}
 
-                                      {user?.id === comment.author?.userId && (
-                                          <button
-                                              type="button"
-                                              onClick={() =>
-                                                  deleteComment(
-                                                      comment.commentId,
-                                                  )
-                                              }
-                                              className="grid size-11 place-items-center rounded-xl transition-colors hover:bg-destructive/10 hover:text-destructive"
-                                              aria-label="Xóa bình luận"
-                                              title="Xóa bình luận"
-                                          >
-                                              <Trash2 className="size-4" aria-hidden="true" />
-                                          </button>
-                                      )}
                                   </div>
 
-                                  <EditComment comment={comment} />
-
-                                  {failedDeleteId === comment.commentId && (
-                                    <ActionError message={getActionErrorMessage(deleteError, 'Không thể xóa bình luận. Hãy thử lại.')} />
-                                  )}
                                   {/* Reply Input Box */}
                                   {replyingToCommentId ===
                                       comment.commentId && (
@@ -307,7 +287,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
                                     <ActionError message={replyError.message} />
                                   )}
                                   <CommentReplies key={comment.commentId} comment={comment}
-                                    targetType={targetType} targetId={targetId} />
+                                    targetType={targetType} targetId={targetId} deletion={deletion} />
                               </div>
                           </div>
                       </div>
@@ -320,7 +300,10 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
   );
 };
 
-function CommentReplies({ comment, targetType, targetId }: CommentSectionProps & { comment: CommentResponseDto }) {
+function CommentReplies({ comment, targetType, targetId, deletion }: CommentSectionProps & {
+  comment: CommentResponseDto;
+  deletion: CommentDeletion;
+}) {
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const query = useCommentReplies(targetType, targetId, comment.commentId, open);
@@ -338,8 +321,7 @@ function CommentReplies({ comment, targetType, targetId }: CommentSectionProps &
               <UserAvatar avatarUrl={reply.author?.avatarUrl} name={reply.author?.fullName} decorative className="size-9" />
             </AuthorProfileLink>
             <div className="min-w-0 flex-1">
-              <CommentContent comment={reply} />
-              <EditComment comment={reply} />
+              <CommentContent comment={reply} deletion={deletion} />
             </div>
           </div>
         ))}

@@ -4,6 +4,7 @@ import type { CommentResponseDto, PostResponseDto } from '../types/post.types';
 import type { CursorResponse } from '@/types/response.types';
 import type { ActivityFeedItemDto } from '../types/feed.types';
 import { useToastStore } from '@/stores/useToastStore';
+import { getAuthEventMarker, useAuthStore } from '@/features/auth/stores/useAuthStore';
 
 export function useComments(targetType: 'POST' | 'COMMENT' | 'SESSION', targetId: number) {
   const queryClient = useQueryClient();
@@ -89,93 +90,26 @@ export function useComments(targetType: 'POST' | 'COMMENT' | 'SESSION', targetId
 
   const deleteCommentMutation = useMutation({
     mutationFn: (commentId: number) => commentService.deleteComment(commentId),
-    onMutate: async (deletedCommentId: number) => {
-      // 1. Dừng các query comments đang chạy để tránh ghi đè dữ liệu cũ
-      await queryClient.cancelQueries({ queryKey });
+    onMutate: () => ({ userId: useAuthStore.getState().user?.id, marker: getAuthEventMarker() }),
+    onSuccess: async (_response, _commentId, session) => {
+      if (!session || session.userId !== useAuthStore.getState().user?.id || session.marker !== getAuthEventMarker()) return;
 
-      // 2. Chụp snapshot cache hiện tại làm điểm phục hồi nếu có lỗi
-      const previousComments = queryClient.getQueryData<InfiniteData<CursorResponse<CommentResponseDto>>>(queryKey);
-      const previousPostDetail = targetType === 'POST' ? queryClient.getQueryData<PostResponseDto>([
-        'post-detail',
-        targetId,
-      ]) : undefined;
-
-      // 3. Optimistic Update: Xóa ngay lập tức bình luận khỏi UI (0ms delay)
-      if (previousComments) {
-        queryClient.setQueryData<InfiniteData<CursorResponse<CommentResponseDto>>>(queryKey, {
-          ...previousComments,
-          pages: previousComments.pages.map((page) => ({
-            ...page,
-            items: (page.items || []).filter((c) => c.commentId !== deletedCommentId),
-          })),
-        });
-      }
-
-      // Giảm ngay commentCount trên bài viết trong activity feed (nếu là bình luận của POST)
+      const relatedKeys = [queryKey, ['comment-replies', targetType, targetId]];
       if (targetType === 'POST') {
-        queryClient.setQueriesData<InfiniteData<CursorResponse<ActivityFeedItemDto>>>(
-          { queryKey: ['activity-feeds'] },
-          (oldData) => {
-            if (!oldData) return oldData;
-            return {
-              ...oldData,
-              pages: oldData.pages.map((page) => ({
-                ...page,
-                items: page.items.map((item) => {
-                  if (item.targetType === 'POST' && item.targetId === targetId) {
-                    return {
-                      ...item,
-                      content: {
-                        ...item.content,
-                        commentCount: Math.max(0, (item.content.commentCount || 0) - 1),
-                      },
-                    };
-                  }
-                  return item;
-                }),
-              })),
-            };
-          }
-        );
-        queryClient.setQueryData<PostResponseDto>(['post-detail', targetId], (current) =>
-          current
-            ? { ...current, commentCount: Math.max(0, current.commentCount - 1) }
-            : current
-        );
-      }
-
-      return { previousComments, previousPostDetail };
-    },
-    onError: (_err, _commentId, context) => {
-      // 4. Rollback lại danh sách bình luận cũ nếu xóa thất bại
-      if (context?.previousComments) {
-        queryClient.setQueryData(queryKey, context.previousComments);
-      }
-      if (context?.previousPostDetail) {
-        queryClient.setQueryData(['post-detail', targetId], context.previousPostDetail);
-      }
-    },
-    onSuccess: () => {
-      if (targetType === 'SESSION') {
-        void queryClient.invalidateQueries({ queryKey: ['practice-catalog'] });
-        void queryClient.invalidateQueries({ queryKey: ['my-submissions'] });
+        relatedKeys.push(['post-detail', targetId], ['lecture-videos'], ['profile-posts']);
+      } else if (targetType === 'SESSION') {
+        relatedKeys.push(['practice-catalog'], ['my-submissions'],
+          ['my-submission-detail', targetId], ['practiceSession', targetId]);
       }
       addToast({
         type: 'success',
         title: 'Thành công',
         message: 'Đã xóa bình luận!',
       });
-    },
-    onSettled: () => {
-      // 5. Luôn làm mới ngầm sau cùng để đối soát với server
-      void queryClient.invalidateQueries({ queryKey });
-      void queryClient.invalidateQueries({ queryKey: ['comment-replies', targetType, targetId] });
-      if (targetType === 'POST') {
-        void queryClient.invalidateQueries({ queryKey: ['lecture-videos'] });
-        void queryClient.invalidateQueries({ queryKey: ['activity-feeds'] });
-        void queryClient.invalidateQueries({ queryKey: ['post-detail', targetId] });
-        void queryClient.invalidateQueries({ queryKey: ['profile-posts'] });
-      }
+      await Promise.all([
+        ...relatedKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })),
+        queryClient.invalidateQueries({ queryKey: ['activity-feeds', session.userId], refetchType: 'all' }),
+      ]);
     },
   });
 

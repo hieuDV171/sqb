@@ -1,18 +1,15 @@
 import { Form } from '@/components/ui/form';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import type { CommentResponseDto } from '../types/post.types';
 import type { CursorResponse } from '@/types/response.types';
 import { commentService } from '../services/commentService';
 
-export function EditComment({ comment }: { comment: CommentResponseDto }) {
-  const userId = useAuthStore((state) => state.user?.id);
+export function EditComment({ comment, onClose }: { comment: CommentResponseDto; onClose: () => void }) {
   const queryClient = useQueryClient();
   const fieldId = useId();
-  const editButton = useRef<HTMLButtonElement>(null);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState(comment.content);
   const mutation = useMutation({
     mutationFn: (content: string) => commentService.updateComment(comment.commentId, { content }),
     onSuccess: ({ data }) => {
@@ -34,30 +31,16 @@ export function EditComment({ comment }: { comment: CommentResponseDto }) {
           current && updateList(current),
         );
       }
-      close();
+      onClose();
     },
   });
-
-  function close() {
-    setDraft(null);
-    requestAnimationFrame(() => editButton.current?.focus());
-  }
-
-  if (userId == null || userId !== comment.author?.userId || comment.deleted) return null;
-
-  if (draft === null) return (
-    <Button ref={editButton} type="button" variant="ghost" size="sm" className="min-h-11"
-      onClick={() => { mutation.reset(); setDraft(comment.content); }}>
-      Sửa
-    </Button>
-  );
 
   return (
     <Form className="my-2 w-full space-y-2" onSubmit={(event) => {
       event.preventDefault();
       if (!mutation.isPending && draft.trim() && draft.trim() !== comment.content.trim()) mutation.mutate(draft.trim());
     }} onKeyDown={(event) => {
-      if (event.key === 'Escape' && !mutation.isPending) { event.stopPropagation(); close(); }
+      if (event.key === 'Escape' && !mutation.isPending) { event.stopPropagation(); onClose(); }
     }}>
       <label htmlFor={fieldId} className="block text-sm font-medium">Sửa nội dung bình luận</label>
       <textarea id={fieldId} autoFocus rows={3} value={draft} onChange={(event) => setDraft(event.target.value)}
@@ -68,7 +51,7 @@ export function EditComment({ comment }: { comment: CommentResponseDto }) {
         <Button type="submit" className="min-h-11" disabled={mutation.isPending || !draft.trim() || draft.trim() === comment.content.trim()}>
           {mutation.isPending ? 'Đang lưu…' : 'Lưu'}
         </Button>
-        <Button type="button" variant="ghost" className="min-h-11" disabled={mutation.isPending} onClick={close}>Hủy</Button>
+        <Button type="button" variant="ghost" className="min-h-11" disabled={mutation.isPending} onClick={onClose}>Hủy</Button>
       </div>
     </Form>
   );
