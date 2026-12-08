@@ -99,7 +99,7 @@ public class CommentServiceImpl implements CommentService {
         // Increment target comment counter
         incrementTargetCommentCounter(request.getTargetType(), request.getTargetId(), 1);
 
-        return mapToCommentResponseDto(saved, loadProfiles(Stream.of(saved)), 0, null);
+        return mapToCommentResponseDto(saved, loadProfiles(Stream.of(saved)), 0, false, null);
     }
 
     /**
@@ -165,22 +165,34 @@ public class CommentServiceImpl implements CommentService {
             nextCursor = commentsList.getLast().getId();
         }
 
-        List<CommentRepository.ReplyPreview> previews = parentCommentId != null || commentsList.isEmpty() ? List.of()
-                : commentRepository.findReplyPreviews(commentsList.stream().map(Comment::getId).toList(), MAX_PREVIEW_REPLIES);
+        List<Long> pageIds = commentsList.stream().map(Comment::getId).toList();
+        List<CommentRepository.ReplyPreview> previews = parentCommentId != null || pageIds.isEmpty() ? List.of()
+                : commentRepository.findReplyPreviews(pageIds, MAX_PREVIEW_REPLIES);
         Map<Long, List<CommentRepository.ReplyPreview>> previewsByParent = previews.stream()
                 .collect(Collectors.groupingBy(CommentRepository.ReplyPreview::getParentId));
-        Map<Long, Comment> repliesById = previews.isEmpty() ? Map.of()
-                : commentRepository.findByIdInFetchUser(previews.stream().map(CommentRepository.ReplyPreview::getCommentId).toList())
+        List<Long> previewIds = previews.stream().map(CommentRepository.ReplyPreview::getCommentId).toList();
+        Map<Long, Comment> repliesById = previewIds.isEmpty() ? Map.of()
+                : commentRepository.findByIdInFetchUser(previewIds)
                         .stream().collect(Collectors.toMap(Comment::getId, reply -> reply));
+
+        // One summary per visible reply, fetched together even when the page contains several branches.
+        List<Long> replyIds = parentCommentId == null ? previewIds : pageIds;
+        Map<Long, CommentRepository.ReplyPreview> replySummaries = replyIds.isEmpty() ? Map.of()
+                : commentRepository.findReplyPreviews(replyIds, 1).stream()
+                        .collect(Collectors.toMap(CommentRepository.ReplyPreview::getParentId, row -> row));
+
         Map<Long, UserProfile> profileMap = loadProfiles(Stream.concat(commentsList.stream(), repliesById.values().stream()));
         List<CommentResponseDto> items = commentsList.stream()
                 .map(comment -> {
                     var preview = previewsByParent.get(comment.getId());
-                    if (preview == null) return mapToCommentResponseDto(comment, profileMap, 0, null);
+                    if (preview == null) return mapReply(comment, profileMap, replySummaries.get(comment.getId()));
 
                     var replies = preview.stream().map(row -> repliesById.get(row.getCommentId()))
-                            .filter(Objects::nonNull).map(reply -> mapToCommentResponseDto(reply, profileMap, 0, null)).toList();
-                    return mapToCommentResponseDto(comment, profileMap, preview.getFirst().getReplyCount(), replies);
+                            .filter(Objects::nonNull).map(reply -> mapReply(reply, profileMap, replySummaries.get(reply.getId())))
+                            .toList();
+                    var summary = preview.getFirst();
+                    return mapToCommentResponseDto(comment, profileMap, summary.getReplyCount(),
+                            summary.getTotalReplies() > replies.size(), replies);
                 }).toList();
 
         return CursorResponse.<CommentResponseDto>builder()
@@ -242,7 +254,7 @@ public class CommentServiceImpl implements CommentService {
         comment.setUpdatedAt(Instant.now());
 
         Comment updated = commentRepository.save(comment);
-        return mapToCommentResponseDto(updated, loadProfiles(Stream.of(updated)), 0, null);
+        return mapToCommentResponseDto(updated, loadProfiles(Stream.of(updated)), 0, false, null);
     }
 
     @Override
@@ -323,8 +335,14 @@ public class CommentServiceImpl implements CommentService {
         }
     }
 
+    private CommentResponseDto mapReply(Comment comment, Map<Long, UserProfile> profileMap,
+            CommentRepository.ReplyPreview summary) {
+        return mapToCommentResponseDto(comment, profileMap, summary == null ? 0 : summary.getReplyCount(),
+                summary != null, null);
+    }
+
     private CommentResponseDto mapToCommentResponseDto(Comment comment, Map<Long, UserProfile> profileMap,
-            int replyCount, List<CommentResponseDto> replies) {
+            int replyCount, boolean hasMoreReplies, List<CommentResponseDto> replies) {
         boolean moderated = comment.getActiveModerationAction() != null && comment.getDeletedAt() == null;
         boolean isDeleted = comment.getDeletedAt() != null || moderated;
 
@@ -354,6 +372,7 @@ public class CommentServiceImpl implements CommentService {
                 .createdAt(comment.getCreatedAt())
                 .deleted(isDeleted)
                 .replyCount(replyCount)
+                .hasMoreReplies(hasMoreReplies)
                 .replies(replies)
                 .build();
     }

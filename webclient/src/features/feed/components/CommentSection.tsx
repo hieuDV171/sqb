@@ -1,7 +1,7 @@
 import { Form } from '@/components/ui/form';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import type { CommentResponseDto } from '../types/post.types';
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useComments, useCommentReplies } from '../hooks/useComments';
 import { mediaService } from '@/services/mediaService';
@@ -300,40 +300,73 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
   );
 };
 
-function CommentReplies({ comment, targetType, targetId, deletion }: CommentSectionProps & {
+interface CommentRepliesProps extends CommentSectionProps {
   comment: CommentResponseDto;
   deletion: CommentDeletion;
+  depth?: number;
+}
+
+function CommentReplies(props: CommentRepliesProps) {
+  const previews = props.comment.replies ?? [];
+  const total = props.comment.replyCount ?? previews.length;
+  const hasMore = props.comment.hasMoreReplies ?? total > previews.length;
+  if (!hasMore && previews.length === 0) return null;
+
+  return <ReplyThread {...props} previews={previews} total={total} hasMore={hasMore} />;
+}
+
+function ReplyThread({ comment, targetType, targetId, deletion, depth = 0, previews, total, hasMore }: CommentRepliesProps & {
+  previews: CommentResponseDto[];
+  total: number;
+  hasMore: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const query = useCommentReplies(targetType, targetId, comment.commentId, open);
-  const previews = comment.replies ?? [];
   const replies = open && query.data ? query.data.pages.flatMap((page) => page.items) : previews;
-  const total = comment.replyCount ?? previews.length;
-  if (total === 0 && !open) return null;
+  const previewCount = previews.filter((reply) => !reply.deleted).length;
+  const showLabel = total > previewCount ? `Xem ${previews.length > 0 ? 'tất cả ' : ''}${total} phản hồi` : 'Xem phản hồi';
+  const indent = depth === 0 ? '-ml-6 border-l-2 border-border pl-2 sm:ml-0 sm:pl-3'
+    : depth === 1 ? 'border-l-2 border-border pl-2 sm:pl-3' : '';
 
   return (
-    <div className="-ml-6 mt-2 space-y-3 border-l-2 border-border pl-2 sm:ml-0 sm:pl-3">
-      <div ref={listRef} className={open ? 'max-h-64 space-y-3 overflow-y-auto overscroll-auto pr-1' : 'space-y-3'}>
+    <div className={`mt-2 space-y-2 ${indent}`}>
+      {(open || hasMore) && (
+        <Button type="button" variant="ghost" className="min-h-11" aria-expanded={open} aria-controls={listId}
+          onClick={() => setOpen(!open)}>
+          {open ? 'Thu gọn phản hồi' : showLabel}
+        </Button>
+      )}
+      <div id={listId} ref={listRef}
+        className={open && depth === 0 ? 'max-h-64 space-y-3 overflow-y-auto overscroll-auto pr-1' : 'space-y-3'}>
         {replies.map((reply) => (
-          <div key={reply.commentId} className="flex items-start gap-2">
-            <AuthorProfileLink userId={reply.author?.userId} name={reply.author?.fullName} className="grid size-11 shrink-0 place-items-center rounded-full">
-              <UserAvatar avatarUrl={reply.author?.avatarUrl} name={reply.author?.fullName} decorative className="size-9" />
-            </AuthorProfileLink>
-            <div className="min-w-0 flex-1">
-              <CommentContent comment={reply} deletion={deletion} />
+          <div key={reply.commentId}>
+            <div className="flex items-start gap-2">
+              <AuthorProfileLink userId={reply.author?.userId} name={reply.author?.fullName} className="grid size-11 shrink-0 place-items-center rounded-full">
+                <UserAvatar avatarUrl={reply.author?.avatarUrl} name={reply.author?.fullName} decorative className="size-9" />
+              </AuthorProfileLink>
+              <div className="min-w-0 flex-1">
+                <CommentContent comment={reply} deletion={deletion} />
+              </div>
             </div>
+            <CommentReplies comment={reply} targetType={targetType} targetId={targetId} deletion={deletion} depth={depth + 1} />
           </div>
         ))}
         {open && query.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải phản hồi…</p>}
-        {open && query.isLoadingError && <Button type="button" variant="outline" onClick={() => void query.refetch()}>Thử tải lại phản hồi</Button>}
-        {open && <InfiniteListFooter query={query} scrollRoot={listRef} label="Xem thêm phản hồi" />}
+        {open && query.isLoadingError && (
+          <div className="space-y-2">
+            <ActionError message="Không thể tải phản hồi." />
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => void query.refetch()}>
+              Thử tải lại phản hồi
+            </Button>
+          </div>
+        )}
+        {open && query.isSuccess && replies.length === 0 && (
+          <p role="status" className="text-sm text-muted-foreground">Chưa có phản hồi nào.</p>
+        )}
+        {open && <InfiniteListFooter query={query} scrollRoot={depth === 0 ? listRef : undefined} label="Xem thêm phản hồi" />}
       </div>
-      {(open || total > previews.length) && (
-        <Button type="button" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? 'Thu gọn phản hồi' : `Xem tất cả ${total} phản hồi`}
-        </Button>
-      )}
     </div>
   );
 }

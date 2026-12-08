@@ -831,3 +831,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 08/12/2026.** API tìm kiếm BXH dùng chỉ mục `sqb_users` với tên chuẩn hóa, truy vấn tiền tố và truy vấn gần đúng. Backend kiểm tra ứng viên theo lô trong Redis của học kỳ hoặc môn đã chọn và lấy hồ sơ theo lô. Kết quả dùng con trỏ theo độ khớp và ID, mỗi lượt tối đa 10 dòng. Khi khởi động, backend bổ sung trường tên chuẩn hóa vào mapping và gửi tác vụ cập nhật các tài liệu người dùng còn thiếu trường này.
 - API đọc BXH giới hạn 20 dòng. Tham số `anchor_user_id` định vị trang theo hạng hiện tại trong Redis, dùng cùng kiểu dòng và con trỏ tiến/lùi của trang thường. Webclient đặt tiêu điểm trên dòng theo ID khi tải xong.
+
+### ADR-108 Mở luồng phản hồi lồng sâu
+
+- **Ngày 08/12/2026.** API bình luận trả tối đa ba phản hồi xem trước cho mỗi bình luận gốc. Trường `has_more_replies` cho biết còn phản hồi trực tiếp để mở qua endpoint hiện có với `parent_comment_id`. Backend lấy thông tin mở nhánh theo lô cho các mục đang trả về và giữ mục đã xóa hoặc bị ẩn nếu cần đi qua mục đó để mở một nhánh con.
+- Webclient tải từng nhánh khi người dùng mở và phân trang riêng theo ID bình luận cha. Giao diện giới hạn phần thụt lề để nhánh sâu vẫn đọc được trên màn hình hẹp. Bộ đếm của bài viết vẫn tính tất cả bình luận và phản hồi còn hiệu lực.

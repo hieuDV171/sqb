@@ -43,20 +43,34 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         Long getParentId();
         Long getCommentId();
         int getReplyCount();
+        int getTotalReplies();
     }
 
     @Query(value = """
-            SELECT parent_id AS "parentId", id AS "commentId", reply_count AS "replyCount"
-            FROM (
-                SELECT reply.parent_comment_id AS parent_id, reply.id,
-                       row_number() OVER (PARTITION BY reply.parent_comment_id ORDER BY reply.id DESC) AS position,
-                       count(*) FILTER (WHERE reply.deleted_at IS NULL AND reply.moderation_action_id IS NULL)
-                           OVER (PARTITION BY reply.parent_comment_id) AS reply_count
+            WITH direct_replies AS (
+                SELECT reply.id, reply.parent_comment_id, reply.target_type, reply.target_id,
+                       reply.deleted_at IS NULL AND reply.moderation_action_id IS NULL AS active
                 FROM comments reply JOIN comments parent ON parent.id = reply.parent_comment_id
                 WHERE parent.id IN (:parentIds)
                     AND reply.target_type = parent.target_type AND reply.target_id = parent.target_id
+            ),
+            retained_branches AS (
+                SELECT DISTINCT child.parent_comment_id
+                FROM comments child JOIN direct_replies reply ON reply.id = child.parent_comment_id
+                    AND reply.target_type = child.target_type AND reply.target_id = child.target_id
+                WHERE NOT reply.active
+            )
+            SELECT parent_id AS "parentId", id AS "commentId", reply_count AS "replyCount",
+                   total_replies AS "totalReplies"
+            FROM (
+                SELECT reply.parent_comment_id AS parent_id, reply.id,
+                       row_number() OVER (PARTITION BY reply.parent_comment_id ORDER BY reply.id DESC) AS position,
+                       count(*) FILTER (WHERE reply.active) OVER (PARTITION BY reply.parent_comment_id) AS reply_count,
+                       count(*) OVER (PARTITION BY reply.parent_comment_id) AS total_replies
+                FROM direct_replies reply LEFT JOIN retained_branches branch ON branch.parent_comment_id = reply.id
+                WHERE reply.active OR branch.parent_comment_id IS NOT NULL
             ) ranked
-            WHERE position <= :limit AND reply_count > 0
+            WHERE position <= :limit
             ORDER BY parent_id, id DESC
             """, nativeQuery = true)
     List<ReplyPreview> findReplyPreviews(@Param("parentIds") List<Long> parentIds, @Param("limit") int limit);

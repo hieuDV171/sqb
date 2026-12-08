@@ -76,6 +76,7 @@ export interface CommentResponseDto {
     deleted?: boolean;
 
     replyCount?: number;
+    hasMoreReplies?: boolean;
     replies?: CommentResponseDto[];
 }
 

@@ -40,8 +40,10 @@ public class CommentResponseDto {
     @Schema(description = "Bình luận đã xóa, client hiển thị placeholder thay nội dung gốc nếu API giữ nút cây", example = "false")
     private boolean deleted;
 
-    @Schema(description = "Tổng số phản hồi theo thống kê của bình luận", example = "3")
+    @Schema(description = "Số phản hồi trực tiếp còn hiệu lực", example = "3")
     private int replyCount;
+    @Schema(description = "Còn phản hồi trực tiếp ngoài mảng replies. Tải theo parent_comment_id; có thể gồm mục giữ chỗ cho nhánh sâu hơn", example = "true")
+    private boolean hasMoreReplies;
     @Schema(description = "Các phản hồi có sẵn trong kết quả; tải tiếp theo API replies khi cần")
     private List<CommentResponseDto> replies;
 }
