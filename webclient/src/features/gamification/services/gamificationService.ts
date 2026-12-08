@@ -3,6 +3,7 @@ import type { CursorResponse, GlobalResponse } from '@/types/response.types';
 import type {
   LeaderboardResponse,
   LeaderboardPeriod,
+  LeaderboardSearchResponse,
   CheckInResponse,
   CheckInStatusResponse,
   RebuildLeaderboardRequest,
@@ -48,9 +49,23 @@ export const gamificationService = {
     after?: number;
     before?: number;
     limit?: number;
-  }): Promise<GlobalResponse<LeaderboardResponse>> => {
+    anchorUserId?: number;
+  }, signal?: AbortSignal): Promise<GlobalResponse<LeaderboardResponse>> => {
     return axiosClient.get<unknown, GlobalResponse<LeaderboardResponse>>('/games/leaderboard', {
       params,
+      signal,
+    });
+  },
+
+  searchLeaderboard: async (params: {
+    period: LeaderboardPeriod;
+    subjectId?: number;
+    q: string;
+    cursor?: string;
+  }, signal?: AbortSignal): Promise<GlobalResponse<LeaderboardSearchResponse>> => {
+    return axiosClient.get<unknown, GlobalResponse<LeaderboardSearchResponse>>('/games/leaderboard/search', {
+      params,
+      signal,
     });
   },
 

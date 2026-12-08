@@ -17,6 +17,7 @@ import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.modules.post.repository.PostRepository;
 import com.frozenheart.backend.modules.search.document.*;
 import com.frozenheart.backend.modules.search.service.SearchSyncService;
+import com.frozenheart.backend.modules.search.service.UserDirectorySearch;
 import com.frozenheart.backend.modules.session.repository.QuestionRepository;
 import com.frozenheart.backend.modules.session.repository.SessionRepository;
 import com.frozenheart.backend.modules.session.repository.SubjectRepository;
@@ -474,6 +475,7 @@ public class SearchSyncServiceImpl implements SearchSyncService {
         return UserSearchDoc.builder()
                 .id(up.getUserId())
                 .fullName(up.getFullName())
+                .fullNameFolded(UserDirectorySearch.foldName(up.getFullName()))
                 .studentLecturerCode(up.getStudentLecturerCode())
                 .email(up.getUser() != null ? up.getUser().getEmail() : null)
                 .bio(up.getBio())

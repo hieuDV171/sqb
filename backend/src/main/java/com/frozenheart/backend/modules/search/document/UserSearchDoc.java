@@ -20,6 +20,7 @@ public class UserSearchDoc {
 
     private Long id;
     private String fullName;
+    private String fullNameFolded;
     private String studentLecturerCode; // MSSV hoặc Mã GV
     private String email;
     private String bio;

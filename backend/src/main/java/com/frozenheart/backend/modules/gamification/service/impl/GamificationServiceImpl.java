@@ -21,6 +21,7 @@ import com.frozenheart.backend.modules.gamification.dto.*;
 import com.frozenheart.backend.modules.gamification.repository.*;
 import com.frozenheart.backend.modules.gamification.service.GamificationService;
 import com.frozenheart.backend.modules.gamification.service.LeaderboardService;
+import com.frozenheart.backend.modules.search.service.UserDirectorySearch;
 import com.frozenheart.backend.modules.session.repository.*;
 import com.frozenheart.backend.modules.user.repository.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
@@ -30,12 +31,14 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DateTimeException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -118,6 +121,12 @@ public class GamificationServiceImpl implements GamificationService {
     private final ActivityFeedService activityFeedService;
     private final UserCurrencyService userCurrencyService;
     private final Game3ResolutionService game3ResolutionService;
+    private final UserDirectorySearch userDirectorySearch;
+
+    private static final int LEADERBOARD_PAGE_SIZE = 20;
+    private static final int LEADERBOARD_SEARCH_SIZE = 10;
+    private static final int SEARCH_CANDIDATE_BATCH_SIZE = 80;
+    private static final int SEARCH_CANDIDATE_BATCHES_PER_REQUEST = 8;
 
     private static final String GAME6_SYSTEM_PROMPT = """
             Bạn là trợ lý AI chuyên tinh chỉnh và nâng cao chất lượng câu hỏi thi trắc nghiệm.
@@ -1144,19 +1153,20 @@ public class GamificationServiceImpl implements GamificationService {
     // =========================================================================
     @Override
     @Transactional(readOnly = true)
-    public LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before, Integer limit) {
+    public LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before,
+            Integer limit, Long anchorUserId) {
         Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
-        int pageLimit = Math.clamp(limit != null ? limit : 20, 1, 50);
+        int pageLimit = Math.clamp(limit != null ? limit : LEADERBOARD_PAGE_SIZE, 1, LEADERBOARD_PAGE_SIZE);
 
-        if (period == LeaderboardPeriod.SUBJECT && subjectId == null) {
-            throw new AppException(ResponseCode.MISSING_REQUIRED_PARAMETER, "Cần subjectId cho BXH SUBJECT");
+        if (anchorUserId != null && (anchorUserId <= 0 || after != null || before != null)) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "anchor_user_id phải dương và dùng riêng với con trỏ");
         }
-        Semester semester = currentSemesterService.findCurrentSemester();
-        if (semester == null) {
+        String redisKey = leaderboardKey(period, subjectId);
+        if (redisKey == null) {
+            if (anchorUserId != null) throw leaderboardUserNotFound();
             return buildEmptyResponse(MyRankDto.builder().rank(0).totalPoints(0.0)
                     .topPercent(100.0).totalParticipants(0).build());
         }
-        String redisKey = RedisKeyUtil.buildLeaderboardKey(period, semester.getId(), subjectId);
         ZSetOperations<String, String> zSetOps = redisTemplate.opsForZSet();
 
         Long totalParticipants = zSetOps.zCard(redisKey);
@@ -1166,11 +1176,16 @@ public class GamificationServiceImpl implements GamificationService {
         MyRankDto myRankDto = buildMyRankDto(currentUserId, redisKey, totalParticipants, zSetOps);
 
         if (totalParticipants == 0) {
+            if (anchorUserId != null) throw leaderboardUserNotFound();
             return buildEmptyResponse(myRankDto);
         }
 
         long startIndex = 0;
-        if (before != null && before > 1) {
+        if (anchorUserId != null) {
+            Long index = zSetOps.reverseRank(redisKey, anchorUserId.toString());
+            if (index == null) throw leaderboardUserNotFound();
+            startIndex = index / pageLimit * pageLimit;
+        } else if (before != null && before > 1) {
             // Lùi về trang trước: before là Rank bắt đầu của trang hiện tại (1-based)
             startIndex = Math.max(0, before - pageLimit - 1);
         } else if (after != null && after >= 1) {
@@ -1209,25 +1224,7 @@ public class GamificationServiceImpl implements GamificationService {
             if (tuple.getValue() != null) {
                 uId = Long.valueOf(tuple.getValue());
             }
-            double pts = 0;
-            if (tuple.getScore() != null) {
-                pts = Math.floor(tuple.getScore()) / 100.0;
-            }
-
-            UserProfile profile = profileMap.get(uId);
-            String fullName = profile != null ? profile.getFullName()
-                    : anonymizerUtil.encodeUserId(uId);
-
-            entries.add(LeaderboardEntryDto.builder()
-                    .rank((int) currentRank++)
-                    .userId(uId)
-                    .userCode(profile != null ? profile.getStudentLecturerCode() : null)
-                    .fullName(fullName)
-                    .avatarUrl(profile != null ? profile.getAvatarUrl() : null)
-                    .frameUrl(profile != null ? profile.getAvatarFrameUrl() : null)
-                    .totalPoints(pts)
-                    .isCurrentUser(uId.equals(currentUserId))
-                    .build());
+            entries.add(leaderboardEntry(uId, currentRank++, tuple.getScore(), profileMap.get(uId), currentUserId));
         }
 
         boolean hasPrev = startIndex > 0;
@@ -1250,7 +1247,113 @@ public class GamificationServiceImpl implements GamificationService {
                 .build();
     }
 
-    // Hàm phụ trợ giúp code gọn gàng hơn
+    @Override
+    @Transactional(readOnly = true)
+    public LeaderboardSearchResponse searchLeaderboard(LeaderboardPeriod period, Long subjectId, String keyword, String cursor) {
+        String query = keyword.strip();
+        if (query.length() < 2 || query.length() > 100) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Từ khóa phải có từ 2 đến 100 ký tự");
+        }
+        UserDirectorySearch.Match after = null;
+        if (cursor != null) {
+            try {
+                String[] values = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":", -1);
+                if (values.length != 2) throw new IllegalArgumentException();
+                long userId = Long.parseLong(values[1]);
+                double score = Double.parseDouble(values[0]);
+                if (userId <= 0 || !Double.isFinite(score) || score < 0) throw new IllegalArgumentException();
+                after = new UserDirectorySearch.Match(userId, score);
+            } catch (IllegalArgumentException ex) {
+                throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Con trỏ tìm kiếm không hợp lệ");
+            }
+        }
+        String key = leaderboardKey(period, subjectId);
+        if (key == null || !Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+            return new LeaderboardSearchResponse(List.of(), null);
+        }
+
+        List<RankedSearchUser> matches = new ArrayList<>(LEADERBOARD_SEARCH_SIZE);
+        boolean hasMoreCandidates = true;
+        boolean foundNextMatch = false;
+        for (int batch = 0; batch < SEARCH_CANDIDATE_BATCHES_PER_REQUEST && hasMoreCandidates
+                && !foundNextMatch; batch++) {
+            List<UserDirectorySearch.Match> candidates = userDirectorySearch.search(query, after, SEARCH_CANDIDATE_BATCH_SIZE);
+            if (candidates.isEmpty()) {
+                hasMoreCandidates = false;
+                break;
+            }
+            List<Object> ranksAndScores = leaderboardRanks(key, candidates);
+            int consumed = 0;
+            for (UserDirectorySearch.Match candidate : candidates) {
+                Object rank = ranksAndScores.get(consumed * 2);
+                Object score = ranksAndScores.get(consumed * 2 + 1);
+                if (rank instanceof Number && score instanceof Number && matches.size() == LEADERBOARD_SEARCH_SIZE) {
+                    foundNextMatch = true;
+                    break;
+                }
+                after = candidate;
+                consumed++;
+                if (rank instanceof Number index && score instanceof Number points) {
+                    matches.add(new RankedSearchUser(candidate.userId(), index.longValue() + 1, points.doubleValue()));
+                }
+            }
+            hasMoreCandidates = consumed < candidates.size() || candidates.size() == SEARCH_CANDIDATE_BATCH_SIZE;
+        }
+
+        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        var ids = matches.stream().map(RankedSearchUser::userId).toList();
+        Map<Long, UserProfile> profiles = ids.isEmpty() ? Map.of() : userProfileRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(UserProfile::getUserId, profile -> profile));
+        List<LeaderboardEntryDto> entries = matches.stream()
+                .map(match -> leaderboardEntry(match.userId(), match.rank(), match.score(), profiles.get(match.userId()), currentUserId))
+                .toList();
+        String next = hasMoreCandidates && after != null
+                ? Base64.getUrlEncoder().withoutPadding()
+                        .encodeToString((after.score() + ":" + after.userId()).getBytes(StandardCharsets.UTF_8))
+                : null;
+        return new LeaderboardSearchResponse(entries, next);
+    }
+
+    private record RankedSearchUser(long userId, long rank, double score) {}
+
+    private List<Object> leaderboardRanks(String redisKey, List<UserDirectorySearch.Match> candidates) {
+        byte[] key = redisKey.getBytes(StandardCharsets.UTF_8);
+        return redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
+            var commands = connection.zSetCommands();
+            for (var candidate : candidates) {
+                byte[] member = Long.toString(candidate.userId()).getBytes(StandardCharsets.UTF_8);
+                commands.zRevRank(key, member);
+                commands.zScore(key, member);
+            }
+            return null;
+        });
+    }
+
+    private String leaderboardKey(LeaderboardPeriod period, Long subjectId) {
+        if (period == LeaderboardPeriod.SUBJECT && subjectId == null) {
+            throw new AppException(ResponseCode.MISSING_REQUIRED_PARAMETER, "Cần subject_id cho BXH theo môn học");
+        }
+        Semester semester = currentSemesterService.findCurrentSemester();
+        return semester == null ? null : RedisKeyUtil.buildLeaderboardKey(period, semester.getId(), subjectId);
+    }
+
+    private AppException leaderboardUserNotFound() {
+        return new AppException(ResponseCode.RESOURCE_NOT_FOUND, "Người dùng không có trong bảng xếp hạng này");
+    }
+
+    private LeaderboardEntryDto leaderboardEntry(Long userId, long rank, Double score, UserProfile profile, Long currentUserId) {
+        return LeaderboardEntryDto.builder()
+                .rank((int) rank)
+                .userId(userId)
+                .userCode(profile != null ? profile.getStudentLecturerCode() : null)
+                .fullName(profile != null ? profile.getFullName() : anonymizerUtil.encodeUserId(userId))
+                .avatarUrl(profile != null ? profile.getAvatarUrl() : null)
+                .frameUrl(profile != null ? profile.getAvatarFrameUrl() : null)
+                .totalPoints(score != null ? Math.floor(score) / 100.0 : 0)
+                .isCurrentUser(userId.equals(currentUserId))
+                .build();
+    }
+
     private LeaderboardResponse buildEmptyResponse(MyRankDto myRankDto) {
         return LeaderboardResponse.builder()
                 .entries(List.of())

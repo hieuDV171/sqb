@@ -80,12 +80,25 @@ export function useLeaderboard(params?: {
       params?.before,
       params?.limit
     ),
-    queryFn: async () => {
-      const res = await gamificationService.getLeaderboard(params);
+    queryFn: async ({ signal }) => {
+      const res = await gamificationService.getLeaderboard(params, signal);
       return res.data;
     },
     enabled: params?.period !== 'SUBJECT' || (typeof params?.subjectId === 'number' && params.subjectId > 0),
     staleTime: 60 * 1000,
+  });
+}
+
+export function useLeaderboardSearch(period: LeaderboardPeriod, subjectId: number | undefined, q: string) {
+  return useInfiniteQuery({
+    queryKey: [...GAMIFICATION_KEYS.leaderboard(), 'search', period, subjectId, q],
+    enabled: Boolean(q) && (period !== 'SUBJECT' || subjectId !== undefined),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) => {
+      const response = await gamificationService.searchLeaderboard({ period, subjectId, q, cursor: pageParam }, signal);
+      return response.data;
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 }
 

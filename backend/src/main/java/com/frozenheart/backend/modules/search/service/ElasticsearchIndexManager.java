@@ -1,13 +1,17 @@
 package com.frozenheart.backend.modules.search.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.Conflicts;
 import co.elastic.clients.elasticsearch._types.mapping.DenseVectorSimilarity;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.json.JsonData;
 import com.frozenheart.backend.modules.search.document.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.io.IOException;
 
 @Slf4j
 @Service
@@ -32,6 +36,7 @@ public class ElasticsearchIndexManager {
             createIndexIfNotExists(PostSearchDoc.INDEX_NAME, this::buildPostIndex);
             createIndexIfNotExists(SessionSearchDoc.INDEX_NAME, this::buildSessionIndex);
             createIndexIfNotExists(QuestionSearchDoc.INDEX_NAME, this::buildQuestionIndex);
+            backfillFoldedUserNames();
         } catch (Exception e) {
             log.warn("[ElasticsearchIndexManager] ⚠️ Chưa thể khởi tạo Index trên Elasticsearch: {}", e.getMessage());
         }
@@ -62,6 +67,7 @@ public class ElasticsearchIndexManager {
                 .properties("id", p -> p.long_(l -> l))
                 // Nhóm tìm kiếm Full-Text
                 .properties("full_name", p -> p.text(t -> t))
+                .properties(UserDirectorySearch.FOLDED_NAME_FIELD, p -> p.text(t -> t))
                 .properties("bio", p -> p.text(t -> t))
                 // Nhóm lọc chính xác (Filter / Exact Match)
                 .properties("student_lecturer_code", p -> p.keyword(k -> k))
@@ -78,6 +84,40 @@ public class ElasticsearchIndexManager {
                 // để tiết kiệm RAM)
                 .properties("avatar_url", p -> p.keyword(k -> k.index(false)))
                 .properties("avatar_frame_url", p -> p.keyword(k -> k.index(false))));
+    }
+
+    private void backfillFoldedUserNames() throws IOException {
+        String foldedField = UserDirectorySearch.FOLDED_NAME_FIELD;
+        var mappings = client.indices().getMapping(request -> request.index(UserSearchDoc.INDEX_NAME));
+        if (mappings.mappings().values().stream().anyMatch(index -> !index.mappings().properties().containsKey(foldedField))) {
+            client.indices().putMapping(request -> request.index(UserSearchDoc.INDEX_NAME)
+                    .properties(foldedField, property -> property.text(text -> text)));
+        }
+        var pending = client.count(request -> request.index(UserSearchDoc.INDEX_NAME).query(query -> query.bool(bool -> bool
+                .filter(filter -> filter.exists(exists -> exists.field("full_name")))
+                .mustNot(excluded -> excluded.exists(exists -> exists.field(foldedField))))));
+        if (pending.count() == 0) return;
+
+        var backfill = client.updateByQuery(request -> request.index(UserSearchDoc.INDEX_NAME)
+                .waitForCompletion(false).conflicts(Conflicts.Proceed).refresh(true)
+                .query(query -> query.bool(bool -> bool
+                        .filter(filter -> filter.exists(exists -> exists.field("full_name")))
+                        .mustNot(excluded -> excluded.exists(exists -> exists.field(foldedField)))))
+                .script(script -> script.params("replacements", JsonData.of(UserDirectorySearch.vietnameseBackfillReplacements()))
+                        .params("field", JsonData.of(foldedField)).source(source -> source.scriptString("""
+                                if (ctx._source.containsKey(params.field) && ctx._source[params.field] != null) {
+                                    ctx.op = 'noop';
+                                } else {
+                                    String name = ctx._source.full_name;
+                                    StringBuilder folded = new StringBuilder();
+                                    for (int i = 0; i < name.length(); ++i) {
+                                        String letter = name.substring(i, i + 1);
+                                        folded.append(params.replacements.getOrDefault(letter, letter));
+                                    }
+                                    ctx._source[params.field] = folded.toString();
+                                }
+                                """))));
+        log.info("Scheduled folded-name backfill for {} user documents, task {}", pending.count(), backfill.task());
     }
 
     // 2. Subject Index

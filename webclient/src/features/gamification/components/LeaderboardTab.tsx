@@ -1,14 +1,17 @@
 import { CursorPagination, type PageCursor } from '@/components/ui/cursor-pagination';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Crown, Medal, Award, Search, Target, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ActionError } from '@/components/ui/action-error';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { useLeaderboard } from '../hooks/useGamification';
+import { GAMIFICATION_KEYS, useLeaderboard, useLeaderboardSearch } from '../hooks/useGamification';
+import { gamificationService } from '../services/gamificationService';
 import type { LeaderboardEntryDto, LeaderboardPeriod } from '../types/gamification.types';
 import { FilterSelect } from '@/components/ui/filter-select';
 import { useGamificationSubjects } from '../hooks/useGamificationSubjects';
@@ -17,6 +20,8 @@ const scopes = [
   { value: 'SEMESTER', label: 'Toàn học kỳ' },
   { value: 'SUBJECT', label: 'Theo môn học' },
 ] as const;
+
+const pageSize = 20;
 
 const podiumPlaces = [
   {
@@ -58,19 +63,98 @@ export function LeaderboardTab() {
   const [subjectId, setSubjectId] = useState<number>();
   const [cursor, setCursor] = useState<PageCursor>({});
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [highlightedUserId, setHighlightedUserId] = useState<number>();
+  const [jumping, setJumping] = useState(false);
+  const [jumpError, setJumpError] = useState<string>();
+  const pendingJump = useRef<AbortController | null>(null);
+  const highlightedRow = useRef<HTMLLIElement>(null);
+  const queryClient = useQueryClient();
   const subjects = useGamificationSubjects(period === 'SUBJECT');
   const subject = subjects.data?.find((item) => item.subjectId === subjectId) ?? subjects.data?.[0];
-  const leaderboard = useLeaderboard({ period, subjectId: period === 'SUBJECT' ? subject?.subjectId : undefined, ...cursor, limit: 50 });
+  const scopeSubjectId = period === 'SUBJECT' ? subject?.subjectId : undefined;
+  const leaderboard = useLeaderboard({ period, subjectId: scopeSubjectId, ...cursor, limit: pageSize });
   const entries = leaderboard.data?.entries ?? [];
   const myRank = leaderboard.data?.myRank;
   const leaders = podiumPlaces.flatMap((place) => {
     const entry = entries.find((candidate) => candidate.rank === place.rank);
     return entry ? [{ ...place, entry }] : [];
   });
-  const keyword = search.trim().toLocaleLowerCase('vi-VN');
-  const results = entries.filter((entry) =>
-    entry.fullName.toLocaleLowerCase('vi-VN').includes(keyword) || entry.userCode?.toLowerCase().includes(keyword),
-  );
+  const keyword = search.trim();
+  const searching = Boolean(keyword);
+  const results = useLeaderboardSearch(period, scopeSubjectId,
+    keyword.length >= 2 && keyword === debouncedSearch ? keyword : '');
+  const uniqueMatches = new Map<number, LeaderboardEntryDto>();
+  results.data?.pages.forEach((page) => page.entries.forEach((entry) => uniqueMatches.set(entry.userId, entry)));
+  const matches = [...uniqueMatches.values()];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(keyword), 280);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
+  useEffect(() => () => pendingJump.current?.abort(), []);
+
+  useEffect(() => {
+    if (!searching && highlightedUserId !== undefined) {
+      highlightedRow.current?.scrollIntoView({ block: 'center' });
+      highlightedRow.current?.focus({ preventScroll: true });
+    }
+  }, [searching, highlightedUserId]);
+
+  function cancelJump() {
+    pendingJump.current?.abort();
+    pendingJump.current = null;
+    setJumping(false);
+    setJumpError(undefined);
+  }
+
+  function updateSearch(value: string) {
+    cancelJump();
+    setSearch(value);
+  }
+
+  function changePage(value: PageCursor) {
+    cancelJump();
+    setHighlightedUserId(undefined);
+    setCursor(value);
+  }
+
+  async function jumpToRank(entry: LeaderboardEntryDto) {
+    pendingJump.current?.abort();
+    const controller = new AbortController();
+    pendingJump.current = controller;
+    setJumping(true);
+    setJumpError(undefined);
+    try {
+      const { data } = await gamificationService.getLeaderboard({
+        period, subjectId: scopeSubjectId, limit: pageSize, anchorUserId: entry.userId,
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      const target = data.entries.find(({ userId }) => userId === entry.userId);
+      if (!target) {
+        setJumpError('Vị trí vừa thay đổi. Bấm vào hạng để thử lại.');
+        return;
+      }
+      const after = Math.floor((target.rank - 1) / pageSize) * pageSize || undefined;
+      const targetKey = GAMIFICATION_KEYS.leaderboard(period, scopeSubjectId, after, undefined, pageSize);
+      await queryClient.cancelQueries({ queryKey: targetKey, exact: true });
+      if (controller.signal.aborted) return;
+      queryClient.setQueryData(targetKey, data);
+      setCursor(after === undefined ? {} : { after });
+      setHighlightedUserId(entry.userId);
+      setSearch('');
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const missing = typeof error === 'object' && error !== null && 'code' in error && error.code === '1012';
+      setJumpError(missing ? 'Người này không còn trong bảng xếp hạng.' : 'Không thể mở vị trí này. Bấm vào hạng để thử lại.');
+    } finally {
+      if (pendingJump.current === controller) {
+        pendingJump.current = null;
+        setJumping(false);
+      }
+    }
+  }
 
   return (
     <section aria-labelledby="leaderboard-title" className="space-y-4">
@@ -80,7 +164,7 @@ export function LeaderboardTab() {
           <div role="group" aria-label="Phạm vi xếp hạng" className="flex flex-wrap gap-1 rounded-xl bg-surface-subtle p-1">
             {scopes.map(({ value, label }) => (
               <Button key={value} type="button" aria-pressed={period === value}
-                variant={period === value ? 'secondary' : 'ghost'} className="min-h-11" onClick={() => { if (value !== period) { setPeriod(value); setCursor({}); } }}>
+                variant={period === value ? 'secondary' : 'ghost'} className="min-h-11" onClick={() => { if (value !== period) { setPeriod(value); changePage({}); } }}>
                 {label}
               </Button>
             ))}
@@ -90,7 +174,7 @@ export function LeaderboardTab() {
               <FilterSelect label="Môn học" value={subject ? String(subject.subjectId) : ''}
                 disabled={!subjects.data?.length}
                 options={(subjects.data ?? []).map((item) => ({ value: String(item.subjectId), label: `${item.code} · ${item.name}` }))}
-                onChange={(value) => { setSubjectId(Number(value)); setCursor({}); }} />
+                onChange={(value) => { setSubjectId(Number(value)); changePage({}); }} />
             </div>
           )}
         </div>
@@ -156,46 +240,80 @@ export function LeaderboardTab() {
             </section>
           )}
 
-          {entries.length === 0 ? (
+          {entries.length === 0 && !searching ? (
             <EmptyState icon={Trophy} title="Chưa có thứ hạng" description="Bảng xếp hạng sẽ có dữ liệu khi người học bắt đầu tích điểm." />
           ) : (
             <div className="rounded-2xl border border-border bg-card">
               <div className="border-b border-border p-4">
                 <label className="block max-w-md space-y-1.5">
-                  <span className="block text-sm font-medium">Tìm trong {entries.length} thứ hạng đang hiển thị</span>
+                  <span className="block text-sm font-medium">Tìm trong bảng xếp hạng</span>
                   <span className="relative block">
                     <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+                    <Input type="search" value={search} onChange={(event) => updateSearch(event.target.value)} maxLength={100}
                       placeholder="Nhập tên hoặc mã sinh viên" className="min-h-11 pl-9" />
                   </span>
                 </label>
+                <ActionError message={jumpError} className="mt-2" />
               </div>
-              {results.length === 0 ? (
-                <p role="status" className="p-5 text-sm text-muted-foreground">Không có kết quả khớp từ khóa.</p>
+              {searching && keyword.length < 2 ? (
+                <p role="status" className="p-5 text-sm text-muted-foreground">Nhập ít nhất 2 ký tự để tìm.</p>
+              ) : searching && (keyword !== debouncedSearch || results.isPending) ? (
+                <Skeleton role="status" aria-label="Đang tìm trong bảng xếp hạng" className="m-4 h-12" />
+              ) : searching && results.isError && !results.data ? (
+                <ErrorState title="Không thể tìm trong bảng xếp hạng" onRetry={() => void results.refetch()} />
+              ) : searching && matches.length === 0 ? (
+                <p role="status" className="p-5 text-sm text-muted-foreground">{results.hasNextPage
+                  ? 'Chưa tìm thấy người phù hợp trong lượt này.'
+                  : 'Không tìm thấy người phù hợp. Thử tên khác hoặc mã sinh viên.'}</p>
               ) : (
-                <ul className="divide-y divide-border">
-                  {results.map((entry) => (
-                    <li key={entry.userId} className={entry.isCurrentUser ? 'bg-academic-soft' : undefined}>
-                      <Link to={`/users/${entry.userId}`}
-                        className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:gap-3 sm:px-4">
-                        <span className="min-w-8 text-center text-sm font-semibold tabular-nums text-muted-foreground">#{entry.rank}</span>
-                        <div className="flex min-w-0 items-center gap-2">
-                          <RankedAvatar entry={entry} />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{entry.fullName}{entry.isCurrentUser && <span className="sr-only"> (Bạn)</span>}</p>
-                            <p className="truncate text-xs text-muted-foreground">{entry.userCode}</p>
-                          </div>
+                <ul aria-label={searching ? 'Kết quả tìm kiếm trên bảng xếp hạng' : 'Thứ hạng'} className="divide-y divide-border">
+                  {(searching ? matches : entries).map((entry) => {
+                    const highlighted = !searching && entry.userId === highlightedUserId;
+                    const rowClass = 'grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4';
+                    const profile = (
+                      <div className="flex min-w-0 items-center gap-2">
+                        <RankedAvatar entry={entry} />
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{entry.fullName}{entry.isCurrentUser && <span className="sr-only"> (Bạn)</span>}</p>
+                          <p className="truncate text-xs text-muted-foreground">{entry.userCode}</p>
                         </div>
-                        <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{entry.totalPoints.toLocaleString('vi-VN')} điểm</span>
-                      </Link>
-                    </li>
-                  ))}
+                      </div>
+                    );
+                    const score = <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{entry.totalPoints.toLocaleString('vi-VN')} điểm</span>;
+                    return (
+                      <li key={entry.userId} ref={highlighted ? highlightedRow : undefined} tabIndex={highlighted ? -1 : undefined}
+                        className={highlighted ? 'bg-academic-soft ring-2 ring-inset ring-primary' : entry.isCurrentUser ? 'bg-academic-soft' : undefined}>
+                        {searching ? (
+                          <div className={rowClass}>
+                            <Button type="button" variant="outline" className="min-h-11 min-w-11 px-2 font-semibold text-primary tabular-nums"
+                              aria-label={`Xem hạng ${entry.rank} của ${entry.fullName} trên bảng xếp hạng`}
+                              disabled={jumping} onClick={() => void jumpToRank(entry)}>#{entry.rank}</Button>
+                            <Link to={`/users/${entry.userId}`} className="min-w-0 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring">{profile}</Link>
+                            {score}
+                          </div>
+                        ) : (
+                          <Link to={`/users/${entry.userId}`} className={`${rowClass} hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}>
+                            <span className="min-w-11 text-center text-sm font-semibold tabular-nums text-muted-foreground">#{entry.rank}</span>
+                            {profile}{score}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
+              )}
+              {searching && results.hasNextPage && (
+                <div className="flex flex-col items-center gap-2 border-t border-border p-3">
+                  <ActionError message={results.isFetchNextPageError ? 'Không thể tải thêm kết quả.' : undefined} />
+                  <Button type="button" variant="outline" disabled={results.isFetching} onClick={() => void results.fetchNextPage()}>
+                    {results.isFetchingNextPage ? 'Đang tải…' : 'Xem thêm kết quả'}
+                  </Button>
+                </div>
               )}
             </div>
           )}
-          <CursorPagination pagination={leaderboard.data?.pagination} cursor={cursor}
-            busy={leaderboard.isFetching} onChange={setCursor} />
+          {!searching && <CursorPagination pagination={leaderboard.data?.pagination} cursor={cursor}
+            busy={leaderboard.isFetching} onChange={changePage} />}
         </>
       )}
     </section>

@@ -35,6 +35,11 @@ export interface LeaderboardResponse {
   pagination?: CursorPagination;
 }
 
+export interface LeaderboardSearchResponse {
+  entries: LeaderboardEntryDto[];
+  nextCursor?: string;
+}
+
 export interface CheckInResponse {
   coinEarned: number;
   currentCoinBalance: number;

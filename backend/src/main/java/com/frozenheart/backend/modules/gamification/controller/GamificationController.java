@@ -166,10 +166,23 @@ public class GamificationController {
             @Parameter(description = "Cursor phân trang trước", example = "1")
             @RequestParam(required = false) Long before,
 
-            @Parameter(description = "Số lượng bản ghi tối đa (mặc định 20)", example = "20")
+            @Parameter(description = "ID người dùng cần định vị trong bảng xếp hạng")
+            @RequestParam(required = false, name = "anchor_user_id") Long anchorUserId,
+
+            @Parameter(description = "Số lượng bản ghi (mặc định và tối đa 20)", example = "20")
             @RequestParam(defaultValue = "20") Integer limit) {
-        LeaderboardResponse response = gamificationService.getLeaderboard(period, subjectId, after, before, limit);
+        LeaderboardResponse response = gamificationService.getLeaderboard(period, subjectId, after, before, limit, anchorUserId);
         return ResponseEntity.ok(GlobalResponse.success(response));
+    }
+
+    @Operation(summary = "Tìm người dùng trong bảng xếp hạng")
+    @GetMapping("/games/leaderboard/search")
+    public ResponseEntity<GlobalResponse<LeaderboardSearchResponse>> searchLeaderboard(
+            @RequestParam(defaultValue = "SEMESTER") LeaderboardPeriod period,
+            @RequestParam(required = false, name = "subject_id") Long subjectId,
+            @RequestParam(name = "q") String keyword,
+            @RequestParam(required = false) String cursor) {
+        return ResponseEntity.ok(GlobalResponse.success(gamificationService.searchLeaderboard(period, subjectId, keyword, cursor)));
     }
 
     @Operation(summary = "Lấy trạng thái điểm danh hôm nay của người dùng", description = "Kiểm tra xem người dùng hiện tại đã điểm danh hôm nay chưa và số ngày chuỗi liên tiếp (Streak).")

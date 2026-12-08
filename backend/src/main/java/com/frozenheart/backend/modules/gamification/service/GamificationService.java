@@ -35,7 +35,14 @@ public interface GamificationService {
 
     void publishMonthlyLeaderboardHonorPost();
 
-    LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before, Integer limit);
+    default LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before, Integer limit) {
+        return getLeaderboard(period, subjectId, after, before, limit, null);
+    }
+
+    LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before,
+            Integer limit, Long anchorUserId);
+
+    LeaderboardSearchResponse searchLeaderboard(LeaderboardPeriod period, Long subjectId, String keyword, String cursor);
 
     CheckInResponse checkInDaily();
 

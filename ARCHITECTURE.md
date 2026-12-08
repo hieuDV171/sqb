@@ -826,3 +826,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 01/12/2026.** Tác vụ vinh danh tháng và cuối kỳ ghi `LEADERBOARD_HONOR_PUBLISHED` với `period` tương ứng `MONTHLY` và `SEMESTER_END` trong metadata. API Bảng tin chuyển loại sự kiện và kỳ vinh danh cho Webclient. Thẻ vinh danh dùng giao diện bài viết hiện có và xuất hiện trong tab Bài viết.
 - Truy vấn Bảng tin cá nhân và số tin mới dùng chung điều kiện chọn bài vinh danh công khai của Hệ thống trước khi phân trang. Triển khai backend và Webclient mới rồi chạy [SQL chuyển dữ liệu](backend/scripts/backfill-leaderboard-honor-feed.sql) cho các sự kiện cũ. Script điền kỳ từ tiêu đề do hệ thống sinh và bỏ biểu tượng đồng xu khỏi nội dung bài đã lưu.
+
+### ADR-107 Tìm người và mở trang thứ hạng
+
+- **Ngày 08/12/2026.** API tìm kiếm BXH dùng chỉ mục `sqb_users` với tên chuẩn hóa, truy vấn tiền tố và truy vấn gần đúng. Backend kiểm tra ứng viên theo lô trong Redis của học kỳ hoặc môn đã chọn và lấy hồ sơ theo lô. Kết quả dùng con trỏ theo độ khớp và ID, mỗi lượt tối đa 10 dòng. Khi khởi động, backend bổ sung trường tên chuẩn hóa vào mapping và gửi tác vụ cập nhật các tài liệu người dùng còn thiếu trường này.
+- API đọc BXH giới hạn 20 dòng. Tham số `anchor_user_id` định vị trang theo hạng hiện tại trong Redis, dùng cùng kiểu dòng và con trỏ tiến/lùi của trang thường. Webclient đặt tiêu điểm trên dòng theo ID khi tải xong.
