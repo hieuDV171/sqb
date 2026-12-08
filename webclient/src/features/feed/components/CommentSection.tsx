@@ -1,7 +1,7 @@
 import { Form } from '@/components/ui/form';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import type { CommentResponseDto } from '../types/post.types';
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { useComments, useCommentReplies } from '../hooks/useComments';
 import { mediaService } from '@/services/mediaService';
@@ -46,12 +46,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
 
   const commentsRoot = useRef<HTMLDivElement>(null);
   const [commentError, setCommentError] = useState<string>();
-  const [replyError, setReplyError] = useState<{ id: number; message: string }>();
   const [inputContent, setInputContent] = useState('');
   const [replyingToCommentId, setReplyingToCommentId] = useState<number | null>(null);
-  const [replyContent, setReplyContent] = useState('');
   const [commentMediaUrl, setCommentMediaUrl] = useState<string | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const replyActions = { replyingToCommentId, setReplyingToCommentId, isCreating, createComment };
 
   const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -79,19 +78,6 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
       setCommentMediaUrl(null);
     } catch (failure) {
       setCommentError(getActionErrorMessage(failure, 'Không thể đăng bình luận. Hãy thử lại.'));
-    }
-  };
-
-  const handleReplySubmit = async (parentCommentId: number) => {
-    if (isCreating || !replyContent.trim()) return;
-
-    try {
-      setReplyError(undefined);
-      await createComment({ content: replyContent.trim(), parentCommentId });
-      setReplyContent('');
-      setReplyingToCommentId(null);
-    } catch (failure) {
-      setReplyError({ id: parentCommentId, message: getActionErrorMessage(failure, 'Không thể gửi phản hồi. Hãy thử lại.') });
     }
   };
 
@@ -206,91 +192,8 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
               // Allow wheel/touch scrolling to continue into the page at either boundary.
               <div ref={commentsRoot} className="max-h-[min(65dvh,36rem)] space-y-4 overflow-y-auto overscroll-auto pr-1">
                   {comments.map((comment) => (
-                      <div key={comment.commentId} className="group/item">
-                          <div className="flex gap-2.5 items-start">
-                              <AuthorProfileLink userId={comment.author?.userId} name={comment.author?.fullName} className="grid size-11 shrink-0 place-items-center rounded-full">
-                                <UserAvatar
-                                  avatarUrl={comment.author?.avatarUrl}
-                                  name={comment.author?.fullName}
-                                  className="size-10"
-                                  decorative
-                                />
-                              </AuthorProfileLink>
-
-                              <div className="min-w-0 flex-1">
-                                  <CommentContent comment={comment} showAuthorRole deletion={deletion} />
-
-                                  {/* Actions under comment */}
-                                  <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                                      {!comment.deleted && (
-                                          <button
-                                              type="button"
-                                              onClick={() =>
-                                                  setReplyingToCommentId(
-                                                      replyingToCommentId ===
-                                                          comment.commentId
-                                                          ? null
-                                                          : comment.commentId,
-                                                  )
-                                              }
-                                              aria-expanded={replyingToCommentId === comment.commentId}
-                                              className="min-h-11 px-1 font-medium transition-colors hover:text-primary"
-                                          >
-                                              Trả lời
-                                          </button>
-                                      )}
-
-                                  </div>
-
-                                  {/* Reply Input Box */}
-                                  {replyingToCommentId ===
-                                      comment.commentId && (
-                                      <div className="mt-2 flex items-center gap-2">
-                                          <CornerDownRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-                                          <input
-                                              type="text"
-                                              aria-label={`Trả lời ${comment.author?.fullName || 'người dùng SQB'}`}
-                                              value={replyContent}
-                                              onChange={(e) =>
-                                                  setReplyContent(
-                                                      e.target.value,
-                                                  )
-                                              }
-                                              placeholder={`Trả lời ${comment.author?.fullName}...`}
-                                              onKeyDown={(e) => {
-                                                  if (e.key === "Enter") {
-                                                      e.preventDefault();
-                                                      void handleReplySubmit(
-                                                          comment.commentId,
-                                                      );
-                                                  }
-                                              }}
-                                              className="min-h-11 min-w-0 flex-1 rounded-xl border border-input bg-surface-subtle px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
-                                          />
-                                          <button
-                                              type="button"
-                                              onClick={() =>
-                                                  handleReplySubmit(
-                                                      comment.commentId,
-                                                  )
-                                              }
-                                              disabled={isCreating || !replyContent.trim()}
-                                              aria-label="Gửi phản hồi"
-                                              className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-40"
-                                          >
-                                              <Send className="size-4" aria-hidden="true" />
-                                          </button>
-                                      </div>
-                                  )}
-
-                                  {replyingToCommentId === comment.commentId && replyError?.id === comment.commentId && (
-                                    <ActionError message={replyError.message} />
-                                  )}
-                                  <CommentReplies key={comment.commentId} comment={comment}
-                                    targetType={targetType} targetId={targetId} deletion={deletion} />
-                              </div>
-                          </div>
-                      </div>
+                    <CommentRow key={comment.commentId} comment={comment} depth={0} targetType={targetType}
+                      targetId={targetId} deletion={deletion} replyActions={replyActions} />
                   ))}
 
                   <InfiniteListFooter query={commentsQuery} label="Xem các bình luận trước đó" scrollRoot={commentsRoot} />
@@ -300,27 +203,127 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
   );
 };
 
-interface CommentRepliesProps extends CommentSectionProps {
+interface ReplyActions extends Pick<ReturnType<typeof useComments>, 'createComment' | 'isCreating'> {
+  replyingToCommentId: number | null;
+  setReplyingToCommentId: Dispatch<SetStateAction<number | null>>;
+}
+
+interface CommentRowProps extends CommentSectionProps {
   comment: CommentResponseDto;
   deletion: CommentDeletion;
-  depth?: number;
+  depth: number;
+  replyActions: ReplyActions;
+}
+
+function CommentRow(props: CommentRowProps) {
+  const { comment, deletion, depth, replyActions } = props;
+  const [repliesOpen, setRepliesOpen] = useState(false);
+  const isRoot = depth === 0;
+  const branch = <CommentReplies {...props} open={repliesOpen} setOpen={setRepliesOpen} />;
+
+  return (
+    <div>
+      <div className={isRoot ? 'flex items-start gap-2.5' : 'flex items-start gap-2'}>
+        <AuthorProfileLink userId={comment.author?.userId} name={comment.author?.fullName}
+          className="grid size-11 shrink-0 place-items-center rounded-full">
+          <UserAvatar avatarUrl={comment.author?.avatarUrl} name={comment.author?.fullName}
+            className={isRoot ? 'size-10' : 'size-9'} decorative />
+        </AuthorProfileLink>
+        <div className="min-w-0 flex-1">
+          <CommentContent comment={comment} showAuthorRole={isRoot} deletion={deletion} />
+          {!comment.deleted && (
+            <ReplyComposer comment={comment} actions={replyActions} onSent={isRoot ? undefined : () => setRepliesOpen(true)} />
+          )}
+          {isRoot && branch}
+        </div>
+      </div>
+      {!isRoot && branch}
+    </div>
+  );
+}
+
+function ReplyComposer({ comment, actions, onSent }: {
+  comment: CommentResponseDto;
+  actions: ReplyActions;
+  onSent?: () => void;
+}) {
+  const { replyingToCommentId, setReplyingToCommentId, createComment, isCreating } = actions;
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const formId = useId();
+  const active = replyingToCommentId === comment.commentId;
+  const label = `Trả lời ${comment.author?.fullName || 'người dùng SQB'}`;
+  const errorId = `${formId}-error`;
+
+  async function submit(event: React.SubmitEvent<HTMLFormElement>) {
+    const content = draft.trim();
+    if (isCreating || !content) return;
+    const form = event.currentTarget;
+    setError(undefined);
+    try {
+      await createComment({ content, parentCommentId: comment.commentId });
+      setDraft('');
+      setReplyingToCommentId((id) => id === comment.commentId ? null : id);
+      onSent?.();
+      if (form.contains(document.activeElement)) trigger.current?.focus();
+    } catch (failure) {
+      setError(getActionErrorMessage(failure, 'Không thể gửi phản hồi. Hãy thử lại.'));
+    }
+  }
+
+  return (
+    <>
+      <Button ref={trigger} type="button" variant="ghost" className="min-h-11 px-1 font-medium text-muted-foreground hover:text-primary"
+        aria-expanded={active} aria-controls={active ? formId : undefined}
+        onClick={() => setReplyingToCommentId(active ? null : comment.commentId)}>
+        Trả lời
+      </Button>
+      {active && (
+        <Form id={formId} className="mt-2 space-y-2" onSubmit={submit} onKeyDown={(event) => {
+          if (event.key !== 'Escape' || isCreating) return;
+          event.stopPropagation();
+          setReplyingToCommentId(null);
+          trigger.current?.focus();
+        }}>
+          <div className="flex items-center gap-2">
+            <CornerDownRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+            <input type="text" autoFocus aria-label={label} aria-describedby={error ? errorId : undefined}
+              placeholder={`${label}…`} value={draft} readOnly={isCreating} onChange={(event) => setDraft(event.target.value)}
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-input bg-surface-subtle px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-primary" />
+            <Button type="submit" size="icon" className="size-11"
+              aria-label={isCreating ? 'Đang gửi phản hồi…' : 'Gửi phản hồi'} aria-busy={isCreating}
+              disabled={isCreating || !draft.trim()} focusableWhenDisabled={isCreating}>
+              {isCreating ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
+                : <Send className="size-4" aria-hidden="true" />}
+            </Button>
+          </div>
+          <ActionError id={errorId} message={error} />
+        </Form>
+      )}
+    </>
+  );
+}
+
+interface CommentRepliesProps extends CommentRowProps {
+  open: boolean;
+  setOpen: (open: boolean) => void;
 }
 
 function CommentReplies(props: CommentRepliesProps) {
   const previews = props.comment.replies ?? [];
   const total = props.comment.replyCount ?? previews.length;
   const hasMore = props.comment.hasMoreReplies ?? total > previews.length;
-  if (!hasMore && previews.length === 0) return null;
+  if (!props.open && !hasMore && previews.length === 0) return null;
 
   return <ReplyThread {...props} previews={previews} total={total} hasMore={hasMore} />;
 }
 
-function ReplyThread({ comment, targetType, targetId, deletion, depth = 0, previews, total, hasMore }: CommentRepliesProps & {
+function ReplyThread({ comment, targetType, targetId, deletion, depth, replyActions, open, setOpen, previews, total, hasMore }: CommentRepliesProps & {
   previews: CommentResponseDto[];
   total: number;
   hasMore: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const query = useCommentReplies(targetType, targetId, comment.commentId, open);
@@ -341,17 +344,8 @@ function ReplyThread({ comment, targetType, targetId, deletion, depth = 0, previ
       <div id={listId} ref={listRef}
         className={open && depth === 0 ? 'max-h-64 space-y-3 overflow-y-auto overscroll-auto pr-1' : 'space-y-3'}>
         {replies.map((reply) => (
-          <div key={reply.commentId}>
-            <div className="flex items-start gap-2">
-              <AuthorProfileLink userId={reply.author?.userId} name={reply.author?.fullName} className="grid size-11 shrink-0 place-items-center rounded-full">
-                <UserAvatar avatarUrl={reply.author?.avatarUrl} name={reply.author?.fullName} decorative className="size-9" />
-              </AuthorProfileLink>
-              <div className="min-w-0 flex-1">
-                <CommentContent comment={reply} deletion={deletion} />
-              </div>
-            </div>
-            <CommentReplies comment={reply} targetType={targetType} targetId={targetId} deletion={deletion} depth={depth + 1} />
-          </div>
+          <CommentRow key={reply.commentId} comment={reply} targetType={targetType} targetId={targetId}
+            deletion={deletion} depth={depth + 1} replyActions={replyActions} />
         ))}
         {open && query.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải phản hồi…</p>}
         {open && query.isLoadingError && (
