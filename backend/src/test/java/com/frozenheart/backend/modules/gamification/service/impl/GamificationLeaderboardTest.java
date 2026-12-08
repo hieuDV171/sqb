@@ -1,11 +1,13 @@
 package com.frozenheart.backend.modules.gamification.service.impl;
 
+import com.jayway.jsonpath.JsonPath;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.session.Semester;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.util.AnonymizerUtil;
 import com.frozenheart.backend.core.util.RedisKeyUtil;
+import com.frozenheart.backend.modules.gamification.controller.GamificationController;
 import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
 import com.frozenheart.backend.modules.search.service.UserDirectorySearch;
 import com.frozenheart.backend.modules.session.service.CurrentSemesterService;
@@ -25,17 +27,23 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class GamificationLeaderboardTest {
@@ -113,17 +121,17 @@ class GamificationLeaderboardTest {
         assertEquals(70L, response.entries().getFirst().userId());
         assertEquals(27, response.entries().getFirst().rank());
         assertEquals(18d, response.entries().getFirst().totalPoints());
-        assertNull(response.nextCursor());
+        assertNull(response.after());
         verify(userProfileRepository).findAllById(List.of(70L));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchContinuesAfterTheLastConsumedCandidateAndKeepsTheEleventhMatch() {
+    void searchContinuesAfterTheLastConsumedCandidateAndKeepsTheEleventhMatch() throws Exception {
         when(currentSemesterService.findCurrentSemester()).thenReturn(Semester.builder().id(12L).build());
         when(redisTemplate.hasKey(SUBJECT_KEY)).thenReturn(true);
         var candidates = LongStream.rangeClosed(1, 12)
-                .mapToObj(id -> new UserDirectorySearch.Match(id, 25 - id)).toList();
+                .mapToObj(id -> new UserDirectorySearch.Match(id, 10)).toList();
         List<Object> ranksAndScores = new ArrayList<>();
         for (long id = 1; id <= 12; id++) {
             ranksAndScores.add(id == 11 ? null : id + 19);
@@ -134,13 +142,21 @@ class GamificationLeaderboardTest {
         when(redisTemplate.executePipelined(any(RedisCallback.class)))
                 .thenReturn(ranksAndScores).thenReturn(List.of(31L, 1800d));
 
-        var first = service.searchLeaderboard(LeaderboardPeriod.SUBJECT, 19L, "nguyen minh", null);
-        assertEquals(10, first.entries().size());
-        assertNotNull(first.nextCursor());
-        var next = service.searchLeaderboard(LeaderboardPeriod.SUBJECT, 19L, "nguyen minh", first.nextCursor());
-        assertEquals(1, next.entries().size());
-        assertEquals(12L, next.entries().getFirst().userId());
-        assertNull(next.nextCursor());
+        var mvc = MockMvcBuilders.standaloneSetup(new GamificationController(service)).build();
+        String endpoint = "/games/leaderboard/search";
+        var first = mvc.perform(get(endpoint).param("period", "SUBJECT").param("subject_id", "19")
+                        .param("q", "nguyen minh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.entries[*].rank").value(equalTo(IntStream.rangeClosed(21, 30).boxed().toList())))
+                .andExpect(jsonPath("$.data.after").isNotEmpty())
+                .andReturn();
+
+        String after = JsonPath.read(first.getResponse().getContentAsString(), "$.data.after");
+        mvc.perform(get(endpoint).param("period", "SUBJECT").param("subject_id", "19")
+                        .param("q", "nguyen minh").param("after", after))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.entries[*].rank").value(equalTo(List.of(32))))
+                .andExpect(jsonPath("$.data.after").doesNotExist());
     }
 
     @Test

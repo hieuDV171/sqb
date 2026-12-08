@@ -37,7 +37,7 @@ export interface LeaderboardResponse {
 
 export interface LeaderboardSearchResponse {
   entries: LeaderboardEntryDto[];
-  nextCursor?: string;
+  after?: string | null;
 }
 
 export interface CheckInResponse {

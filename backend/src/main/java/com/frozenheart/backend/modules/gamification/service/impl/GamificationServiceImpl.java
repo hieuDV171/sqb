@@ -1288,6 +1288,7 @@ public class GamificationServiceImpl implements GamificationService {
                 Object rank = ranksAndScores.get(consumed * 2);
                 Object score = ranksAndScores.get(consumed * 2 + 1);
                 if (rank instanceof Number && score instanceof Number && matches.size() == LEADERBOARD_SEARCH_SIZE) {
+                    // Keep this match for the next page by leaving the cursor at the last consumed candidate.
                     foundNextMatch = true;
                     break;
                 }
@@ -1307,11 +1308,11 @@ public class GamificationServiceImpl implements GamificationService {
         List<LeaderboardEntryDto> entries = matches.stream()
                 .map(match -> leaderboardEntry(match.userId(), match.rank(), match.score(), profiles.get(match.userId()), currentUserId))
                 .toList();
-        String next = hasMoreCandidates && after != null
+        String nextAfter = hasMoreCandidates && after != null
                 ? Base64.getUrlEncoder().withoutPadding()
                         .encodeToString((after.score() + ":" + after.userId()).getBytes(StandardCharsets.UTF_8))
                 : null;
-        return new LeaderboardSearchResponse(entries, next);
+        return new LeaderboardSearchResponse(entries, nextAfter);
     }
 
     private record RankedSearchUser(long userId, long rank, double score) {}

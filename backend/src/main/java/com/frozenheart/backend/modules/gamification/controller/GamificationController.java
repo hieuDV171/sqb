@@ -181,8 +181,9 @@ public class GamificationController {
             @RequestParam(defaultValue = "SEMESTER") LeaderboardPeriod period,
             @RequestParam(required = false, name = "subject_id") Long subjectId,
             @RequestParam(name = "q") String keyword,
-            @RequestParam(required = false) String cursor) {
-        return ResponseEntity.ok(GlobalResponse.success(gamificationService.searchLeaderboard(period, subjectId, keyword, cursor)));
+            @Parameter(description = "Tiếp tục tìm sau mốc data.after từ phản hồi trước")
+            @RequestParam(name = "after", required = false) String after) {
+        return ResponseEntity.ok(GlobalResponse.success(gamificationService.searchLeaderboard(period, subjectId, keyword, after)));
     }
 
     @Operation(summary = "Lấy trạng thái điểm danh hôm nay của người dùng", description = "Kiểm tra xem người dùng hiện tại đã điểm danh hôm nay chưa và số ngày chuỗi liên tiếp (Streak).")

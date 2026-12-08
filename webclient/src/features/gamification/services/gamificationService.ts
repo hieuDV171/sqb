@@ -61,7 +61,7 @@ export const gamificationService = {
     period: LeaderboardPeriod;
     subjectId?: number;
     q: string;
-    cursor?: string;
+    after?: string;
   }, signal?: AbortSignal): Promise<GlobalResponse<LeaderboardSearchResponse>> => {
     return axiosClient.get<unknown, GlobalResponse<LeaderboardSearchResponse>>('/games/leaderboard/search', {
       params,

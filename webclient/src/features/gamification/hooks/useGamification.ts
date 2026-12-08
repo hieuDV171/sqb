@@ -95,10 +95,10 @@ export function useLeaderboardSearch(period: LeaderboardPeriod, subjectId: numbe
     enabled: Boolean(q) && (period !== 'SUBJECT' || subjectId !== undefined),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
-      const response = await gamificationService.searchLeaderboard({ period, subjectId, q, cursor: pageParam }, signal);
+      const response = await gamificationService.searchLeaderboard({ period, subjectId, q, after: pageParam }, signal);
       return response.data;
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (lastPage) => lastPage.after ?? undefined,
   });
 }
 
