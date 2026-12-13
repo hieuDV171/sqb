@@ -26,6 +26,8 @@ export function EditComment({ comment, onClose }: { comment: CommentResponseDto;
           current && { ...current, pages: current.pages.map((page) => ({ ...page, items: updateList(page.items) })) },
         );
       }
+      queryClient.setQueriesData<CommentResponseDto[]>({ queryKey: ['comment-context', ...target] },
+        current => current && updateList(current));
       if (comment.targetType === 'QUESTION') {
         queryClient.setQueryData<CommentResponseDto[]>(['questionComments', comment.targetId], (current) =>
           current && updateList(current),

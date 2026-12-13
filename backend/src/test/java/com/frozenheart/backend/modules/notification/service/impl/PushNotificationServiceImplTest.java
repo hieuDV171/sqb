@@ -4,6 +4,8 @@ import com.frozenheart.backend.core.dto.event.PushNotificationEvent.Delivery;
 import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
 import com.frozenheart.backend.core.entity.user.User;
+import com.frozenheart.backend.core.entity.user.UserPushSetting;
+import com.frozenheart.backend.core.entity.user.PushPreferences;
 import com.frozenheart.backend.core.entity.user.UserDevice;
 import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
 import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
@@ -27,6 +29,34 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PushNotificationServiceImplTest {
+    @Test
+    void socialDeliveryRequiresExplicitConsentPerKind() throws Exception {
+        var devices = mock(UserDeviceRepository.class);
+        var firebase = mock(FirebaseMessaging.class);
+        var settings = mock(UserPushSettingRepository.class);
+        var service = new PushNotificationServiceImpl(devices, settings, mock(UserProfileRepository.class),
+                Optional.of(firebase));
+        var preferences = PushPreferences.createDefault();
+        when(settings.findAllById(List.of(1L))).thenReturn(List.of(UserPushSetting.builder()
+                .userId(1L).preferences(preferences).build()));
+        when(devices.findActiveDevicesByUserIds(List.of(1L))).thenReturn(List.of(UserDevice.builder()
+                .user(User.builder().id(1L).build()).fid("test-fid").isActive(true).build()));
+        when(firebase.sendEachForMulticast(any())).thenReturn(mock(BatchResponse.class));
+        var batch = List.of(new Delivery(1L, 1L, "SQB", "Lời mời", null, null, null, "/friends?tab=received"),
+                new Delivery(2L, 1L, "SQB", "Phản hồi", null, null, null, "/posts/1?commentId=23"));
+        service.sendPushBatch(batch, PushNotificationType.SOCIAL);
+        verify(firebase, times(0)).sendEachForMulticast(any());
+        preferences.setReplies(true);
+        service.sendPushBatch(batch, PushNotificationType.SOCIAL);
+        var sent = ArgumentCaptor.forClass(MulticastMessage.class);
+        verify(firebase).sendEachForMulticast(sent.capture());
+        var payload = (Map<?, ?>) ReflectionTestUtils.getField(sent.getValue(), "data");
+        assertEquals("2", payload.get("notificationId"));
+        preferences.setPushEnabled(false);
+        service.sendPushBatch(batch, PushNotificationType.SOCIAL);
+        verify(firebase).sendEachForMulticast(any());
+    }
+
 
     @Test
     void includesExactNotificationInTargetUrlForOlderWorkers() throws Exception {

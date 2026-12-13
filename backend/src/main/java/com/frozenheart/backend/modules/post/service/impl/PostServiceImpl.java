@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.post.service.impl;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.entity.media.MediaItem;
 import com.frozenheart.backend.core.entity.media.MediaType;
@@ -241,6 +243,7 @@ public class PostServiceImpl implements PostService {
         post.setUpdatedAt(Instant.now());
 
         Post updated = postRepository.save(post);
+        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("POST", post.getId()));
         eventPublisher
                 .publishEvent(EntitySearchSyncEvent.upsert(EntitySearchSyncEvent.EntityType.POST, updated.getId()));
 
@@ -293,6 +296,7 @@ public class PostServiceImpl implements PostService {
         List<String> mediaKeysToDelete = extractMediaKeys(post.getMediaUrls());
 
         post.setDeletedAt(Instant.now());
+        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("POST", id));
         post.setContent("Bài viết này đã bị xóa");
         post.setMediaUrls(null);
 

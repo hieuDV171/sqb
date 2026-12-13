@@ -16,6 +16,9 @@ export interface UpdateCommentRequest {
 }
 
 export const commentService = {
+  getContext: (commentId: number, signal: AbortSignal) =>
+    axiosClient.get<unknown, GlobalResponse<CommentResponseDto[]>>(`/comments/${commentId}/context`, { signal }),
+
   /**
    * Tạo bình luận mới cho bài viết hoặc trả lời một bình luận khác
    * POST /api/v1/comments

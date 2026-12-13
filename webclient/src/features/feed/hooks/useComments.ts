@@ -94,7 +94,7 @@ export function useComments(targetType: 'POST' | 'COMMENT' | 'SESSION', targetId
     onSuccess: async (_response, _commentId, session) => {
       if (!session || session.userId !== useAuthStore.getState().user?.id || session.marker !== getAuthEventMarker()) return;
 
-      const relatedKeys = [queryKey, ['comment-replies', targetType, targetId]];
+      const relatedKeys = [queryKey, ['comment-context', targetType, targetId], ['comment-replies', targetType, targetId]];
       if (targetType === 'POST') {
         relatedKeys.push(['post-detail', targetId], ['lecture-videos'], ['profile-posts']);
       } else if (targetType === 'SESSION') {

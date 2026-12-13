@@ -56,7 +56,7 @@ class SessionDiscussionTest {
         authentication.setDetails(JwtPayload.builder().userId(viewer.getId()).build());
         SecurityContextHolder.getContext().setAuthentication(authentication);
         var validator = new InteractionTargetValidator(null, sessions, null);
-        service = new CommentServiceImpl(comments, users, profiles, validator, media, counters, events);
+        service = new CommentServiceImpl(comments, users, profiles, validator, media, counters, events, null);
     }
 
     @AfterEach

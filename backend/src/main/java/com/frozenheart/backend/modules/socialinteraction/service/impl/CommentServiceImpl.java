@@ -1,5 +1,8 @@
 package com.frozenheart.backend.modules.socialinteraction.service.impl;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -45,6 +48,22 @@ public class CommentServiceImpl implements CommentService {
     private final MediaService mediaService;
     private final CounterMetricsService counterMetricsService;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationInbox inbox;
+
+    @Override
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public List<CommentResponseDto> context(Long commentId) {
+        long viewer = JwtPayload.getCurrentUserPayload().getUserId();
+        if (!inbox.canOpen(viewer, commentId)) {
+            throw new AppException(ResponseCode.RESOURCE_NOT_FOUND);
+        }
+        List<Long> ids = commentRepository.contextIds(commentId, viewer);
+        var rows = commentRepository.contextRows(ids);
+        var profiles = loadProfiles(rows.stream());
+        var byId = rows.stream().collect(Collectors.toMap(Comment::getId, c -> c));
+        return ids.stream().map(byId::get)
+                .map(c -> mapToCommentResponseDto(c, profiles, 0, false, null)).toList();
+    }
 
     private static final int MAX_PREVIEW_REPLIES = 3;
 
@@ -95,6 +114,7 @@ public class CommentServiceImpl implements CommentService {
                 .build();
 
         Comment saved = commentRepository.save(comment);
+        eventPublisher.publishEvent(new SocialNotifications.CommentCreated(saved));
 
         // Increment target comment counter
         incrementTargetCommentCounter(request.getTargetType(), request.getTargetId(), 1);
@@ -281,6 +301,7 @@ public class CommentServiceImpl implements CommentService {
                 : Collections.emptyList();
 
         comment.setDeletedAt(Instant.now());
+        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("COMMENT", commentId));
         comment.setContent("Bình luận này đã bị xóa");
         comment.setMediaUrls(null);
 

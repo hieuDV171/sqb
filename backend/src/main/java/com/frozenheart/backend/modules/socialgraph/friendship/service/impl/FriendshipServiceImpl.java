@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.socialgraph.friendship.service.impl;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -42,6 +44,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         private final CounterMetricsService counterMetricsService;
         private final FollowService followService;
         private final BadgeService badgeService;
+        private final SocialNotifications notifications;
 
         @Override
         @Transactional
@@ -54,11 +57,6 @@ public class FriendshipServiceImpl implements FriendshipService {
                                         "Không thể gửi lời mời kết bạn cho chính mình");
                 }
 
-                if (blockRepository.isBlockedBetween(requesterId, addresseeId)) {
-                        throw new AppException(ResponseCode.USER_IS_BLOCKED,
-                                        "Không thể tương tác do mối quan hệ bị chặn");
-                }
-
                 User requester = userRepository.findById(requesterId)
                                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
                 User addressee = userRepository.findById(addresseeId)
@@ -67,6 +65,12 @@ public class FriendshipServiceImpl implements FriendshipService {
                 if (requester.getRole() != addressee.getRole()) {
                         throw new AppException(ResponseCode.ACTION_NOT_ALLOWED,
                                         "Chỉ hai tài khoản cùng vai trò mới có thể kết bạn");
+                }
+
+                friendshipRepository.lockPair(requesterId, addresseeId);
+                if (blockRepository.isBlockedBetween(requesterId, addresseeId)) {
+                        throw new AppException(ResponseCode.USER_IS_BLOCKED,
+                                        "Không thể tương tác do mối quan hệ bị chặn");
                 }
 
                 Optional<Friendship> existingOpt = friendshipRepository.findFriendshipsBetweenForUpdate(requesterId,
@@ -104,6 +108,7 @@ public class FriendshipServiceImpl implements FriendshipService {
                                 .build();
 
                 Friendship saved = friendshipRepository.save(newFriendship);
+                notifications.requested(saved);
 
                 // Tự động follow addressee khi gửi lời mời kết bạn (nếu chưa follow)
                 followService.followUser(addresseeId);
@@ -149,6 +154,7 @@ public class FriendshipServiceImpl implements FriendshipService {
                 friendship.setStatus(FriendshipStatus.ACCEPTED);
                 friendship.setAcceptedAt(Instant.now());
                 Friendship saved = friendshipRepository.save(friendship);
+                notifications.accepted(saved);
 
                 User receiver = saved.getReceiver();
                 User sender = saved.getSender();
@@ -177,6 +183,7 @@ public class FriendshipServiceImpl implements FriendshipService {
 
                 // Xóa hẳn bản ghi PENDING khỏi DB (không giảm friendsCount vì chưa bao giờ là
                 // ACCEPTED)
+                notifications.withdraw(friendship);
                 friendshipRepository.delete(friendship);
         }
 
@@ -195,6 +202,7 @@ public class FriendshipServiceImpl implements FriendshipService {
                 if (friendship.getStatus() != FriendshipStatus.PENDING) {
                         throw new AppException(ResponseCode.RESOURCE_NOT_FOUND, "Lời mời không còn chờ phản hồi");
                 }
+                notifications.withdraw(friendship);
                 friendshipRepository.delete(friendship);
         }
 
@@ -215,6 +223,7 @@ public class FriendshipServiceImpl implements FriendshipService {
                 counterMetricsService.incrementFriendsCount(currentUserId, -1);
                 counterMetricsService.incrementFriendsCount(friendId, -1);
 
+                notifications.relationshipChanged(currentUserId, friendId);
                 friendshipRepository.delete(friendship);
         }
 

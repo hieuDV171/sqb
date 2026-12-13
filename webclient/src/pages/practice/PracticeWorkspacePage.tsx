@@ -14,7 +14,10 @@ export function PracticeWorkspacePage() {
   function setDiscussionOpen(open: boolean) {
     const params = new URLSearchParams(searchParams);
     if (open) params.set('discussion', 'session');
-    else params.delete('discussion');
+    else {
+      params.delete('discussion');
+      params.delete('commentId');
+    }
     setSearchParams(params, { replace: true, state, preventScrollReset: true });
   }
 
@@ -23,6 +26,8 @@ export function PracticeWorkspacePage() {
       key={`${sessionId}:${questionId}`}
       numericSessionId={Number(sessionId)}
       initialQuestionId={questionId}
+      openQuestionDiscussion={searchParams.get('discussion') === 'question'}
+      closeQuestionDiscussion={() => setDiscussionOpen(false)}
       isSessionDiscussionOpen={searchParams.get('discussion') === 'session'}
       onSessionDiscussionChange={setDiscussionOpen}
       returnTo={returnTo}

@@ -1,3 +1,6 @@
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { commentService } from '../services/commentService';
 import { Form } from '@/components/ui/form';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import type { CommentResponseDto } from '../types/post.types';
@@ -27,6 +30,7 @@ interface CommentSectionProps {
 }
 
 export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targetId }) => {
+  const [search, setSearch] = useSearchParams();
   const { user } = useAuthStore();
   const avatarName = useCurrentUserAvatarName(user);
   const {
@@ -74,6 +78,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
     try {
       setCommentError(undefined);
       await createComment({ content: inputContent.trim(), mediaUrl: commentMediaUrl || undefined });
+      if (search.has('commentId')) {
+        const next = new URLSearchParams(search);
+        next.delete('commentId');
+        setSearch(next, { replace: true, preventScrollReset: true });
+      }
       setInputContent('');
       setCommentMediaUrl(null);
     } catch (failure) {
@@ -171,7 +180,9 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ targetType, targ
 
           <ActionError message={commentError} className="mb-4" />
           {/* 2. Comments List */}
-          {isLoading ? (
+          {search.has('commentId') ? (
+            <LinkedComment targetId={targetId} targetType={targetType} deletion={deletion} replyActions={replyActions} />
+          ) : isLoading ? (
               <div className="space-y-4 py-2" role="status">
                   <span className="sr-only">Đang tải bình luận</span>
                   {[0, 1].map((item) => (
@@ -215,6 +226,65 @@ interface CommentRowProps extends CommentSectionProps {
   replyActions: ReplyActions;
 }
 
+export function LinkedComment({ targetId, targetType, deletion, replyActions }: {
+  targetId: number;
+  targetType: string;
+  deletion?: CommentDeletion;
+  replyActions?: ReplyActions;
+}) {
+  const [params, setParams] = useSearchParams();
+  const id = Number(params.get('commentId'));
+  const valid = Number.isSafeInteger(id) && id > 0;
+  const context = useQuery({
+    queryKey: ['comment-context', targetType, targetId, id],
+    enabled: valid,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await commentService.getContext(id, signal);
+      if (!data?.length || data.at(-1)?.commentId !== id ||
+          data.some(row => row.targetType !== targetType || row.targetId !== targetId)) {
+        throw new Error('Bình luận không thuộc cuộc thảo luận này.');
+      }
+      return data;
+    },
+  });
+  function select(commentId?: number) {
+    const next = new URLSearchParams(params);
+    if (commentId) next.set('commentId', String(commentId));
+    else next.delete('commentId');
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+
+  return (
+    <section aria-label="Bình luận từ thông báo" className="space-y-3">
+      <Button type="button" variant="outline" onClick={() => select()}>Xem tất cả bình luận</Button>
+      {context.isLoading ? <Skeleton className="h-20" /> : context.isError || !context.data ? (
+        <div role="status" className="space-y-2">
+          <p className="text-sm text-muted-foreground">Không thể mở bình luận này. Nội dung có thể đã bị ẩn hoặc xóa.</p>
+          {valid && <Button variant="ghost" onClick={() => void context.refetch()}>Thử lại</Button>}
+        </div>
+      ) : context.data.map(comment => (
+        <div key={comment.commentId} tabIndex={-1}
+          ref={comment.commentId === id ? focusLinkedComment : undefined}
+          className={comment.commentId === id
+            ? 'scroll-mt-24 rounded-xl border border-academic/40 bg-academic-soft p-3 outline-none'
+            : 'border-l-2 border-border pl-3'}>
+          <CommentContent comment={comment} deletion={deletion} />
+          {replyActions && comment.commentId === id && !comment.deleted && (
+            <ReplyComposer comment={comment} actions={replyActions} onSent={select} />
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function focusLinkedComment(node: HTMLDivElement | null) {
+  if (!node) return;
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: 'center' });
+}
+
 function CommentRow(props: CommentRowProps) {
   const { comment, deletion, depth, replyActions } = props;
   const [repliesOpen, setRepliesOpen] = useState(false);
@@ -245,7 +315,7 @@ function CommentRow(props: CommentRowProps) {
 function ReplyComposer({ comment, actions, onSent }: {
   comment: CommentResponseDto;
   actions: ReplyActions;
-  onSent?: () => void;
+  onSent?: (id?: number) => void;
 }) {
   const { replyingToCommentId, setReplyingToCommentId, createComment, isCreating } = actions;
   const [draft, setDraft] = useState('');
@@ -262,10 +332,10 @@ function ReplyComposer({ comment, actions, onSent }: {
     const form = event.currentTarget;
     setError(undefined);
     try {
-      await createComment({ content, parentCommentId: comment.commentId });
+      const result = await createComment({ content, parentCommentId: comment.commentId });
       setDraft('');
       setReplyingToCommentId((id) => id === comment.commentId ? null : id);
-      onSent?.();
+      onSent?.(result.data?.commentId);
       if (form.contains(document.activeElement)) trigger.current?.focus();
     } catch (failure) {
       setError(getActionErrorMessage(failure, 'Không thể gửi phản hồi. Hãy thử lại.'));

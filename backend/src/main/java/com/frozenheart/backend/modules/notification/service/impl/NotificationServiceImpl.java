@@ -16,8 +16,9 @@ import com.frozenheart.backend.modules.user.repository.UserPushSettingRepository
 import com.frozenheart.backend.modules.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,51 +32,59 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
+        @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:false}")
+        private boolean socialTrial;
+
         private final NotificationRepository notificationRepository;
+        private final NotificationInbox inbox;
+        private final NotificationWriter writer;
+
         private final UserProfileRepository userProfileRepository;
         private final UserPushSettingRepository userPushSettingRepository;
         private final UserRepository userRepository;
 
+        private static String displayName(UserProfile profile) {
+                return profile == null || profile.getFullName() == null || profile.getFullName().isBlank()
+                        ? "Người dùng SQB" : profile.getFullName();
+        }
+
         @Override
-        @Transactional(readOnly = true)
+        @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
         public NotificationListResponseDto getMyNotifications(Long after, Integer limit) {
                 Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
 
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
-                Pageable pageable = PageRequest.of(0, pageSize + 1);
-                Long cursor = (after != null && after > 0) ? after : null;
-
-                List<Notification> notifications = notificationRepository.findNotificationsCursor(currentUserId, cursor,
-                                pageable);
-
-                boolean hasNext = false;
-                Long nextCursor = null;
-
-                if (notifications.size() > pageSize) {
-                        hasNext = true;
-                        notifications = notifications.subList(0, pageSize);
-                        nextCursor = notifications.getLast().getId();
-                }
-
-                // Triệt tiêu N+1: Batch fetch toàn bộ UserProfile của actors
-                Set<Long> actorUserIds = notifications.stream()
+                long cursor = after != null && after > 0 ? after : Long.MAX_VALUE;
+                var page = inbox.page(currentUserId, cursor, pageSize + 1);
+                boolean hasNext = page.size() > pageSize;
+                var groups = page.subList(0, Math.min(pageSize, page.size()));
+                Long nextCursor = hasNext ? groups.getLast().id() : null;
+                List<Long> ids = groups.stream().map(NotificationInbox.Item::id).toList();
+                Map<Long, Notification> rows = ids.isEmpty() ? Map.of()
+                        : notificationRepository.findPage(currentUserId, ids).stream()
+                        .collect(Collectors.toMap(Notification::getId, row -> row));
+                Set<Long> actorUserIds = rows.values().stream()
                                 .map(Notification::getActor)
                                 .filter(Objects::nonNull)
                                 .map(User::getId)
                                 .collect(Collectors.toSet());
 
+                groups.stream().map(NotificationInbox.Item::secondActor).filter(Objects::nonNull).forEach(actorUserIds::add);
                 Map<Long, UserProfile> profileMap = actorUserIds.isEmpty() ? Map.of()
                                 : userProfileRepository.findAllById(actorUserIds).stream()
                                                 .collect(Collectors.toMap(UserProfile::getUserId, p -> p));
 
-                List<NotificationDto> items = notifications.stream().map(n -> {
+                List<NotificationDto> items = groups.stream().filter(group -> rows.containsKey(group.id())).map(group -> {
+                        Notification n = rows.get(group.id());
+                        var metadata = n.getMetadata();
+                        boolean social = metadata != null && metadata.getBucket() != null;
                         User actor = n.getActor();
                         UserSummaryDto actorSummary = null;
                         if (actor != null) {
                                 UserProfile profile = profileMap.get(actor.getId());
                                 actorSummary = UserSummaryDto.builder()
                                                 .userId(actor.getId())
-                                                .fullName(profile != null ? profile.getFullName() : actor.getEmail())
+                                                .fullName(displayName(profile))
                                                 .avatarUrl(profile != null ? profile.getAvatarUrl() : null)
                                                 .frameUrl(profile != null ? profile.getAvatarFrameUrl() : null)
                                                 .build();
@@ -87,21 +96,29 @@ public class NotificationServiceImpl implements NotificationService {
                                         .url(n.getTargetUrl())
                                         .build();
 
+                        String title = n.getTitle();
+                        if (social && actorSummary != null) {
+                                metadata = com.frozenheart.backend.core.entity.notification.NotificationMetadata.builder()
+                                        .source(metadata.getSource()).parentCommentId(metadata.getParentCommentId())
+                                        .actorCount(group.actors()).eventCount(group.events()).build();
+                                String second = group.secondActor() == null ? "" : displayName(profileMap.get(group.secondActor()));
+                                title = SocialNotifications.title(n, group.actors(), actorSummary.getFullName(), second);
+                        }
                         return NotificationDto.builder()
                                         .notificationId(n.getId())
                                         .type(n.getType())
-                                        .title(n.getTitle())
+                                        .title(title)
                                         .body(n.getBody())
                                         .iconUrl(n.getIconUrl())
                                         .readAt(n.getReadAt())
                                         .createdAt(n.getCreadtedAt())
                                         .target(target)
                                         .actor(actorSummary)
-                                        .metadata(n.getMetadata())
+                                        .metadata(metadata)
                                         .build();
                 }).collect(Collectors.toList());
 
-                int unreadCount = notificationRepository.countUnreadNotifications(currentUserId);
+                int unreadCount = inbox.unread(currentUserId);
 
                 CursorPaginationDto pagination = CursorPaginationDto.builder()
                                 .after(nextCursor)
@@ -120,6 +137,7 @@ public class NotificationServiceImpl implements NotificationService {
         public ReadNotificationResponseDto markNotificationAsRead(Long notificationId) {
                 Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
 
+                inbox.lockReader(currentUserId);
                 Notification notification = notificationRepository.findById(notificationId)
                                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND,
                                                 "Thông báo không tồn tại"));
@@ -131,11 +149,12 @@ public class NotificationServiceImpl implements NotificationService {
                 Instant readAt = notification.getReadAt();
                 if (readAt == null) {
                         readAt = Instant.now();
-                        notification.setReadAt(readAt);
-                        notificationRepository.save(notification);
+                        var metadata = notification.getMetadata();
+                        inbox.readThrough(currentUserId, notificationId, metadata == null ? null : metadata.getBucket(), readAt);
+                        writer.changed(List.of(currentUserId));
                 }
 
-                int unreadCount = notificationRepository.countUnreadNotifications(currentUserId);
+                int unreadCount = inbox.unread(currentUserId);
 
                 return ReadNotificationResponseDto.builder()
                                 .notificationId(notification.getId())
@@ -149,7 +168,9 @@ public class NotificationServiceImpl implements NotificationService {
         @Transactional
         public void markAllNotificationsAsRead() {
                 Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                inbox.lockReader(currentUserId);
                 notificationRepository.markAllAsRead(currentUserId, Instant.now());
+                writer.changed(List.of(currentUserId));
         }
 
         @Override
@@ -205,6 +226,10 @@ public class NotificationServiceImpl implements NotificationService {
 
                 PushPreferences preferences = PushPreferences.builder()
                                 .pushEnabled(request.isPushEnabled())
+                                .replies(request.getReplies() != null ? request.getReplies()
+                                        : setting.getPreferences() != null && setting.getPreferences().isReplies())
+                                .invitations(request.getInvitations() != null ? request.getInvitations()
+                                        : setting.getPreferences() != null && setting.getPreferences().isInvitations())
                                 .categories(categories)
                                 .quietHour(quietHour)
                                 .soundEnabled(request.isSoundEnabled())
@@ -256,6 +281,9 @@ public class NotificationServiceImpl implements NotificationService {
 
                 return PushSettingsResponseDto.builder()
                                 .pushEnabled(prefs.isPushEnabled())
+                                .socialTrial(socialTrial)
+                                .invitations(prefs.isInvitations())
+                                .replies(prefs.isReplies())
                                 .categories(categories)
                                 .quietHours(quietHoursDto)
                                 .soundEnabled(prefs.isSoundEnabled())

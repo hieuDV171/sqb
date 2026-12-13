@@ -1,3 +1,5 @@
+import { LinkedComment } from '@/features/feed/components/CommentSection';
+import { useSearchParams } from 'react-router-dom';
 import { Form } from '@/components/ui/form';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -26,6 +28,7 @@ export const QuestionDiscussionModal: React.FC<QuestionDiscussionModalProps> = (
   isOpen,
   onClose,
 }) => {
+  const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const [commentText, setCommentText] = useState('');
 
@@ -120,7 +123,9 @@ export const QuestionDiscussionModal: React.FC<QuestionDiscussionModalProps> = (
 
         {/* Comment list */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {isLoading ? (
+          {questionId && params.has('commentId') && Number(params.get('questionId')) === questionId ? (
+            <LinkedComment targetId={questionId} targetType="QUESTION" />
+          ) : isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center space-y-2">
               <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
               <p className="text-xs text-slate-400">Đang tải các bình luận...</p>

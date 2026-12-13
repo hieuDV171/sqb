@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.socialgraph.friendship.service.impl;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
@@ -45,6 +47,7 @@ class FriendshipServiceImplTest {
     @Mock FollowService followService;
     @Mock CounterMetricsService counterMetricsService;
     @Mock BadgeService badgeService;
+    @Mock SocialNotifications notifications;
     @InjectMocks FriendshipServiceImpl service;
 
     @AfterEach
@@ -61,6 +64,7 @@ class FriendshipServiceImplTest {
         service.cancelSentRequest(2L);
 
         verify(repository).delete(row);
+        verify(notifications).withdraw(row);
         verifyNoInteractions(followService);
     }
 
@@ -113,6 +117,7 @@ class FriendshipServiceImplTest {
         var response = service.sendFriendRequest(request);
 
         assertEquals(FriendshipStatus.PENDING, response.getStatus());
+        verify(notifications).requested(any(Friendship.class));
         verify(followService).followUser(2L);
     }
 
@@ -130,6 +135,8 @@ class FriendshipServiceImplTest {
         var response = service.acceptFriendRequest(request);
 
         assertEquals(FriendshipStatus.ACCEPTED, response.getStatus());
+        verify(notifications).accepted(row);
+        verify(notifications, never()).requested(any(Friendship.class));
         verify(followService).followUser(1L);
     }
 
@@ -151,6 +158,8 @@ class FriendshipServiceImplTest {
         var response = service.sendFriendRequest(request);
 
         assertEquals(FriendshipStatus.ACCEPTED, response.getStatus());
+        verify(notifications).accepted(row);
+        verify(notifications, never()).requested(any(Friendship.class));
         verify(counterMetricsService).incrementFriendsCount(sender.getId(), 1);
         verify(counterMetricsService).incrementFriendsCount(receiver.getId(), 1);
         verify(badgeService).checkAndGrantBadges(sender, BadgeTriggerEvent.ACCEPTED_FRIENDS, null);

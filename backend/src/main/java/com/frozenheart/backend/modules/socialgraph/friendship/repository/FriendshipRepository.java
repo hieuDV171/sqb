@@ -21,6 +21,9 @@ import java.util.Set;
 @Repository
 public interface FriendshipRepository extends JpaRepository<Friendship, FriendshipId> {
 
+  @Query(value = "SELECT id FROM users WHERE id IN (:first, :second) ORDER BY id FOR NO KEY UPDATE", nativeQuery = true)
+  List<Long> lockPair(@Param("first") long first, @Param("second") long second);
+
   @Query("""
       SELECT f
       FROM Friendship f

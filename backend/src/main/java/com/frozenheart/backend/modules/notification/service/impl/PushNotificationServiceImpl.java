@@ -75,6 +75,12 @@ public class PushNotificationServiceImpl implements PushNotificationService {
 
         List<UserDevice> invalidDevices = new ArrayList<>();
         for (Delivery delivery : deliveries) {
+            if (pushType == PushNotificationType.SOCIAL) {
+                UserPushSetting setting = settingsMap.get(delivery.userId());
+                PushPreferences prefs = setting == null ? null : setting.getPreferences();
+                boolean invitation = "/friends?tab=received".equals(delivery.targetUrl());
+                if (prefs == null || !(invitation ? prefs.isInvitations() : prefs.isReplies())) continue;
+            }
             List<UserDevice> devices = devicesByUser.getOrDefault(delivery.userId(), List.of());
             Map<String, UserDevice> devicesByFid = devices.stream()
                     .filter(UserDevice::isActive)

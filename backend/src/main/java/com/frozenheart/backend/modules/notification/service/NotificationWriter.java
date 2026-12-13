@@ -64,6 +64,10 @@ public class NotificationWriter {
         eventPublisher.publishEvent(new NotificationsCreated(receiverIds));
     }
 
+    public void changed(List<Long> receivers) {
+        if (!receivers.isEmpty()) eventPublisher.publishEvent(new NotificationsCreated(receivers));
+    }
+
     @TransactionalEventListener
     public void notifyRecipients(NotificationsCreated event) {
         for (Long receiverId : event.receiverIds()) {

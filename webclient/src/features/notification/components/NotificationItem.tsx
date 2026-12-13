@@ -27,11 +27,13 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
 
   const getIconAndStyle = (type: NotificationType) => {
     switch (type) {
+      case 'FRIEND_ACCEPTED':
       case 'FRIEND_REQUEST':
         return {
           icon: UserPlus,
           bg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
         };
+      case 'COMMENT_REPLY':
       case 'NEW_COMMENT':
         return {
           icon: MessageSquare,
@@ -144,7 +146,7 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
       <span className="relative shrink-0 mt-0.5">
         {notification.actor ? (
           <UserAvatar
-            name={notification.actor.fullName || notification.actor.username}
+            name={notification.actor.fullName || 'Người dùng SQB'}
             avatarUrl={notification.actor.avatarUrl}
             className="border border-border" decorative
           />
@@ -169,9 +171,9 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
         <span className="block break-words text-sm font-semibold leading-snug text-foreground">
           {notification.title}
         </span>
-        <span className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground">
+        {notification.body && <span className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground">
           {notification.body}
-        </span>
+        </span>}
         <span className="mt-1.5 block text-xs text-muted-foreground">
           {formatRelativeTime(notification.createdAt)}
         </span>

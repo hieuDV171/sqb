@@ -28,6 +28,8 @@ import { StudyHeader } from '@/components/layout/StudyHeader';
 interface PracticeWorkspaceProps {
   numericSessionId: number;
   initialQuestionId: number;
+  openQuestionDiscussion: boolean;
+  closeQuestionDiscussion: () => void;
   isSessionDiscussionOpen: boolean;
   onSessionDiscussionChange: (open: boolean) => void;
   returnTo: string;
@@ -36,7 +38,7 @@ interface PracticeWorkspaceProps {
 }
 
 export function PracticeWorkspace({
-  numericSessionId, initialQuestionId, isSessionDiscussionOpen, onSessionDiscussionChange, returnTo, returnLabel, onReturn,
+  numericSessionId, initialQuestionId, openQuestionDiscussion, closeQuestionDiscussion, isSessionDiscussionOpen, onSessionDiscussionChange, returnTo, returnLabel, onReturn,
 }: PracticeWorkspaceProps) {
   const queryClient = useQueryClient();
   const { data: sessionData, isLoading, isError, error, refetch } =
@@ -110,6 +112,7 @@ export function PracticeWorkspace({
 
   const questions = sessionData?.questions || [];
   const linkedIndex = questions.findIndex((question) => question.questionId === initialQuestionId);
+  const linkedQuestion = openQuestionDiscussion ? questions[linkedIndex] : undefined;
   const currentIndex = Math.min(requestedIndex ?? Math.max(0, linkedIndex), Math.max(0, questions.length - 1));
   const currentQuestion = questions[currentIndex];
   const ratedQuestion = questions.find((question) => question.questionId === rateTarget.id);
@@ -307,10 +310,10 @@ export function PracticeWorkspace({
       {/* Discussion Modal */}
       <QuestionDiscussionModal
         sessionId={numericSessionId}
-        questionId={discussionTarget.id}
-        questionCode={discussionTarget.code}
-        isOpen={!!discussionTarget.id}
-        onClose={() => setDiscussionTarget({ id: null })}
+        questionId={linkedQuestion?.questionId ?? discussionTarget.id}
+        questionCode={linkedQuestion?.questionCode ?? discussionTarget.code}
+        isOpen={!!linkedQuestion || !!discussionTarget.id}
+        onClose={() => { setDiscussionTarget({ id: null }); if (linkedQuestion) closeQuestionDiscussion(); }}
       />
 
       {/* Summary Modal */}

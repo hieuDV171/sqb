@@ -16,6 +16,29 @@ import java.util.Optional;
 @Repository
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
+    @Query(value = """
+            WITH RECURSIVE branch AS (
+                SELECT id, parent_comment_id, target_type, target_id, 0 AS depth FROM comments WHERE id = :id
+                UNION ALL
+                SELECT c.id, c.parent_comment_id, c.target_type, c.target_id, b.depth + 1
+                FROM branch b JOIN comments c ON c.id = b.parent_comment_id
+                  AND c.target_type = b.target_type AND c.target_id = b.target_id
+                WHERE b.depth < 63
+            )
+            SELECT b.id FROM branch b
+            JOIN comments c ON c.id = b.id
+            WHERE NOT EXISTS (
+                SELECT 1 FROM user_blocks x WHERE
+                (x.blocker_id = :viewer AND x.blocked_id = c.user_id) OR
+                (x.blocked_id = :viewer AND x.blocker_id = c.user_id)
+            )
+            ORDER BY depth DESC
+            """, nativeQuery = true)
+    List<Long> contextIds(@Param("id") Long id, @Param("viewer") Long viewer);
+
+    @Query("select c from Comment c left join fetch c.user where c.id in :ids")
+    List<Comment> contextRows(@Param("ids") List<Long> ids);
+
     @EntityGraph(attributePaths = {"user", "parentComment"})
     Optional<Comment> findByIdAndDeletedAtIsNull(Long id);
 

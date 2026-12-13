@@ -13,6 +13,16 @@ import java.util.List;
 @Schema(description = "Metadata thông báo; các trường được dùng tùy notification type")
 public class NotificationMetadata {
 
+    // Stable, single-word JSON keys also used by the PostgreSQL inbox queries.
+    private String bucket;
+    private Boolean pending;
+    private Boolean withdrawn;
+    private Long pushed;
+    private Long source;
+    private Long parentCommentId;
+    private Integer actorCount;
+    private Integer eventCount;
+
     @Schema(description = "Các câu hỏi được xác nhận kèm thông tin cộng điểm trong thông báo tương ứng")
     private List<ConfirmedQuestionDto> confirmedQuestions;
 

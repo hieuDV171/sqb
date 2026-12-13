@@ -52,12 +52,21 @@ export function useNotificationRealtime() {
   const queryClient = useQueryClient();
   const status = useStompStatus();
 
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => {
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = undefined;
+  }, []);
   useStompSubscription<{ eventType: string }>('/user/queue/notifications', (event) => {
     if (event?.eventType !== 'NOTIFICATIONS_CHANGED') return;
 
-    const lists = { queryKey: NOTIFICATION_KEYS.lists };
-    // Also replace an initial fetch that started before the new notification committed.
-    void queryClient.cancelQueries(lists).then(() => queryClient.invalidateQueries(lists));
+    if (refreshTimer.current !== undefined) return;
+    refreshTimer.current = setTimeout(() => {
+      refreshTimer.current = undefined;
+      const lists = { queryKey: NOTIFICATION_KEYS.lists };
+      void queryClient.cancelQueries(lists).then(() => queryClient.invalidateQueries(lists));
+      void queryClient.invalidateQueries({ queryKey: ['receivedRequests'] });
+    }, 200);
   });
 
   useEffect(() => {

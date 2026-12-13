@@ -22,6 +22,11 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    @GetMapping("/comments/{commentId}/context")
+    public ResponseEntity<GlobalResponse<java.util.List<CommentResponseDto>>> context(@PathVariable Long commentId) {
+        return ResponseEntity.ok(GlobalResponse.success(commentService.context(commentId)));
+    }
+
     @Operation(summary = "Tạo bình luận mới hoặc trả lời bình luận", description = "Đăng bình luận vào bài viết (POST), phiên đề xuất (SESSION) hoặc câu hỏi (QUESTION). Nếu trả lời, bình luận cha phải thuộc cùng đối tượng.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Tạo bình luận thành công"),

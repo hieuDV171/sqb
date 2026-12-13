@@ -9,6 +9,8 @@ export type NotificationType =
   | 'MODERATION_NOTICE'
   | 'FRIEND_REQUEST'
   | 'NEW_COMMENT'
+  | 'COMMENT_REPLY'
+  | 'FRIEND_ACCEPTED'
   | 'QUESTION_APPROVED'
   | 'EARNED_BADGE'
   | 'BADGE_REVOKED'
@@ -31,8 +33,7 @@ export interface NotificationTargetDto {
 }
 
 export interface NotificationActorDto {
-  id: number;
-  username: string;
+  userId: number;
   fullName?: string;
   avatarUrl?: string;
 }
@@ -84,6 +85,9 @@ export interface QuietHoursDto {
 }
 
 export interface PushSettingsResponseDto {
+  socialTrial?: boolean;
+  replies?: boolean;
+  invitations?: boolean;
   pushEnabled: boolean;
   categories: Record<PushNotificationType, PushCategorySettingDto>;
   quietHours: QuietHoursDto;

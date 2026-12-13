@@ -836,3 +836,14 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 
 - **Ngày 08/12/2026.** API bình luận trả tối đa ba phản hồi xem trước cho mỗi bình luận gốc. Trường `has_more_replies` cho biết còn phản hồi trực tiếp để mở qua endpoint hiện có với `parent_comment_id`. Backend lấy thông tin mở nhánh theo lô cho các mục đang trả về và giữ mục đã xóa hoặc bị ẩn nếu cần đi qua mục đó để mở một nhánh con.
 - Webclient tải từng nhánh khi người dùng mở và phân trang riêng theo ID bình luận cha. Giao diện giới hạn phần thụt lề để nhánh sâu vẫn đọc được trên màn hình hẹp. Bộ đếm của bài viết vẫn tính tất cả bình luận và phản hồi còn hiệu lực.
+
+### ADR-109 Phạm vi và kênh thông báo xã hội
+
+- **Ngày 13/12/2026 · Đã thống nhất nghiệp vụ, chưa triển khai.** Phản hồi chỉ báo cho tác giả bình luận cha trực tiếp. Bình luận gốc trên bộ câu hỏi hoặc từng câu báo người đề xuất bộ nếu họ có quyền xem. Khi người nhận đọc một nhóm, nhóm đó đi vào lịch sử. Tương tác sau đó bắt đầu nhóm chưa đọc mới.
+- Triển khai chuông trong ứng dụng trước theo ADR-046. Chỉ thử push cho trả lời trực tiếp và lời mời kết bạn mới khi người nhận cho phép. [Kế hoạch triển khai](SOCIAL_NOTIFICATION_PLAN.md) mô tả các đề xuất kỹ thuật. Cấu trúc lưu nhóm, chỉ mục, giới hạn push và thay đổi API chưa được chốt.
+
+### ADR-110 Gộp thông báo theo từng đợt chưa đọc
+
+- **13/12/2026 · Triển khai local theo ADR-109.** Lưu từng tương tác trong `notifications` bằng `NotificationWriter` cùng giao dịch với nghiệp vụ. Dùng JSONB sẵn có cho khóa `bucket`, ID bình luận `source` và trạng thái thu hồi lời mời. Không tạo bảng mới hoặc thay đổi thứ tự enum đích. Lời mời ngược chiều và thao tác chặn khóa cặp tài khoản theo thứ tự ID.
+- PostgreSQL lọc hiệu lực và quyền trước khi nhóm theo người nhận, khóa và `read_at`. ID lớn nhất trong nhóm là con trỏ. Dữ liệu cũ thiếu khóa được coi là từng dòng độc lập. Đọc một nhóm chỉ cập nhật đến ID bấm và dùng chung một thời điểm đọc. Khóa người nhận khi đọc để đồng bộ với đọc tất cả. Tải các actor đại diện cùng hồ sơ theo lô. Truy vấn đệ quy trả tối đa 64 bình luận gần đích và bỏ qua tổ tiên bị chặn.
+- `sqb.social.push-enabled` mặc định tắt. Khi bật, chỉ lượt mời và phản hồi mới được xét, cần thêm sự đồng ý riêng của người nhận. Mỗi 15 giây một tiến trình giữ khóa giao dịch PostgreSQL, gom từ 60 giây, bỏ các lượt cũ quá 5 phút, giới hạn một lần mỗi khóa trong 15 phút và ba lần mỗi tài khoản trong một giờ. Ghi nhận lần thử trước khi phát sự kiện FCM sau commit. Ưu tiên tránh trùng, không phát lại nếu FCM lỗi hay người dùng đang ở giờ yên tĩnh. Chuông vẫn hoạt động độc lập.

@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.report.service;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -172,6 +174,7 @@ public class AdminReportService {
             requireExpectedAction(post.getActiveModerationAction(), reverseId);
             var action = recordAction(report, admin, type, reason, now, null, reverseId);
             post.setActiveModerationAction(restore ? null : action);
+            events.publishEvent(new SocialNotifications.VisibilityChanged("POST", post.getId()));
             author = post.getPoster();
             events.publishEvent(new ModerationPostSync.Requested(action.getId()));
         } else if (ReportTargetType.COMMENT.name().equals(targetType)) {
@@ -180,6 +183,7 @@ public class AdminReportService {
             requireExpectedAction(comment.getActiveModerationAction(), reverseId);
             var action = recordAction(report, admin, type, reason, now, null, reverseId);
             comment.setActiveModerationAction(restore ? null : action);
+            events.publishEvent(new SocialNotifications.VisibilityChanged("COMMENT", comment.getId()));
             author = comment.getUser();
             int delta = restore ? 1 : -1;
             if (comment.getTargetType() != null && comment.getTargetId() != null) {

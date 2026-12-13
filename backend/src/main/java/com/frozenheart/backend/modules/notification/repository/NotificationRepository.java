@@ -1,7 +1,6 @@
 package com.frozenheart.backend.modules.notification.repository;
 
 import com.frozenheart.backend.core.entity.notification.Notification;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,27 +12,8 @@ import java.util.List;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
-
-  @Query("""
-      SELECT n
-      FROM Notification n
-      LEFT JOIN FETCH n.actor a
-      WHERE n.receiver.id = :receiverId
-        AND (:cursor IS NULL OR n.id < :cursor)
-      ORDER BY n.id DESC
-      """)
-  List<Notification> findNotificationsCursor(
-      @Param("receiverId") Long receiverId,
-      @Param("cursor") Long cursor,
-      Pageable pageable);
-
-  @Query("""
-      SELECT COUNT(n)
-      FROM Notification n
-      WHERE n.receiver.id = :receiverId
-        AND n.readAt IS NULL
-      """)
-  int countUnreadNotifications(@Param("receiverId") Long receiverId);
+    @Query("select n from Notification n left join fetch n.actor where n.receiver.id = :receiverId and n.id in :ids")
+    List<Notification> findPage(@Param("receiverId") Long receiverId, @Param("ids") List<Long> ids);
 
   @Modifying
   @Query("""

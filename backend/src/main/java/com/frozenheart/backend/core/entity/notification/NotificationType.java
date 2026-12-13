@@ -3,6 +3,8 @@ package com.frozenheart.backend.core.entity.notification;
 public enum NotificationType {
     FRIEND_REQUEST,
     NEW_COMMENT,
+    COMMENT_REPLY,
+    FRIEND_ACCEPTED,
     QUESTION_APPROVED,
     EARNED_BADGE,
     BADGE_REVOKED,

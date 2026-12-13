@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.socialgraph.block.service.impl;
 
+import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 public class BlockServiceImpl implements BlockService {
 
         private final BlockRepository blockRepository;
+        private final SocialNotifications notifications;
         private final UserRepository userRepository;
         private final UserProfileRepository userProfileRepository;
         private final FriendshipRepository friendshipRepository;
@@ -46,6 +49,7 @@ public class BlockServiceImpl implements BlockService {
                         throw new AppException(ResponseCode.CANNOT_INTERACT_WITH_SELF, "Không thể tự chặn chính mình");
                 }
 
+                friendshipRepository.lockPair(currentUserId, targetUserId);
                 if (blockRepository.existsByBlockerIdAndBlockedId(currentUserId, targetUserId)) {
                         throw new AppException(ResponseCode.ALREADY_BLOCKED, "Bạn đã chặn người dùng này rồi");
                 }
@@ -64,6 +68,7 @@ public class BlockServiceImpl implements BlockService {
                                 .build();
 
                 blockRepository.save(userBlock);
+                notifications.blocked(currentUserId, targetUserId);
 
                 // Hủy quan hệ bạn bè (Friendship) nếu có
                 Optional<Friendship> friendshipOpt = friendshipRepository.findFriendshipsBetweenForUpdate(currentUserId,
@@ -109,6 +114,7 @@ public class BlockServiceImpl implements BlockService {
                                                 "Chưa chặn người dùng này"));
 
                 blockRepository.delete(block);
+                notifications.relationshipChanged(currentUserId, targetUserId);
 
                 return UnblockResponseDto.builder()
                                 .unblockedUserId(targetUserId)

@@ -16,6 +16,9 @@ public class PushSettingsResponseDto {
 
     @Schema(description = "Trạng thái bật/tắt toàn bộ thông báo đẩy", example = "true")
     private boolean pushEnabled;
+    private boolean socialTrial;
+    private boolean replies;
+    private boolean invitations;
 
     @Schema(description = "Cấu hình chi tiết theo từng danh mục thông báo (SOCIAL, ACADEMIC, GAMIFICATION, SYSTEM)")
     private Map<PushNotificationType, PushCategorySettingDto> categories;

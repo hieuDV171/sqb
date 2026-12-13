@@ -18,6 +18,8 @@ const categoryOptions = [
 ] as const;
 
 function PushSettingsForm({ settings, onClose }: { settings: PushSettingsResponseDto; onClose: () => void }) {
+  const [replies, setReplies] = useState(settings.replies ?? false);
+  const [invitations, setInvitations] = useState(settings.invitations ?? false);
   const [categories, setCategories] = useState(settings.categories);
   const [quietEnabled, setQuietEnabled] = useState(settings.quietHours.enabled);
   const [start, setStart] = useState(settings.quietHours.startTime);
@@ -27,7 +29,7 @@ function PushSettingsForm({ settings, onClose }: { settings: PushSettingsRespons
   return (
     <Form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
       event.preventDefault();
-      update.mutate({ ...settings, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
+      update.mutate({ ...settings, replies, invitations, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
         { onSuccess: onClose });
     }}>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
@@ -49,6 +51,25 @@ function PushSettingsForm({ settings, onClose }: { settings: PushSettingsRespons
             </label>
           ))}
         </fieldset>
+        {settings.socialTrial && (
+          <fieldset disabled={!settings.pushEnabled || categories.SOCIAL?.enabled === false}
+            className="rounded-xl border border-border p-3 disabled:opacity-60">
+            <legend className="px-1 text-sm font-semibold">Thông báo đẩy về tương tác</legend>
+            <p className="mb-1 text-sm text-muted-foreground">
+              Chọn hoạt động bạn muốn nhận trên thiết bị. Chuông trong SQB vẫn hiển thị tất cả.
+            </p>
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+              Trả lời trực tiếp bình luận của tôi
+              <input className="size-5 shrink-0 accent-primary" type="checkbox" checked={replies}
+                onChange={event => setReplies(event.target.checked)} />
+            </label>
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+              Lời mời kết bạn mới
+              <input className="size-5 shrink-0 accent-primary" type="checkbox" checked={invitations}
+                onChange={event => setInvitations(event.target.checked)} />
+            </label>
+          </fieldset>
+        )}
         <fieldset className="space-y-3 rounded-xl border border-border p-3">
           <legend className="px-1 text-sm font-semibold">Giờ yên tĩnh</legend>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
