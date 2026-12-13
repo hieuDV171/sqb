@@ -1,6 +1,7 @@
 import { axiosClient } from '@/api/axiosClient';
 import type { GlobalResponse } from '@/types/response.types';
 import type {
+  NotificationDto,
   NotificationListResponseDto,
   ReadNotificationResponseDto,
   PushSettingsResponseDto,
@@ -8,6 +9,10 @@ import type {
 } from '../types/notification.types';
 
 export const notificationService = {
+  getDetail(id: string, signal: AbortSignal) {
+    return axiosClient.get<unknown, GlobalResponse<NotificationDto>>(`/notifications/${id}`, { signal });
+  },
+
   /**
    * 13.1 Lấy danh sách thông báo của tôi
    * GET /api/v1/notifications

@@ -36,6 +36,12 @@ public class NotificationController {
         return ResponseEntity.ok(GlobalResponse.success(response));
     }
 
+    @Operation(summary = "Đọc chi tiết tổng kết, thông báo trừ điểm hoặc kiểm duyệt của tôi")
+    @GetMapping("/notifications/{id}")
+    public ResponseEntity<GlobalResponse<NotificationDto>> getDetail(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(GlobalResponse.success(notificationService.getDetail(id)));
+    }
+
     @Operation(summary = "Đánh dấu một thông báo đã đọc", description = "Cập nhật trạng thái đã đọc cho thông báo theo ID và tính toán lại số lượng chưa đọc còn lại.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Đánh dấu đọc thông báo thành công"),

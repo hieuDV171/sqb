@@ -33,7 +33,6 @@ class SocialNotificationTest {
             db.sql("""
                     CREATE TEMP TABLE users(id bigint, active boolean default true, suspended_until timestamptz, role text default 'STUDENT');
                     CREATE TEMP TABLE user_push_settings(user_id bigint, preferences jsonb);
-                    INSERT INTO user_push_settings VALUES (1,'{"invitations":true,"replies":true}');
                     CREATE TEMP TABLE user_blocks(blocker_id bigint, blocked_id bigint);
                     CREATE TEMP TABLE friendships(sender_id bigint, receiver_id bigint, status text);
                     CREATE TEMP TABLE course_classes(id bigint, subject_id bigint);
@@ -99,7 +98,14 @@ class SocialNotificationTest {
                     (7,1,2,'FRIEND_REQUEST','{"bucket":"requests","pending":true}',null,now() - interval '80 seconds'),
                     (8,1,4,'FRIEND_REQUEST','{"bucket":"requests","pending":true}',null,now() - interval '10 seconds');
                     """).update();
-            assertEquals(8L, inbox.claimPushes().getFirst().notificationId());
+            db.sql("""
+                    INSERT INTO user_push_settings VALUES (4,'{"invitations":false}');
+                    INSERT INTO notifications VALUES
+                    (10,4,2,'FRIEND_REQUEST','{"bucket":"requests","pending":true}',null,now() - interval '80 seconds')
+                    """).update();
+            var deliveries = inbox.claimPushes();
+            assertEquals(1, deliveries.size());
+            assertEquals(8L, deliveries.getFirst().notificationId());
             assertTrue(inbox.claimPushes().isEmpty());
             db.sql("""
                     INSERT INTO notifications VALUES
@@ -107,6 +113,7 @@ class SocialNotificationTest {
                     """).update();
             assertTrue(inbox.claimPushes().isEmpty());
             db.sql("""
+                    INSERT INTO user_push_settings VALUES (1,'{"invitations":false}');
                     INSERT INTO notifications
                     SELECT 10+i,1,2,'COMMENT_REPLY',
                       jsonb_build_object('bucket','reply:' || i,'source',1,'pending',true),

@@ -14,8 +14,10 @@ import java.util.Map;
 @Builder
 public class PushPreferences {
     private boolean pushEnabled;
-    private boolean replies;
-    private boolean invitations;
+    @Builder.Default
+    private boolean replies = true;
+    @Builder.Default
+    private boolean invitations = true;
 
     private Map<PushNotificationType, CategorySetting> categories;
 

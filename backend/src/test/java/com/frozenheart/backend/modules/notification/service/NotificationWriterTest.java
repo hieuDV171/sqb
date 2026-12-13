@@ -1,6 +1,9 @@
 package com.frozenheart.backend.modules.notification.service;
 
+import com.frozenheart.backend.core.dto.event.PushNotificationEvent;
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent.Delivery;
+import com.frozenheart.backend.core.entity.notification.NotificationType;
+import org.springframework.context.ApplicationEventPublisher;
 import com.frozenheart.backend.core.entity.notification.Notification;
 import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
@@ -27,6 +30,23 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class NotificationWriterTest {
+
+    @Test
+    void semesterRecapPushOpensSavedNotificationInsteadOfProfile() {
+        var repository = mock(NotificationRepository.class);
+        var publisher = mock(ApplicationEventPublisher.class);
+        var writer = new NotificationWriter(repository, publisher, mock(SimpMessagingTemplate.class));
+        var recap = notificationFor(7L);
+        recap.setType(NotificationType.GAME5_SEMESTER_RECAP);
+        when(repository.saveAll(List.of(recap))).thenAnswer(call -> {
+            recap.setId(98L);
+            return List.of(recap);
+        });
+        writer.createAllWithPush(List.of(new PushMessage(recap)), PushNotificationType.GAMIFICATION);
+        verify(publisher).publishEvent(new PushNotificationEvent(List.of(
+                new Delivery(98L, 7L, null, null, null, null, null, "/notifications?detail=98")),
+                PushNotificationType.GAMIFICATION));
+    }
 
     @Test
     void sendsOnlyAfterCommitAndOnlyOncePerRecipientInABatch() {

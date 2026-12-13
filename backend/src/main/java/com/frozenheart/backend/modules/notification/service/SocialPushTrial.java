@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "sqb.social.push-enabled", havingValue = "true")
+@ConditionalOnProperty(name = "sqb.social.push-enabled", havingValue = "true", matchIfMissing = true)
 public class SocialPushTrial {
     private final NotificationInbox inbox;
     private final ApplicationEventPublisher events;

@@ -138,7 +138,12 @@ public class AdminReportService {
         report.setReviewedAt(now);
         report.setResolutionNote(reason);
         notice(notices, report.getReporter(), NotificationType.REPORT_REVIEWED, "Báo cáo đã được xem xét",
-                "Ban quản trị đã xử lý báo cáo #" + id + ".", now);
+                "Báo cáo #" + id + ". " + switch (outcome) {
+                    case ACTION_TAKEN -> "Ban quản trị đã áp dụng biện pháp xử lý phù hợp.";
+                    case DISMISSED -> "Sau khi xem xét, ban quản trị chưa có đủ căn cứ để xử lý vi phạm.";
+                    case TARGET_UNAVAILABLE -> "Đối tượng được báo cáo không còn khả dụng.";
+                    case ALREADY_MODERATED -> "Đối tượng được báo cáo đã được xử lý trước đó.";
+                }, now);
         notifications.createAll(notices);
         reports.flush();
         return loadDetail(id);

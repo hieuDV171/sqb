@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 
 class PushNotificationServiceImplTest {
     @Test
-    void socialDeliveryRequiresExplicitConsentPerKind() throws Exception {
+    void socialDeliveryDefaultsOnAndRespectsPerKindAndGlobalOptOut() throws Exception {
         var devices = mock(UserDeviceRepository.class);
         var firebase = mock(FirebaseMessaging.class);
         var settings = mock(UserPushSettingRepository.class);
@@ -45,16 +45,22 @@ class PushNotificationServiceImplTest {
         var batch = List.of(new Delivery(1L, 1L, "SQB", "Lời mời", null, null, null, "/friends?tab=received"),
                 new Delivery(2L, 1L, "SQB", "Phản hồi", null, null, null, "/posts/1?commentId=23"));
         service.sendPushBatch(batch, PushNotificationType.SOCIAL);
-        verify(firebase, times(0)).sendEachForMulticast(any());
-        preferences.setReplies(true);
+        verify(firebase, times(2)).sendEachForMulticast(any());
+        preferences.setInvitations(false);
         service.sendPushBatch(batch, PushNotificationType.SOCIAL);
         var sent = ArgumentCaptor.forClass(MulticastMessage.class);
-        verify(firebase).sendEachForMulticast(sent.capture());
+        verify(firebase, times(3)).sendEachForMulticast(sent.capture());
         var payload = (Map<?, ?>) ReflectionTestUtils.getField(sent.getValue(), "data");
         assertEquals("2", payload.get("notificationId"));
+        preferences.setReplies(false);
+        service.sendPushBatch(batch, PushNotificationType.SOCIAL);
+        preferences.setInvitations(true);
         preferences.setPushEnabled(false);
         service.sendPushBatch(batch, PushNotificationType.SOCIAL);
-        verify(firebase).sendEachForMulticast(any());
+        verify(firebase, times(3)).sendEachForMulticast(any());
+        when(settings.findAllById(List.of(1L))).thenReturn(List.of());
+        service.sendPushBatch(batch, PushNotificationType.SOCIAL);
+        verify(firebase, times(5)).sendEachForMulticast(any());
     }
 
 

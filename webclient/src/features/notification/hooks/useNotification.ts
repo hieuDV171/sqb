@@ -7,6 +7,7 @@ import type {
   UpdatePushSettingsRequestDto,
   NotificationListResponseDto,
 } from '../types/notification.types';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { toast } from '@/stores/useToastStore';
 import { useNotificationUnreadStore } from '../stores/useNotificationUnreadStore';
 
@@ -45,6 +46,20 @@ export function useNotifications({ limit = 20 } = {}) {
       const cursor = page.pagination?.after;
       return page.pagination?.hasNext && typeof cursor === 'number' && !pageParams.includes(cursor) ? cursor : undefined;
     },
+  });
+}
+
+export function useNotificationDetail(id: string) {
+  const userId = useAuthStore(state => state.user?.id);
+  return useQuery({
+    queryKey: [...NOTIFICATION_KEYS.all, 'detail', userId, id],
+    queryFn: async ({ signal }) => {
+      if (!/^[1-9]\d{0,18}$/.test(id)) throw new Error('Mã thông báo không hợp lệ.');
+      const { data } = await notificationService.getDetail(id, signal);
+      if (!data) throw new Error('Không thể tải thông báo.');
+      return data;
+    },
+    retry: false,
   });
 }
 

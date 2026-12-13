@@ -18,7 +18,7 @@ import static com.frozenheart.backend.core.entity.notification.NotificationType.
 @Service
 @RequiredArgsConstructor
 public class SocialNotifications {
-    @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:false}")
+    @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:true}")
     private boolean socialTrial;
 
     private final NotificationInbox inbox;

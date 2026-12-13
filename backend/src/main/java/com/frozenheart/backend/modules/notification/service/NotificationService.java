@@ -6,6 +6,8 @@ public interface NotificationService {
 
     NotificationListResponseDto getMyNotifications(Long after, Integer limit);
 
+    NotificationDto getDetail(Long notificationId);
+
     ReadNotificationResponseDto markNotificationAsRead(Long notificationId);
 
     void markAllNotificationsAsRead();

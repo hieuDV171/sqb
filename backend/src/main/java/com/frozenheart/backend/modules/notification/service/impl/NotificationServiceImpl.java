@@ -6,9 +6,11 @@ import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.user.UserSummaryDto;
 import com.frozenheart.backend.core.entity.notification.Notification;
+import com.frozenheart.backend.core.entity.notification.NotificationType;
 import com.frozenheart.backend.core.entity.user.*;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.notification.dto.*;
+import com.frozenheart.backend.modules.session.repository.QuestionRepository;
 import com.frozenheart.backend.modules.notification.repository.NotificationRepository;
 import com.frozenheart.backend.modules.notification.service.NotificationService;
 import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
@@ -32,16 +34,35 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
-        @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:false}")
+        @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:true}")
         private boolean socialTrial;
 
         private final NotificationRepository notificationRepository;
         private final NotificationInbox inbox;
+        private final QuestionRepository questions;
         private final NotificationWriter writer;
 
         private final UserProfileRepository userProfileRepository;
         private final UserPushSettingRepository userPushSettingRepository;
         private final UserRepository userRepository;
+
+        private static final Set<NotificationType> DETAILS = EnumSet.of(
+                NotificationType.GAME5_SEMESTER_RECAP, NotificationType.MODERATION_NOTICE,
+                NotificationType.REPORT_REVIEWED, NotificationType.QUESTION_ERROR_PENALTY);
+
+        @Override
+        @Transactional(readOnly = true)
+        public NotificationDto getDetail(Long notificationId) {
+                long viewer = JwtPayload.getCurrentUserPayload().getUserId();
+                var n = notificationRepository.findByIdAndReceiver_Id(notificationId, viewer)
+                        .filter(row -> DETAILS.contains(row.getType()))
+                        .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
+                return NotificationDto.builder()
+                        .notificationId(n.getId()).type(n.getType()).title(n.getTitle()).body(n.getBody())
+                        .createdAt(n.getCreadtedAt()).readAt(n.getReadAt())
+                        .metadata(n.getType() == NotificationType.GAME5_SEMESTER_RECAP ? n.getMetadata() : null)
+                        .build();
+        }
 
         private static String displayName(UserProfile profile) {
                 return profile == null || profile.getFullName() == null || profile.getFullName().isBlank()
@@ -63,7 +84,16 @@ public class NotificationServiceImpl implements NotificationService {
                 Map<Long, Notification> rows = ids.isEmpty() ? Map.of()
                         : notificationRepository.findPage(currentUserId, ids).stream()
                         .collect(Collectors.toMap(Notification::getId, row -> row));
+                // Earlier penalties stored the reporter as actor and an obsolete /questions/{id} URL.
+                List<Long> penaltyIds = rows.values().stream()
+                        .filter(n -> n.getType() == NotificationType.QUESTION_ERROR_PENALTY)
+                        .map(Notification::getTargetId).filter(Objects::nonNull).distinct().toList();
+                Map<Long, Long> sessions = penaltyIds.isEmpty() ? Map.of()
+                        : questions.findSearchPracticeTargets(penaltyIds).stream().collect(Collectors.toMap(
+                                QuestionRepository.SearchPracticeTarget::getQuestionId,
+                                QuestionRepository.SearchPracticeTarget::getSessionId));
                 Set<Long> actorUserIds = rows.values().stream()
+                                .filter(n -> n.getType() != NotificationType.QUESTION_ERROR_PENALTY)
                                 .map(Notification::getActor)
                                 .filter(Objects::nonNull)
                                 .map(User::getId)
@@ -78,7 +108,8 @@ public class NotificationServiceImpl implements NotificationService {
                         Notification n = rows.get(group.id());
                         var metadata = n.getMetadata();
                         boolean social = metadata != null && metadata.getBucket() != null;
-                        User actor = n.getActor();
+                        boolean penalty = n.getType() == NotificationType.QUESTION_ERROR_PENALTY;
+                        User actor = penalty ? null : n.getActor();
                         UserSummaryDto actorSummary = null;
                         if (actor != null) {
                                 UserProfile profile = profileMap.get(actor.getId());
@@ -90,10 +121,18 @@ public class NotificationServiceImpl implements NotificationService {
                                                 .build();
                         }
 
+                        String url = n.getTargetUrl();
+                        if (DETAILS.contains(n.getType())) {
+                                url = "/notifications?detail=" + n.getId();
+                                if (penalty && n.getTargetId() != null && sessions.containsKey(n.getTargetId())) {
+                                        url = "/sessions/" + sessions.get(n.getTargetId())
+                                                + "/practice?questionId=" + n.getTargetId();
+                                }
+                        }
                         NotificationTargetDto target = NotificationTargetDto.builder()
                                         .type(n.getTargetType())
                                         .targetId(n.getTargetId())
-                                        .url(n.getTargetUrl())
+                                        .url(url)
                                         .build();
 
                         String title = n.getTitle();
@@ -109,12 +148,12 @@ public class NotificationServiceImpl implements NotificationService {
                                         .type(n.getType())
                                         .title(title)
                                         .body(n.getBody())
-                                        .iconUrl(n.getIconUrl())
+                                        .iconUrl(penalty ? null : n.getIconUrl())
                                         .readAt(n.getReadAt())
                                         .createdAt(n.getCreadtedAt())
                                         .target(target)
                                         .actor(actorSummary)
-                                        .metadata(metadata)
+                                        .metadata(penalty ? null : metadata)
                                         .build();
                 }).collect(Collectors.toList());
 
@@ -227,9 +266,9 @@ public class NotificationServiceImpl implements NotificationService {
                 PushPreferences preferences = PushPreferences.builder()
                                 .pushEnabled(request.isPushEnabled())
                                 .replies(request.getReplies() != null ? request.getReplies()
-                                        : setting.getPreferences() != null && setting.getPreferences().isReplies())
+                                        : setting.getPreferences() == null || setting.getPreferences().isReplies())
                                 .invitations(request.getInvitations() != null ? request.getInvitations()
-                                        : setting.getPreferences() != null && setting.getPreferences().isInvitations())
+                                        : setting.getPreferences() == null || setting.getPreferences().isInvitations())
                                 .categories(categories)
                                 .quietHour(quietHour)
                                 .soundEnabled(request.isSoundEnabled())

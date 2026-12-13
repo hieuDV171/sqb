@@ -1,3 +1,5 @@
+import { useSearchParams, useLocation } from 'react-router-dom';
+import { NotificationDetailDialog } from './NotificationDetailDialog';
 import { useState } from 'react';
 import { CheckCheck, Settings, RefreshCw, Bell } from 'lucide-react';
 import { ActionError } from '@/components/ui/action-error';
@@ -30,6 +32,9 @@ const categories = {
 };
 
 export function NotificationInbox() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const detailId = params.get('detail');
   const [filter, setFilter] = useState<Filter>('ALL');
   const [showSettings, setShowSettings] = useState(false);
   const now = useNotificationClock();
@@ -49,6 +54,11 @@ export function NotificationInbox() {
 
   return (
     <>
+      {detailId && <NotificationDetailDialog id={detailId} onClose={() => {
+        const next = new URLSearchParams(params);
+        next.delete('detail');
+        setParams(next, { replace: true, state: location.state });
+      }} />}
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-academic"><Bell aria-hidden="true" className="size-4" /> Không gian của bạn</p>

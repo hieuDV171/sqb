@@ -18,8 +18,8 @@ const categoryOptions = [
 ] as const;
 
 function PushSettingsForm({ settings, onClose }: { settings: PushSettingsResponseDto; onClose: () => void }) {
-  const [replies, setReplies] = useState(settings.replies ?? false);
-  const [invitations, setInvitations] = useState(settings.invitations ?? false);
+  const [replies, setReplies] = useState(settings.replies ?? true);
+  const [invitations, setInvitations] = useState(settings.invitations ?? true);
   const [categories, setCategories] = useState(settings.categories);
   const [quietEnabled, setQuietEnabled] = useState(settings.quietHours.enabled);
   const [start, setStart] = useState(settings.quietHours.startTime);
@@ -29,7 +29,8 @@ function PushSettingsForm({ settings, onClose }: { settings: PushSettingsRespons
   return (
     <Form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
       event.preventDefault();
-      update.mutate({ ...settings, replies, invitations, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
+      const { pushEnabled, soundEnabled, vibrationEnabled } = settings;
+      update.mutate({ pushEnabled, soundEnabled, vibrationEnabled, replies, invitations, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
         { onSuccess: onClose });
     }}>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">

@@ -102,6 +102,7 @@ public class GamificationServiceImpl implements GamificationService {
     private final SessionRepository sessionRepository;
     private final SubjectRepository subjectRepository;
     private final QuestionErrorReportRepository errorReportRepository;
+    private final Game5ReviewLedger game5ReviewLedger;
     private final CounterMetricsService counterMetricsService;
     private final AnonymizerUtil anonymizerUtil;
     private final CurrentSemesterService currentSemesterService;
@@ -885,12 +886,18 @@ public class GamificationServiceImpl implements GamificationService {
     // GAME 5: GV / ADMIN DUYỆT BÁO LỖI
     // =========================================================================
     @Override
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void reviewErrorGame5(Long ratingUserId, Long questionId, ReviewErrorRequest request) {
+        String role = JwtPayload.getCurrentUserPayload().getRole();
+        if (!UserRole.ADMIN.name().equals(role) && !UserRole.LECTURER.name().equals(role)) {
+            throw new AppException(ResponseCode.ACCESS_DENIED);
+        }
+        var prior = game5ReviewLedger.lockAndRead(questionId, ratingUserId);
         Question question = errorReportRepository.findByIdWithReviewContext(new UserRatingId(ratingUserId, questionId))
                 .map(QuestionErrorReport::getQuestion)
                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
 
+        if (prior.reporterRewarded()) return;
         if (Boolean.TRUE.equals(request.isComfirmed()) && question.getStatus() == QuestionStatus.APPROVED) {
             Semester semester = currentSemesterService.findCurrentSemester();
             Subject subject = (question.getSession() != null && question.getSession().getCourseClass() != null)
@@ -904,7 +911,7 @@ public class GamificationServiceImpl implements GamificationService {
                     questionId,
                     subject, semester);
 
-            if (question.getSession() != null && question.getSession().getProposer() != null) {
+            if (!prior.questionProcessed() && question.getSession() != null && question.getSession().getProposer() != null) {
                 Long authorId = question.getSession().getProposer().getId();
                 counterMetricsService.deductPublicPoints(
                         authorId,
@@ -917,15 +924,14 @@ public class GamificationServiceImpl implements GamificationService {
                 String subjectName = (subject != null) ? subject.getName() : "Chung";
                 Notification authorNotif = Notification.builder()
                         .receiver(question.getSession().getProposer())
-                        .actor(userRepository.getReferenceById(ratingUserId))
                         .type(NotificationType.QUESTION_ERROR_PENALTY)
                         .category(NotificationCategory.ACADEMIC)
                         .title("Câu hỏi bị trừ điểm do phát hiện sai sót")
                         .body("Câu hỏi của bạn tại môn [" + subjectName + "] đã bị trừ "
-                                + Point.GAME5_AUTHOR_PENALTY.getPoints() + " điểm do có sai sót được xác nhận bởi Giảng viên.")
+                                + Point.GAME5_AUTHOR_PENALTY.getPoints() + " điểm sau khi sai sót được xác nhận.")
                         .targetType(NotificationTargetType.QUESTION)
                         .targetId(questionId)
-                        .targetUrl("/questions/" + questionId)
+                        .targetUrl("/sessions/" + question.getSession().getId() + "/practice?questionId=" + questionId)
                         .creadtedAt(Instant.now())
                         .build();
                 notificationWriter.createWithPush(new PushMessage(authorNotif), PushNotificationType.ACADEMIC);
@@ -1136,9 +1142,7 @@ public class GamificationServiceImpl implements GamificationService {
                     .type(NotificationType.GAME5_SEMESTER_RECAP)
                     .category(NotificationCategory.GAMIFICATION)
                     .title("Tổng kết điểm thưởng phát hiện lỗi câu hỏi cuối kỳ")
-                    .body(body + " Nhấn để xem chi tiết các câu hỏi.")
-                    .targetType(NotificationTargetType.USER)
-                    .targetId(userId)
+                    .body(body)
                     .metadata(NotificationMetadata.builder().confirmedQuestions(confirmedList).build())
                     .creadtedAt(now)
                     .build();

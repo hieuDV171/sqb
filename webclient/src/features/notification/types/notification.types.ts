@@ -27,7 +27,7 @@ export type NotificationTargetType =
   | 'CONVERSATION';
 
 export interface NotificationTargetDto {
-  type: NotificationTargetType;
+  type?: NotificationTargetType;
   targetId?: number;
   url?: string;
 }
@@ -48,7 +48,14 @@ export interface NotificationDto {
   createdAt: string;
   target?: NotificationTargetDto;
   actor?: NotificationActorDto;
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, unknown> & {
+    confirmedQuestions?: {
+      questionId: number;
+      subjectName: string;
+      questionSnippet: string;
+      points: number;
+    }[];
+  };
 }
 
 export interface NotificationListResponseDto {
@@ -95,4 +102,4 @@ export interface PushSettingsResponseDto {
   vibrationEnabled: boolean;
 }
 
-export type UpdatePushSettingsRequestDto = PushSettingsResponseDto;
+export type UpdatePushSettingsRequestDto = Omit<PushSettingsResponseDto, 'socialTrial'>;

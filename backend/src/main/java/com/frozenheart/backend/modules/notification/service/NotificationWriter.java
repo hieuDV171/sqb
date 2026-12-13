@@ -2,6 +2,7 @@ package com.frozenheart.backend.modules.notification.service;
 
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent;
 import com.frozenheart.backend.core.entity.notification.Notification;
+import com.frozenheart.backend.core.entity.notification.NotificationType;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
 import com.frozenheart.backend.modules.notification.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
@@ -84,8 +85,10 @@ public class NotificationWriter {
         }
 
         private PushNotificationEvent.Delivery deliveryFor(Notification saved) {
+            String destination = saved.getType() == NotificationType.GAME5_SEMESTER_RECAP
+                    ? "/notifications?detail=" + saved.getId() : targetUrl;
             return new PushNotificationEvent.Delivery(saved.getId(), saved.getReceiver().getId(), title, body,
-                    saved.getIconUrl(), saved.getTargetType(), saved.getTargetId(), targetUrl);
+                    saved.getIconUrl(), saved.getTargetType(), saved.getTargetId(), destination);
         }
     }
 }

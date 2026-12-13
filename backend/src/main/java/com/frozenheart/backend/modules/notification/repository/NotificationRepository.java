@@ -9,9 +9,12 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
+    Optional<Notification> findByIdAndReceiver_Id(Long id, Long receiverId);
+
     @Query("select n from Notification n left join fetch n.actor where n.receiver.id = :receiverId and n.id in :ids")
     List<Notification> findPage(@Param("receiverId") Long receiverId, @Param("ids") List<Long> ids);
 

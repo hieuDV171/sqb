@@ -174,9 +174,9 @@ public class NotificationInbox {
                       AND cast(metadata->>'pushed' AS bigint) > extract(epoch FROM now()) - 3600
                 ), allowed AS (
                     SELECT b.*, row_number() OVER (PARTITION BY receiver_id ORDER BY latest DESC) AS position
-                    FROM batches b WHERE EXISTS (
+                    FROM batches b WHERE NOT EXISTS (
                         SELECT 1 FROM user_push_settings prefs WHERE prefs.user_id = b.receiver_id
-                          AND prefs.preferences ->> (CASE WHEN b.bucket = 'requests' THEN 'invitations' ELSE 'replies' END) = 'true'
+                          AND prefs.preferences ->> (CASE WHEN b.bucket = 'requests' THEN 'invitations' ELSE 'replies' END) = 'false'
                     ) AND NOT EXISTS (SELECT 1 FROM recent r WHERE r.receiver_id = b.receiver_id
                         AND r.bucket = b.bucket AND r.sent > extract(epoch FROM now()) - 900)
                 ), selected AS (

@@ -23,6 +23,8 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
   const navigate = useNavigate();
   const markAsReadMutation = useMarkAsRead();
 
+  const penalty = notification.type === 'QUESTION_ERROR_PENALTY';
+  const actor = penalty ? undefined : notification.actor;
   const isRead = !!notification.readAt;
 
   const getIconAndStyle = (type: NotificationType) => {
@@ -39,6 +41,7 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
           icon: MessageSquare,
           bg: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400',
         };
+      case 'REPORT_REVIEWED':
       case 'QUESTION_APPROVED':
         return {
           icon: CheckCircle2,
@@ -49,6 +52,7 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
           icon: Trophy,
           bg: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400',
         };
+      case 'MODERATION_NOTICE':
       case 'BADGE_REVOKED':
       case 'QUESTION_ERROR_PENALTY':
         return {
@@ -83,7 +87,12 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
       onItemClick();
     }
 
-    // Determine target route
+    if (['GAME5_SEMESTER_RECAP', 'REPORT_REVIEWED', 'MODERATION_NOTICE'].includes(notification.type)
+        || (penalty && !notification.target?.url?.startsWith('/sessions/'))) {
+      navigate(`/notifications?detail=${notification.notificationId}`);
+      return;
+    }
+
     if (notification.target) {
       const { type, targetId, url } = notification.target;
       if (url) {
@@ -144,10 +153,10 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
     >
       {/* Icon or Actor Avatar */}
       <span className="relative shrink-0 mt-0.5">
-        {notification.actor ? (
+        {actor ? (
           <UserAvatar
-            name={notification.actor.fullName || 'Người dùng SQB'}
-            avatarUrl={notification.actor.avatarUrl}
+            name={actor.fullName || 'Người dùng SQB'}
+            avatarUrl={actor.avatarUrl}
             className="border border-border" decorative
           />
         ) : (
@@ -157,7 +166,7 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
         )}
 
         {/* Mini badge icon on avatar */}
-        {notification.actor && (
+        {actor && (
           <span
             className={`absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full ring-2 ring-card ${iconBg}`}
           >
