@@ -18,6 +18,8 @@ public class UpdatePushSettingsRequestDto {
     private boolean pushEnabled;
     private Boolean replies;
     private Boolean invitations;
+    private Boolean comments;
+    private Boolean acceptances;
 
     @Schema(description = "Cấu hình chi tiết theo từng danh mục thông báo cố định (SOCIAL, ACADEMIC, GAMIFICATION, SYSTEM)")
     private Map<PushNotificationType, PushCategorySettingDto> categories;

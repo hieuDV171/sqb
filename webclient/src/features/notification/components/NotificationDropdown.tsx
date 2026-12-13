@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCheck, Settings, ArrowRight, Loader2, Inbox } from 'lucide-react';
 import { useNotifications, useMarkAllAsRead, useNotificationClock } from '../hooks/useNotification';
+import { NotificationReadError } from './NotificationReadError';
 import { NotificationItem } from './NotificationItem';
 import { ActionError } from '@/components/ui/action-error';
 import { getActionErrorMessage } from '@/lib/errorMessage';
@@ -69,6 +70,7 @@ export function NotificationDropdown({ isOpen, onClose }: NotificationDropdownPr
             </Button>
           </div>
         </div>
+        <NotificationReadError />
         {markAllMutation.isError && (
           <ActionError className="px-3" message={getActionErrorMessage(markAllMutation.error, 'Không thể đánh dấu tất cả là đã đọc. Hãy thử lại.')} />
         )}

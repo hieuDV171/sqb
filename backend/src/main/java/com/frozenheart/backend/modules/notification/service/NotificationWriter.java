@@ -88,7 +88,7 @@ public class NotificationWriter {
             String destination = saved.getType() == NotificationType.GAME5_SEMESTER_RECAP
                     ? "/notifications?detail=" + saved.getId() : targetUrl;
             return new PushNotificationEvent.Delivery(saved.getId(), saved.getReceiver().getId(), title, body,
-                    saved.getIconUrl(), saved.getTargetType(), saved.getTargetId(), destination);
+                    saved.getIconUrl(), saved.getTargetType(), saved.getTargetId(), destination, saved.getType());
         }
     }
 }

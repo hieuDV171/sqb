@@ -19,6 +19,8 @@ public class PushSettingsResponseDto {
     private boolean socialTrial;
     private boolean replies;
     private boolean invitations;
+    private boolean comments;
+    private boolean acceptances;
 
     @Schema(description = "Cấu hình chi tiết theo từng danh mục thông báo (SOCIAL, ACADEMIC, GAMIFICATION, SYSTEM)")
     private Map<PushNotificationType, PushCategorySettingDto> categories;

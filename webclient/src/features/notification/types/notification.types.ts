@@ -95,6 +95,8 @@ export interface PushSettingsResponseDto {
   socialTrial?: boolean;
   replies?: boolean;
   invitations?: boolean;
+  comments?: boolean;
+  acceptances?: boolean;
   pushEnabled: boolean;
   categories: Record<PushNotificationType, PushCategorySettingDto>;
   quietHours: QuietHoursDto;

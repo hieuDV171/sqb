@@ -80,9 +80,6 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
   const { icon: TypeIcon, bg: iconBg } = getIconAndStyle(notification.type);
 
   const handleClick = () => {
-    if (!isRead) {
-      markAsReadMutation.mutate(notification.notificationId);
-    }
     if (onItemClick) {
       onItemClick();
     }
@@ -93,6 +90,9 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
       return;
     }
 
+    if (!isRead && !markAsReadMutation.isPending) {
+      markAsReadMutation.mutate(notification.notificationId);
+    }
     if (notification.target) {
       const { type, targetId, url } = notification.target;
       if (url) {

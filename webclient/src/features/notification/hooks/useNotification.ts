@@ -6,6 +6,7 @@ import { notificationService } from '../services/notificationService';
 import type {
   UpdatePushSettingsRequestDto,
   NotificationListResponseDto,
+  NotificationDto,
 } from '../types/notification.types';
 import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { toast } from '@/stores/useToastStore';
@@ -14,6 +15,7 @@ import { useNotificationUnreadStore } from '../stores/useNotificationUnreadStore
 export const NOTIFICATION_KEYS = {
   all: ['notifications'] as const,
   lists: ['notifications', 'list'] as const,
+  read: (userId?: number) => ['notifications', 'read', userId] as const,
   list: (limit: number) => [...NOTIFICATION_KEYS.lists, limit] as const,
   pushSettings: () => [...NOTIFICATION_KEYS.all, 'push-settings'] as const,
 };
@@ -51,7 +53,9 @@ export function useNotifications({ limit = 20 } = {}) {
 
 export function useNotificationDetail(id: string) {
   const userId = useAuthStore(state => state.user?.id);
-  return useQuery({
+  const { mutate: markRead } = useMarkAsRead();
+  const opened = useRef<string | null>(null);
+  const detail = useQuery({
     queryKey: [...NOTIFICATION_KEYS.all, 'detail', userId, id],
     queryFn: async ({ signal }) => {
       if (!/^[1-9]\d{0,18}$/.test(id)) throw new Error('Mã thông báo không hợp lệ.');
@@ -61,6 +65,13 @@ export function useNotificationDetail(id: string) {
     },
     retry: false,
   });
+  // A direct URL or recap push can open a detail outside the pages loaded in the inbox.
+  useEffect(() => {
+    if (!detail.data || detail.isFetching || detail.isError || opened.current === id) return;
+    opened.current = id;
+    if (!detail.data.readAt) markRead(id);
+  }, [detail.data, detail.isFetching, detail.isError, id, markRead]);
+  return detail;
 }
 
 export function useNotificationRealtime() {
@@ -92,81 +103,47 @@ export function useNotificationRealtime() {
 
 export function useMarkAsRead() {
   const queryClient = useQueryClient();
-  const setUnread = useNotificationUnreadStore((s) => s.setUnreadNotifications);
+  const userId = useAuthStore(state => state.user?.id);
+  const isCurrentUser = () => useAuthStore.getState().user?.id === userId;
 
   return useMutation({
-    mutationFn: (notificationId: number | string) =>
-      notificationService.markAsRead(notificationId),
-    onMutate: async (notificationId) => {
-      // 1. Dừng các query notifications đang chạy để tránh xung đột
+    mutationKey: NOTIFICATION_KEYS.read(userId),
+    scope: { id: `notification-read-${userId}` },
+    mutationFn: async (notificationId: number | string) => {
+      if (!isCurrentUser()) throw new Error('Phiên đăng nhập đã thay đổi.');
+      const { data } = await notificationService.markAsRead(notificationId);
+      if (!data?.readAt || String(data.notificationId) !== String(notificationId)) {
+        throw new Error('Chưa xác nhận trạng thái đã đọc.');
+      }
+      return data;
+    },
+    retry: (count) => count === 0 && isCurrentUser(),
+    onSuccess: async ({ unreadCount, readAt }, notificationId) => {
+      if (!isCurrentUser()) return;
+      // Discard list requests started before the write committed, including those from route changes.
       await queryClient.cancelQueries({ queryKey: NOTIFICATION_KEYS.lists });
-
-      // 2. Chụp snapshot cache hiện tại và số đếm unread
-      const previousNotifications = queryClient.getQueriesData<NotificationPages>({
-        queryKey: NOTIFICATION_KEYS.lists,
-      });
-      const isTarget = (itemId: number) => String(itemId) === String(notificationId);
-      const isKnownUnread = previousNotifications.some(([, data]) =>
-        data?.pages.some((page) => page.items.some((item) => isTarget(item.notificationId) && !item.readAt))
-      );
-      if (!isKnownUnread) return;
-
-      const previousUnreadCount = useNotificationUnreadStore.getState().unreadNotifications;
-
-      // 3. Giảm số thông báo chưa đọc ngay lập tức (không để âm)
-      setUnread(Math.max(0, previousUnreadCount - 1));
-
-      // Cập nhật ngay readAt cho thông báo đó trong cache (chấm xanh biến mất ở 0ms)
-      const nowIso = new Date().toISOString();
+      if (!isCurrentUser()) return;
+      useNotificationUnreadStore.getState().setUnreadNotifications(unreadCount);
       queryClient.setQueriesData<NotificationPages>(
         { queryKey: NOTIFICATION_KEYS.lists },
-        (oldData) => oldData && ({
-          ...oldData,
-          pages: oldData.pages.map((page) => ({
-            ...page,
-            unreadCount: Math.max(0, page.unreadCount - 1),
-            items: page.items.map((item) => isTarget(item.notificationId)
-              ? { ...item, readAt: item.readAt || nowIso }
-              : item),
-          })),
-        })
-      );
-
-      return { previousNotifications, previousUnreadCount };
-    },
-    onError: (_err, _id, context) => {
-      // 4. Rollback lại dữ liệu cũ nếu mất mạng/server lỗi
-      if (context?.previousNotifications) {
-        for (const [queryKey, data] of context.previousNotifications) {
-          queryClient.setQueryData(queryKey, data);
-        }
-      }
-      if (context?.previousUnreadCount !== undefined) {
-        setUnread(context.previousUnreadCount);
-      }
-      console.warn('[Notifications] Không thể đánh dấu đã đọc trong nền.');
-    },
-    onSuccess: (res, notificationId) => {
-      if (!res.data) return;
-      const { unreadCount, readAt } = res.data;
-      setUnread(unreadCount);
-      queryClient.setQueriesData<NotificationPages>(
-        { queryKey: NOTIFICATION_KEYS.lists },
-        (oldData) => oldData && ({
-          ...oldData,
-          pages: oldData.pages.map((page) => ({
+        old => old && ({
+          ...old,
+          pages: old.pages.map(page => ({
             ...page,
             unreadCount,
-            items: page.items.map((item) => String(item.notificationId) === String(notificationId)
+            items: page.items.map(item => String(item.notificationId) === String(notificationId)
               ? { ...item, readAt }
               : item),
           })),
         })
       );
+      queryClient.setQueryData<NotificationDto>(
+        [...NOTIFICATION_KEYS.all, 'detail', userId, String(notificationId)],
+        old => old && { ...old, readAt }
+      );
     },
     onSettled: () => {
-      // 6. Luôn làm mới ngầm sau cùng
-      void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
+      if (isCurrentUser()) void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.lists });
     },
   });
 }
@@ -183,7 +160,8 @@ export function usePushNotificationClick() {
     if (id === null || handledLocation.current === location.key) return;
 
     handledLocation.current = location.key;
-    if (/^[1-9]\d{0,18}$/.test(id)) markAsRead(id);
+    const opensDetail = location.pathname === '/notifications' && params.get('detail') === id;
+    if (!opensDetail && /^[1-9]\d{0,18}$/.test(id)) markAsRead(id);
 
     params.delete(PUSH_NOTIFICATION_ID_PARAM);
     const search = params.toString();
@@ -195,11 +173,17 @@ export function usePushNotificationClick() {
 }
 
 export function useMarkAllAsRead() {
+  const userId = useAuthStore(state => state.user?.id);
   const queryClient = useQueryClient();
   const setUnread = useNotificationUnreadStore((s) => s.setUnreadNotifications);
 
   return useMutation({
-    mutationFn: () => notificationService.markAllAsRead(),
+    mutationKey: NOTIFICATION_KEYS.read(userId),
+    scope: { id: `notification-read-${userId}` },
+    mutationFn: () => {
+      if (useAuthStore.getState().user?.id !== userId) throw new Error('Phiên đăng nhập đã thay đổi.');
+      return notificationService.markAllAsRead();
+    },
     onMutate: async () => {
       // 1. Dừng các query notifications đang chạy
       await queryClient.cancelQueries({ queryKey: NOTIFICATION_KEYS.lists });
@@ -229,6 +213,7 @@ export function useMarkAllAsRead() {
       return { previousNotifications, previousUnreadCount };
     },
     onError: (_err, _vars, context) => {
+      if (useAuthStore.getState().user?.id !== userId) return;
       // 4. Rollback nếu có lỗi
       if (context?.previousNotifications) {
         for (const [queryKey, data] of context.previousNotifications) {

@@ -854,3 +854,8 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 - Dùng `point_histories` xuyên học kỳ. Mỗi cặp người báo và câu hỏi chỉ nhận một thưởng. Chỉ lần xác nhận đầu tiên của câu có thể trừ điểm và báo tác giả. Lịch sử có thưởng hoặc phạt đánh dấu câu đã xử lý, kể cả khi tác giả không có hồ sơ điểm. Không sửa dữ liệu cũ hoặc thay đổi lược đồ.
 - Thông báo phạt mới không ghi actor. API loại actor, ảnh và metadata nhận diện trên cả dữ liệu cũ. Tra phiên thực hành theo lô. Khi không có đích phù hợp, mở chi tiết thông báo của chính người nhận. Cùng API này phục vụ tổng kết Game 5, kết quả báo cáo và thông báo kiểm duyệt.
 - Thay đổi mặc định của ADR-110. Cờ `sqb.social.push-enabled` và hai lựa chọn `invitations`, `replies` mặc định bật khi chưa được đặt. Tiếp tục tôn trọng giá trị tắt đã lưu, quyền trên thiết bị, danh mục, giờ yên tĩnh và hạn mức gửi của ADR-110. Chỉ áp dụng push xã hội cho `FRIEND_REQUEST` và `COMMENT_REPLY`.
+
+### ADR-112 Cài đặt push từng loại tương tác và xác nhận trạng thái đã đọc
+
+- **13/12/2026 · Local.** Mở rộng ADR-111 cho cả bốn loại tương tác. Trong JSONB cũ, `comments` thiếu được hiểu là tắt và `acceptances` thiếu được hiểu là bật. Giữ mặc định bật của `invitations` và `replies`. Chọn nhóm đủ điều kiện trong SQL và kiểm tra lại trước khi gửi FCM dựa trên `NotificationType` trong sự kiện. Bình luận gốc và trả lời có thể dùng cùng dạng liên kết.
+- Khi đọc, khóa người nhận rồi lấy khóa nhóm, chủ sở hữu và thời điểm đọc bằng JDBC. Chỉ trả thành công nếu thông báo đã đọc hoặc cập nhật được nhóm đến ID đã bấm. Giữ nguyên các lượt mới hơn. Webclient đồng bộ chuông, danh sách và chi tiết sau xác nhận của máy chủ, tuần tự hóa thao tác đọc cùng tài khoản và cho phép thử lại nếu thất bại.

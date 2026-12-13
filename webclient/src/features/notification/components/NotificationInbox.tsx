@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { cn } from '@/lib/utils';
 import { useNotifications, useMarkAllAsRead, useNotificationClock } from '../hooks/useNotification';
+import { NotificationReadError } from './NotificationReadError';
 import { NotificationItem } from './NotificationItem';
 import { PushSettingsModal } from './PushSettingsModal';
 
@@ -76,6 +77,7 @@ export function NotificationInbox() {
           </Button>
         </div>
       </header>
+      <NotificationReadError />
       {markAll.isError && <ActionError message={getActionErrorMessage(markAll.error, 'Không thể đánh dấu tất cả là đã đọc. Hãy thử lại.')} />}
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2.5">

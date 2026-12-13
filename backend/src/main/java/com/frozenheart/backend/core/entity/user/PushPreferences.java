@@ -18,6 +18,9 @@ public class PushPreferences {
     private boolean replies = true;
     @Builder.Default
     private boolean invitations = true;
+    private boolean comments;
+    @Builder.Default
+    private boolean acceptances = true;
 
     private Map<PushNotificationType, CategorySetting> categories;
 

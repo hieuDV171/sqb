@@ -53,7 +53,7 @@ public class SocialNotifications {
                     .type(parent == null ? NEW_COMMENT : COMMENT_REPLY).category(NotificationCategory.SOCIAL)
                     .actor(c.getUser()).receiver(entities.getReference(User.class, recipient.id()))
                     .metadata(NotificationMetadata.builder().source(c.getId()).bucket(bucket).parentCommentId(parent)
-                            .pending(parent != null && socialTrial).build())
+                            .pending(socialTrial).build())
                     .title(parent == null ? "Bình luận mới" : "Phản hồi mới").body("")
                     .targetType(type).targetId(c.getTargetId()).targetUrl(url + "commentId=" + c.getId())
                     .creadtedAt(c.getCreatedAt()).build());
@@ -90,7 +90,7 @@ public class SocialNotifications {
         writer.create(Notification.builder()
                 .type(accepted ? FRIEND_ACCEPTED : FRIEND_REQUEST).category(NotificationCategory.SOCIAL)
                 .metadata(NotificationMetadata.builder().bucket(accepted ? "accepted:" + actor.getId() : "requests")
-                        .pending(!accepted && socialTrial).build())
+                        .pending(socialTrial).build())
                 .title(accepted ? "Bạn mới" : "Lời mời kết bạn").body("")
                 .actor(actor).receiver(receiver).targetType(NotificationTargetType.USER)
                 .targetId(accepted ? actor.getId() : null)

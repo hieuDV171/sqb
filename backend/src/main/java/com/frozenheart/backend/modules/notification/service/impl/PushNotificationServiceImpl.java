@@ -78,8 +78,14 @@ public class PushNotificationServiceImpl implements PushNotificationService {
             if (pushType == PushNotificationType.SOCIAL) {
                 UserPushSetting setting = settingsMap.get(delivery.userId());
                 PushPreferences prefs = setting == null ? null : setting.getPreferences();
-                boolean invitation = "/friends?tab=received".equals(delivery.targetUrl());
-                if (prefs != null && !(invitation ? prefs.isInvitations() : prefs.isReplies())) continue;
+                boolean enabled = switch (delivery.type()) {
+                    case FRIEND_REQUEST -> prefs == null || prefs.isInvitations();
+                    case FRIEND_ACCEPTED -> prefs == null || prefs.isAcceptances();
+                    case COMMENT_REPLY -> prefs == null || prefs.isReplies();
+                    case NEW_COMMENT -> prefs != null && prefs.isComments();
+                    case null, default -> false;
+                };
+                if (!enabled) continue;
             }
             List<UserDevice> devices = devicesByUser.getOrDefault(delivery.userId(), List.of());
             Map<String, UserDevice> devicesByFid = devices.stream()

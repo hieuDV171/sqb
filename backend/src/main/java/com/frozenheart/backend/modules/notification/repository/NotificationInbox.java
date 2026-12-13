@@ -1,6 +1,7 @@
 package com.frozenheart.backend.modules.notification.repository;
 
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent;
+import com.frozenheart.backend.core.entity.notification.NotificationType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -81,7 +82,7 @@ public class NotificationInbox {
     }
 
     private static final String VISIBLE_EVENTS = """
-            SELECT n.id, n.receiver_id, n.actor_id, n.read_at, n.creadted_at,
+            SELECT n.id, n.type, n.receiver_id, n.actor_id, n.read_at, n.creadted_at,
                    coalesce(n.metadata->>'bucket', 'single:' || n.id) AS bucket
             FROM notifications n
             LEFT JOIN users v ON v.id = n.receiver_id
@@ -123,8 +124,22 @@ public class NotificationInbox {
                 .param("viewer", viewer).query(Long.class).single();
     }
 
-    public void readThrough(long viewer, long id, String bucket, Instant now) {
-        jdbc.sql("""
+    public record ReadState(long receiverId, String bucket, Instant readAt) {}
+
+    // Read the grouping key from the same JSONB value used by the list and bulk update.
+    public Optional<ReadState> readState(long id) {
+        return jdbc.sql("""
+                SELECT receiver_id, metadata->>'bucket' AS bucket, read_at
+                FROM notifications WHERE id = :id
+                """).param("id", id).query((rs, i) -> {
+                    Timestamp read = rs.getTimestamp("read_at");
+                    return new ReadState(rs.getLong("receiver_id"), rs.getString("bucket"),
+                            read == null ? null : read.toInstant());
+                }).optional();
+    }
+
+    public int readThrough(long viewer, long id, String bucket, Instant now) {
+        return jdbc.sql("""
                 UPDATE notifications SET read_at = :now
                 WHERE receiver_id = :viewer AND id <= :id AND read_at IS NULL
                   AND (id = :id OR metadata->>'bucket' = :bucket)
@@ -158,13 +173,13 @@ public class NotificationInbox {
         return jdbc.sql("""
                 WITH candidates AS (
                 """ + VISIBLE_EVENTS + """
-                WHERE n.type IN ('FRIEND_REQUEST','COMMENT_REPLY') AND n.read_at IS NULL
+                WHERE n.type IN ('FRIEND_REQUEST','FRIEND_ACCEPTED','COMMENT_REPLY','NEW_COMMENT') AND n.read_at IS NULL
                   AND n.metadata->>'pending' = 'true' AND n.metadata->>'withdrawn' IS DISTINCT FROM 'true'
                   AND n.creadted_at > now() - interval '5 minutes' AND
                 """ + ELIGIBLE + """
                 ), batches AS (
-                    SELECT receiver_id, bucket, max(id) AS latest
-                    FROM candidates GROUP BY receiver_id, bucket
+                    SELECT receiver_id, bucket, type, max(id) AS latest
+                    FROM candidates GROUP BY receiver_id, bucket, type
                     HAVING min(creadted_at) <= now() - interval '60 seconds'
                     ORDER BY latest LIMIT 200
                 ), recent AS (
@@ -174,10 +189,14 @@ public class NotificationInbox {
                       AND cast(metadata->>'pushed' AS bigint) > extract(epoch FROM now()) - 3600
                 ), allowed AS (
                     SELECT b.*, row_number() OVER (PARTITION BY receiver_id ORDER BY latest DESC) AS position
-                    FROM batches b WHERE NOT EXISTS (
-                        SELECT 1 FROM user_push_settings prefs WHERE prefs.user_id = b.receiver_id
-                          AND prefs.preferences ->> (CASE WHEN b.bucket = 'requests' THEN 'invitations' ELSE 'replies' END) = 'false'
-                    ) AND NOT EXISTS (SELECT 1 FROM recent r WHERE r.receiver_id = b.receiver_id
+                    FROM batches b LEFT JOIN user_push_settings prefs ON prefs.user_id = b.receiver_id
+                    WHERE CASE b.type
+                        WHEN 'NEW_COMMENT' THEN prefs.preferences->>'comments' = 'true'
+                        WHEN 'COMMENT_REPLY' THEN prefs.preferences->>'replies' IS DISTINCT FROM 'false'
+                        WHEN 'FRIEND_REQUEST' THEN prefs.preferences->>'invitations' IS DISTINCT FROM 'false'
+                        WHEN 'FRIEND_ACCEPTED' THEN prefs.preferences->>'acceptances' IS DISTINCT FROM 'false'
+                        ELSE false END
+                    AND NOT EXISTS (SELECT 1 FROM recent r WHERE r.receiver_id = b.receiver_id
                         AND r.bucket = b.bucket AND r.sent > extract(epoch FROM now()) - 900)
                 ), selected AS (
                     SELECT latest FROM allowed a WHERE position <= 3 -
@@ -187,14 +206,22 @@ public class NotificationInbox {
                         CASE WHEN n.id IN (SELECT latest FROM selected)
                              THEN jsonb_build_object('pushed', cast(extract(epoch FROM now()) AS bigint))
                              ELSE '{}'::jsonb END
-                    FROM candidates c JOIN batches b USING (receiver_id, bucket)
+                    FROM candidates c JOIN batches b USING (receiver_id, bucket, type)
                     WHERE n.id = c.id AND n.read_at IS NULL AND n.metadata->>'withdrawn' IS DISTINCT FROM 'true'
                     RETURNING n.id, n.type, n.receiver_id, n.target_url
                 )
                 SELECT * FROM claimed WHERE id IN (SELECT latest FROM selected)
-                """).query((rs, i) -> new PushNotificationEvent.Delivery(rs.getLong("id"),
-                        rs.getLong("receiver_id"), "SQB", "FRIEND_REQUEST".equals(rs.getString("type"))
-                        ? "Bạn có lời mời kết bạn mới" : "Bạn có phản hồi mới", null, null, null,
-                        rs.getString("target_url"))).list();
+                """).query((rs, i) -> {
+                    var type = NotificationType.valueOf(rs.getString("type"));
+                    String body = switch (type) {
+                        case FRIEND_REQUEST -> "Bạn có lời mời kết bạn mới";
+                        case FRIEND_ACCEPTED -> "Lời mời kết bạn của bạn đã được chấp nhận";
+                        case NEW_COMMENT -> "Bạn có bình luận mới";
+                        case COMMENT_REPLY -> "Bạn có phản hồi mới";
+                        default -> throw new IllegalStateException("Unexpected social push type: " + type);
+                    };
+                    return new PushNotificationEvent.Delivery(rs.getLong("id"), rs.getLong("receiver_id"),
+                            "SQB", body, null, null, null, rs.getString("target_url"), type);
+                }).list();
     }
 }

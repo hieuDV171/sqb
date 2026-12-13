@@ -177,26 +177,27 @@ public class NotificationServiceImpl implements NotificationService {
                 Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
 
                 inbox.lockReader(currentUserId);
-                Notification notification = notificationRepository.findById(notificationId)
+                var notification = inbox.readState(notificationId)
                                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND,
                                                 "Thông báo không tồn tại"));
 
-                if (!Objects.equals(notification.getReceiver().getId(), currentUserId)) {
+                if (notification.receiverId() != currentUserId) {
                         throw new AppException(ResponseCode.ACCESS_DENIED, "Bạn không có quyền truy cập thông báo này");
                 }
 
-                Instant readAt = notification.getReadAt();
+                Instant readAt = notification.readAt();
                 if (readAt == null) {
                         readAt = Instant.now();
-                        var metadata = notification.getMetadata();
-                        inbox.readThrough(currentUserId, notificationId, metadata == null ? null : metadata.getBucket(), readAt);
+                        if (inbox.readThrough(currentUserId, notificationId, notification.bucket(), readAt) == 0) {
+                                throw new AppException(ResponseCode.RESOURCE_NOT_FOUND, "Thông báo không còn khả dụng");
+                        }
                         writer.changed(List.of(currentUserId));
                 }
 
                 int unreadCount = inbox.unread(currentUserId);
 
                 return ReadNotificationResponseDto.builder()
-                                .notificationId(notification.getId())
+                                .notificationId(notificationId)
                                 .isRead(true)
                                 .readAt(readAt)
                                 .unreadCount(unreadCount)
@@ -263,12 +264,14 @@ public class NotificationServiceImpl implements NotificationService {
                                         .build();
                 }
 
+                PushPreferences existing = setting.getPreferences() != null
+                                ? setting.getPreferences() : PushPreferences.createDefault();
                 PushPreferences preferences = PushPreferences.builder()
                                 .pushEnabled(request.isPushEnabled())
-                                .replies(request.getReplies() != null ? request.getReplies()
-                                        : setting.getPreferences() == null || setting.getPreferences().isReplies())
-                                .invitations(request.getInvitations() != null ? request.getInvitations()
-                                        : setting.getPreferences() == null || setting.getPreferences().isInvitations())
+                                .replies(Objects.requireNonNullElse(request.getReplies(), existing.isReplies()))
+                                .invitations(Objects.requireNonNullElse(request.getInvitations(), existing.isInvitations()))
+                                .comments(Objects.requireNonNullElse(request.getComments(), existing.isComments()))
+                                .acceptances(Objects.requireNonNullElse(request.getAcceptances(), existing.isAcceptances()))
                                 .categories(categories)
                                 .quietHour(quietHour)
                                 .soundEnabled(request.isSoundEnabled())
@@ -322,6 +325,8 @@ public class NotificationServiceImpl implements NotificationService {
                                 .pushEnabled(prefs.isPushEnabled())
                                 .socialTrial(socialTrial)
                                 .invitations(prefs.isInvitations())
+                                .comments(prefs.isComments())
+                                .acceptances(prefs.isAcceptances())
                                 .replies(prefs.isReplies())
                                 .categories(categories)
                                 .quietHours(quietHoursDto)

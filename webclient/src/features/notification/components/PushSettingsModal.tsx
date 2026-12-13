@@ -12,14 +12,25 @@ import { QuietHoursTimePicker } from './QuietHoursTimePicker';
 
 const categoryOptions = [
   { key: 'ACADEMIC', label: 'Học thuật', description: 'Kết quả xét duyệt và phản hồi về câu hỏi.', icon: BookOpen },
-  { key: 'SOCIAL', label: 'Bạn bè và tương tác', description: 'Lời mời kết bạn và bình luận.', icon: Users },
+  { key: 'SOCIAL', label: 'Bạn bè và tương tác', description: 'Kết bạn, bình luận và phản hồi.', icon: Users },
   { key: 'GAMIFICATION', label: 'Thành tích', description: 'Huy hiệu và kết quả bảng xếp hạng.', icon: Trophy },
   { key: 'SYSTEM', label: 'Hệ thống', description: 'Cập nhật về tài khoản và hệ thống.', icon: Shield },
 ] as const;
 
+const socialOptions = [
+  { key: 'comments', label: 'Bình luận mới trên nội dung của tôi' },
+  { key: 'replies', label: 'Trả lời trực tiếp bình luận của tôi' },
+  { key: 'invitations', label: 'Lời mời kết bạn mới' },
+  { key: 'acceptances', label: 'Lời mời kết bạn của tôi được chấp nhận' },
+] as const;
+
 function PushSettingsForm({ settings, onClose }: { settings: PushSettingsResponseDto; onClose: () => void }) {
-  const [replies, setReplies] = useState(settings.replies ?? true);
-  const [invitations, setInvitations] = useState(settings.invitations ?? true);
+  const [social, setSocial] = useState({
+    comments: settings.comments ?? false,
+    replies: settings.replies ?? true,
+    invitations: settings.invitations ?? true,
+    acceptances: settings.acceptances ?? true,
+  });
   const [categories, setCategories] = useState(settings.categories);
   const [quietEnabled, setQuietEnabled] = useState(settings.quietHours.enabled);
   const [start, setStart] = useState(settings.quietHours.startTime);
@@ -30,7 +41,7 @@ function PushSettingsForm({ settings, onClose }: { settings: PushSettingsRespons
     <Form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
       event.preventDefault();
       const { pushEnabled, soundEnabled, vibrationEnabled } = settings;
-      update.mutate({ pushEnabled, soundEnabled, vibrationEnabled, replies, invitations, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
+      update.mutate({ pushEnabled, soundEnabled, vibrationEnabled, ...social, categories, quietHours: { enabled: quietEnabled, startTime: start, endTime: end } },
         { onSuccess: onClose });
     }}>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
@@ -59,16 +70,16 @@ function PushSettingsForm({ settings, onClose }: { settings: PushSettingsRespons
             <p className="mb-1 text-sm text-muted-foreground">
               Chọn hoạt động bạn muốn nhận trên thiết bị. Chuông trong SQB vẫn hiển thị tất cả.
             </p>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
-              Trả lời trực tiếp bình luận của tôi
-              <input className="size-5 shrink-0 accent-primary" type="checkbox" checked={replies}
-                onChange={event => setReplies(event.target.checked)} />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
-              Lời mời kết bạn mới
-              <input className="size-5 shrink-0 accent-primary" type="checkbox" checked={invitations}
-                onChange={event => setInvitations(event.target.checked)} />
-            </label>
+            {socialOptions.map(({ key, label }) => (
+              <label key={key} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+                {label}
+                <input className="size-5 shrink-0 accent-primary" type="checkbox" checked={social[key]}
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setSocial(current => ({ ...current, [key]: checked }));
+                  }} />
+              </label>
+            ))}
           </fieldset>
         )}
         <fieldset className="space-y-3 rounded-xl border border-border p-3">

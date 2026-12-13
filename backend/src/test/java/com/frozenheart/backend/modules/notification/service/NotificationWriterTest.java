@@ -44,7 +44,7 @@ class NotificationWriterTest {
         });
         writer.createAllWithPush(List.of(new PushMessage(recap)), PushNotificationType.GAMIFICATION);
         verify(publisher).publishEvent(new PushNotificationEvent(List.of(
-                new Delivery(98L, 7L, null, null, null, null, null, "/notifications?detail=98")),
+                new Delivery(98L, 7L, null, null, null, null, null, "/notifications?detail=98", NotificationType.GAME5_SEMESTER_RECAP)),
                 PushNotificationType.GAMIFICATION));
     }
 
@@ -129,9 +129,9 @@ class NotificationWriterTest {
         }
 
         verify(pushService).sendPushBatch(List.of(
-                new Delivery(101L, 1L, "Push 1", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500"),
-                new Delivery(102L, 1L, "Push 2", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500"),
-                new Delivery(103L, 2L, "Push 3", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500")), pushType);
+                new Delivery(101L, 1L, "Push 1", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500", null),
+                new Delivery(102L, 1L, "Push 2", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500", null),
+                new Delivery(103L, 2L, "Push 3", null, null, NotificationTargetType.SESSION, 500L, "/sessions/500", null)), pushType);
         verifyNoMoreInteractions(pushService);
     }
 
