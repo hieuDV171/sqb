@@ -18,6 +18,10 @@ import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.media.MediaTarget;
 import com.frozenheart.backend.core.entity.media.QuestionMedia;
+import com.frozenheart.backend.core.entity.notification.*;
+import com.frozenheart.backend.core.entity.session.QuestionStatus;
+import com.frozenheart.backend.core.entity.user.PushNotificationType;
+import com.frozenheart.backend.modules.notification.service.NotificationWriter;
 import com.frozenheart.backend.core.entity.session.Question;
 import com.frozenheart.backend.core.entity.session.QuestionOption;
 import com.frozenheart.backend.core.entity.session.QuestionSource;
@@ -70,6 +74,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         private final UserProfileRepository userProfileRepository;
         private final ReactRepository reactRepository;
         private final QuestionErrorReportRepository errorReportRepository;
+        private final NotificationWriter notificationWriter;
 
         @Override
         @Transactional(readOnly = true)
@@ -84,7 +89,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                 }
 
                 List<Question> questions = questionRepository.findQuestionsBySessionId(sessionId);
-                List<SessionQuestionsResponse.PracticeQuestionDto> questionDtos = mapQuestionsToDtos(questions, currentUserId);
+                List<SessionQuestionsResponse.PracticeQuestionDto> questionDtos = mapQuestionsToDtos(questions, currentUserId, session.getStatus() == SessionStatus.RESOLVED);
                 ReactionType sessionReaction = reactRepository
                                 .findByUserIdAndTargetTypeAndTargetId(currentUserId, InteractionTargetType.SESSION, sessionId)
                                 .map(React::getReactionType).orElse(null);
@@ -107,7 +112,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                                 .build();
         }
 
-        private List<SessionQuestionsResponse.PracticeQuestionDto> mapQuestionsToDtos(List<Question> questions, Long currentUserId) {
+        private List<SessionQuestionsResponse.PracticeQuestionDto> mapQuestionsToDtos(List<Question> questions, Long currentUserId, boolean resolved) {
                 List<Long> questionIds = questions.stream().map(Question::getId).toList();
 
                 if (questionIds.isEmpty()) return List.of();
@@ -115,7 +120,12 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                                 .collect(Collectors.toMap(a -> a.getId().getQuestionId(), a -> a));
                 var ratings = userRatingRepository.findByUserIdAndRatedQuestionIdIn(currentUserId, questionIds).stream()
                                 .collect(Collectors.toMap(r -> r.getId().getRatedQuestionId(), r -> r));
-                var reported = Set.copyOf(errorReportRepository.findReportedQuestionIds(currentUserId, questionIds));
+                var reports = errorReportRepository.findOwnReports(currentUserId, questionIds).stream()
+                                .collect(Collectors.toMap(r -> r.getId().getRatedQuestionId(), r -> r));
+                var legacy = reports.values().stream().filter(r -> r.getStatus() == null)
+                                .map(r -> r.getId().getRatedQuestionId()).toList();
+                Set<Long> rewarded = legacy.isEmpty() ? Set.of()
+                                : Set.copyOf(errorReportRepository.rewardedQuestions(currentUserId, legacy));
                 var ratingCounts = userRatingRepository.countStarsByQuestionIds(questionIds).stream()
                                 .collect(Collectors.toMap(UserRatingRepository.QuestionRatingCount::getQuestionId,
                                                 UserRatingRepository.QuestionRatingCount::getRatingCount));
@@ -134,6 +144,11 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                         UserRating feedback = ratings.get(q.getId());
                         boolean rated = feedback != null;
 
+                        var report = reports.get(q.getId());
+                        boolean canReport = resolved
+                                        && q.getStatus() == QuestionStatus.APPROVED
+                                        && (report == null || report.getStatus() == QuestionErrorReport.Status.PENDING
+                                            || (report.getStatus() == null && !rewarded.contains(q.getId())));
                         SessionQuestionsResponse.MyInteractionDto myInteraction = SessionQuestionsResponse.MyInteractionDto
                                         .builder()
                                         .answered(answer != null)
@@ -141,7 +156,9 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                                         .myReaction(reactions.get(q.getId()))
                                         .myRating(rated ? feedback.getRating() : null)
                                         .ratingComment(rated ? feedback.getComment() : null)
-                                        .reported(reported.contains(q.getId()))
+                                        .reported(report != null)
+                                        .canReport(canReport)
+                                        .reportDescription(report != null ? report.getDescription() : null)
                                         .build();
 
                         List<String> correctKeys = q.getOptions() != null ? q.getOptions().stream()
@@ -177,6 +194,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
 
                         return SessionQuestionsResponse.PracticeQuestionDto.builder()
                                         .questionId(q.getId())
+                                        .confirmedError(q.hasConfirmedError())
                                         .questionCode(q.getQuestionCode())
                                         .content(q.getContent())
                                         .imageUrls(imageUrls)
@@ -335,11 +353,37 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         }
 
         private void saveReport(UserRatingId id, User user, Question question, String description) {
-                QuestionErrorReport report = errorReportRepository.findById(id)
-                                .orElseGet(() -> QuestionErrorReport.builder().id(id).reporter(user)
-                                                .question(question).createdAt(Instant.now()).build());
+                if (question.getStatus() != QuestionStatus.APPROVED) {
+                        throw new AppException(ResponseCode.ACTION_NOT_ALLOWED, "Câu hỏi này đã ngừng nhận báo lỗi.");
+                }
+                var existing = errorReportRepository.findById(id);
+                var now = Instant.now();
+                var report = existing.orElseGet(() -> QuestionErrorReport.builder().id(id).reporter(user)
+                                .question(question).createdAt(now).status(QuestionErrorReport.Status.PENDING).build());
+                if (report.getStatus() == null && errorReportRepository.rewardedQuestions(
+                                id.getUserId(), List.of(question.getId())).isEmpty()) {
+                        report.setStatus(QuestionErrorReport.Status.PENDING);
+                }
+                if (report.getStatus() != QuestionErrorReport.Status.PENDING) {
+                        throw new AppException(ResponseCode.REPORT_CONFLICT, "Báo lỗi đã được thẩm định.");
+                }
                 report.setDescription(description);
+                report.setUpdatedAt(now);
                 errorReportRepository.save(report);
+                if (existing.isEmpty()) {
+                        var course = question.getSession().getCourseClass();
+                        var message = Notification.builder().receiver(course.getLecturer())
+                                        .type(NotificationType.QUESTION_ERROR_REPORTED)
+                                        .category(NotificationCategory.ACADEMIC)
+                                        .title("Có báo lỗi câu hỏi mới")
+                                        .body(course.getSubject().getName() + " · Lớp " + course.getClassCode()
+                                                        + " có báo lỗi cần thẩm định.")
+                                        .targetType(NotificationTargetType.QUESTION).targetId(question.getId())
+                                        .targetUrl("/lecturer/sessions?tab=errors&questionId=" + question.getId())
+                                        .creadtedAt(now).build();
+                        notificationWriter.createWithPush(new NotificationWriter.PushMessage(message),
+                                        PushNotificationType.ACADEMIC);
+                }
         }
 
         private RateQuestionResponse readRatingSummary(Long questionId) {

@@ -1,3 +1,4 @@
+import { QuestionErrorWarning } from '@/components/common/QuestionErrorWarning';
 import React, {
   useEffect,
   useRef,
@@ -419,6 +420,7 @@ function OpenGlobalSearchModal({
                                 </span>
                               )}
                             </span>
+                            {item.question.confirmedError && <QuestionErrorWarning compact />}
                             <span className="line-clamp-2 text-sm font-medium text-foreground">
                               {item.question.content}
                             </span>

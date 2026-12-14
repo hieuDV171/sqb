@@ -92,6 +92,13 @@ export function useNotificationRealtime() {
       const lists = { queryKey: NOTIFICATION_KEYS.lists };
       void queryClient.cancelQueries(lists).then(() => queryClient.invalidateQueries(lists));
       void queryClient.invalidateQueries({ queryKey: ['receivedRequests'] });
+      const user = useAuthStore.getState().user;
+      if (user?.role === 'LECTURER' || user?.role === 'ADMIN') {
+        // Avoid replacing a report the reviewer is currently reading.
+        for (const list of ['counts', 'groups']) {
+          void queryClient.invalidateQueries({ queryKey: ['errorReports', user.id, user.role, list] });
+        }
+      }
     }, 200);
   });
 

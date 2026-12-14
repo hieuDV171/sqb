@@ -10,6 +10,8 @@ export interface MyInteractionDto {
   myRating?: number | null;
   ratingComment?: string | null;
   reported?: boolean;
+  canReport?: boolean;
+  reportDescription?: string;
 }
 
 export interface HiddenFieldsDto {
@@ -21,6 +23,7 @@ export interface HiddenFieldsDto {
 }
 
 export interface PracticeQuestionDto {
+  confirmedError?: boolean;
   questionId: number;
   questionCode?: string;
   content: string;

@@ -45,6 +45,7 @@ export interface QuestionOptionDto {
 }
 
 export interface QuestionSearchResultDto {
+  confirmedError?: boolean;
   questionId: number;
   sessionId?: number;
   questionCode?: string;

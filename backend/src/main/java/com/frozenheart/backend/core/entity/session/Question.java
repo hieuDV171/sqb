@@ -61,6 +61,10 @@ public class Question {
     @Column(columnDefinition = "TEXT")
     private String rejectionReason;
 
+    public boolean hasConfirmedError() {
+        return status == QuestionStatus.REJECTED && rejectionCode == QuestionRejectionCode.ERROR_REPORT_CONFIRMED;
+    }
+
     @Column(columnDefinition = "TEXT")
     private String explanation;
 

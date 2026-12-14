@@ -30,6 +30,13 @@ import com.frozenheart.backend.modules.session.repository.UserRatingRepository;
 import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
 import com.frozenheart.backend.modules.user.repository.UserRepository;
 import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.core.entity.session.Subject;
+import com.frozenheart.backend.core.entity.session.QuestionRejectionCode;
+import com.frozenheart.backend.core.exception.AppException;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -54,6 +61,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class QuestionInteractionServiceImplTest {
 
+    @Mock NotificationWriter notifications;
     @Mock QuestionRepository questionRepository;
     @Mock SessionRepository sessionRepository;
     @Mock UserAnswerRepository userAnswerRepository;
@@ -97,7 +105,10 @@ class QuestionInteractionServiceImplTest {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         try {
             var question = Question.builder().id(questionId)
-                    .session(Session.builder().status(SessionStatus.RESOLVED).build()).build();
+                    .status(QuestionStatus.APPROVED)
+                    .session(Session.builder().status(SessionStatus.RESOLVED)
+                            .courseClass(CourseClass.builder().lecturer(User.builder().id(9L).build())
+                                    .subject(Subject.builder().name("SQL").build()).build()).build()).build();
             var user = User.builder().id(userId).build();
             when(questionRepository.findByIdForFeedback(questionId)).thenReturn(Optional.of(question));
             when(userRepository.getReferenceById(userId)).thenReturn(user);
@@ -109,6 +120,19 @@ class QuestionInteractionServiceImplTest {
                     saved.getId().equals(new UserRatingId(userId, questionId))
                             && saved.getDescription().equals("Thiếu dữ kiện")));
 
+            var savedReport = QuestionErrorReport.builder().id(new UserRatingId(userId, questionId))
+                    .status(QuestionErrorReport.Status.PENDING).build();
+            when(errorReportRepository.findById(savedReport.getId())).thenReturn(Optional.of(savedReport));
+            service.reportQuestion(questionId, "Bổ sung");
+            assertEquals("Bổ sung", savedReport.getDescription());
+            verify(notifications).createWithPush(argThat(message -> message.notification().getReceiver().getId() == 9L
+                    && message.notification().getActor() == null
+                    && message.targetUrl().equals("/lecturer/sessions?tab=errors&questionId=101")),
+                    org.mockito.ArgumentMatchers.any());
+            savedReport.setStatus(QuestionErrorReport.Status.REJECTED);
+            assertThrows(AppException.class, () -> service.reportQuestion(questionId, "Không thể sửa"));
+            question.setStatus(QuestionStatus.REJECTED);
+            assertThrows(AppException.class, () -> service.reportQuestion(questionId, "Không thể tạo"));
             service.rateQuestion(questionId, RateQuestionRequest.builder().rating(0).build());
 
             verify(userRatingRepository).save(argThat(saved -> saved.getRating() == 0));
@@ -128,7 +152,7 @@ class QuestionInteractionServiceImplTest {
             var session = Session.builder().id(sessionId).status(SessionStatus.RESOLVED).reactCount(12)
                     .courseClass(CourseClass.builder().build()).build();
             var first = Question.builder().id(101L).status(QuestionStatus.APPROVED).reactCount(4).build();
-            var second = Question.builder().id(102L).status(QuestionStatus.REJECTED).reactCount(8).build();
+            var second = Question.builder().id(102L).status(QuestionStatus.REJECTED).rejectionCode(QuestionRejectionCode.ERROR_REPORT_CONFIRMED).reactCount(8).build();
             var selected = new QuestionOption();
             selected.setKey("B");
             selected.setText("Phương án đã lưu");
@@ -158,6 +182,9 @@ class QuestionInteractionServiceImplTest {
             assertEquals(4, questions.get(0).reactCount());
             assertEquals("B", questions.get(0).hiddenFields().selectedOptions().getFirst().key());
             assertEquals(Boolean.FALSE, questions.get(0).hiddenFields().wasCorrect());
+            assertTrue(questions.get(0).myInteraction().canReport());
+            assertTrue(questions.get(1).confirmedError());
+            assertFalse(questions.get(1).myInteraction().canReport());
             assertNull(questions.get(1).hiddenFields());
             assertNull(questions.get(1).myInteraction().myReaction());
             assertEquals(8, questions.get(1).reactCount());

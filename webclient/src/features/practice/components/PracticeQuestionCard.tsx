@@ -1,3 +1,4 @@
+import { QuestionErrorWarning } from '@/components/common/QuestionErrorWarning';
 import { useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { ArrowLeft, ArrowRight, BarChart3, Check, Heart, Lightbulb, Maximize2, MessageSquare, Star, X } from 'lucide-react';
@@ -24,6 +25,10 @@ interface PracticeQuestionCardProps {
   isUpdatingReaction: boolean;
   reactionError?: string;
   onToggleReaction: () => void;
+}
+
+function showLinkedWarning(card: HTMLElement | null) {
+  if (card && card.getBoundingClientRect().top < 72) card.scrollIntoView({ block: 'start' });
 }
 
 export function PracticeQuestionCard({
@@ -53,7 +58,7 @@ export function PracticeQuestionCard({
   }
 
   return (
-    <article className="space-y-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
+    <article ref={question.confirmedError ? showLinkedWarning : undefined} className="scroll-mt-24 space-y-6 rounded-2xl border border-border bg-card p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded-full bg-academic-soft px-3 py-1 font-medium text-academic">
@@ -80,6 +85,7 @@ export function PracticeQuestionCard({
         </div>
       </header>
 
+      {question.confirmedError && <QuestionErrorWarning />}
       <p className="whitespace-pre-wrap wrap-break-word text-base font-medium leading-relaxed sm:text-lg">{question.content}</p>
       {!!question.imageUrls?.length && (
         <div className="flex flex-wrap gap-3">

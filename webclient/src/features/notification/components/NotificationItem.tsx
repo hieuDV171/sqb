@@ -54,6 +54,7 @@ export function NotificationItem({ notification, now, onItemClick }: Notificatio
         };
       case 'MODERATION_NOTICE':
       case 'BADGE_REVOKED':
+      case 'QUESTION_ERROR_REPORTED':
       case 'QUESTION_ERROR_PENALTY':
         return {
           icon: AlertTriangle,

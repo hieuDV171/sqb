@@ -12,5 +12,6 @@ public enum QuestionRejectionCode {
     LOW_QUALITY,
     OTHER,
     UNSPECIFIED,
+    ERROR_REPORT_CONFIRMED,
     AUTO_REJECTED_ON_COMPLETION
 }

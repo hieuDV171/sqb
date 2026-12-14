@@ -322,9 +322,10 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
         QuestionRejectionCode rejectionCode = request.rejectionCode() != null
                 ? request.rejectionCode()
                 : QuestionRejectionCode.UNSPECIFIED;
-        if (rejectionCode == QuestionRejectionCode.AUTO_REJECTED_ON_COMPLETION) {
+        if (rejectionCode == QuestionRejectionCode.AUTO_REJECTED_ON_COMPLETION
+                || rejectionCode == QuestionRejectionCode.ERROR_REPORT_CONFIRMED) {
             throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE,
-                    "Mã từ chối tự động chỉ được hệ thống sử dụng khi hoàn tất phiên duyệt");
+                    "Mã từ chối này chỉ dành cho hệ thống");
         }
         String rejectionReason = normalizeReason(request.reason());
         if (rejectionCode == QuestionRejectionCode.OTHER && rejectionReason == null) {

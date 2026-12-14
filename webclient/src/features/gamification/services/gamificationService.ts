@@ -31,7 +31,6 @@ import type {
   Game6SubmitRequest,
   GamePredictionResponse,
   MyPredictionsResponse,
-  ReviewErrorRequest,
 } from '../types/gamification.types';
 
 export const gamificationService = {
@@ -330,20 +329,5 @@ export const gamificationService = {
     return axiosClient.get<unknown, GlobalResponse<MyPredictionsResponse>>('/games/my-predictions', {
       params,
     });
-  },
-
-  /**
-   * 23.8 Giảng viên thẩm định báo lỗi câu hỏi (Game 5 - Error Hunter)
-   * POST /api/v1/questions/{questionId}/ratings/{ratingUserId}/review-error
-   */
-  reviewErrorGame5: async (
-    questionId: number,
-    ratingUserId: number,
-    data: ReviewErrorRequest
-  ): Promise<GlobalResponse<string>> => {
-    return axiosClient.post<unknown, GlobalResponse<string>>(
-      `/questions/${questionId}/ratings/${ratingUserId}/review-error`,
-      data
-    );
   },
 };

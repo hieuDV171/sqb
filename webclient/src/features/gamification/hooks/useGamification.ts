@@ -11,7 +11,6 @@ import type {
   Game6SubmitRequest,
   EquipCosmeticRequestDto,
   UnequipCosmeticRequestDto,
-  ReviewErrorRequest,
   MyInventoryResponseDto,
 } from '../types/gamification.types';
 import { toast } from '@/stores/useToastStore';
@@ -432,26 +431,6 @@ export function useMyPredictions(params?: { after?: number; before?: number; lim
     queryFn: async () => {
       const res = await gamificationService.getMyPredictions(params);
       return res.data;
-    },
-  });
-}
-
-export function useReviewErrorHunter() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      questionId,
-      ratingUserId,
-      data,
-    }: {
-      questionId: number;
-      ratingUserId: number;
-      data: ReviewErrorRequest;
-    }) => gamificationService.reviewErrorGame5(questionId, ratingUserId, data),
-    onSuccess: () => {
-      toast.success('Đã thẩm định báo lỗi thành công!');
-      void queryClient.invalidateQueries({ queryKey: GAMIFICATION_KEYS.leaderboard() });
     },
   });
 }

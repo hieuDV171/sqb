@@ -36,13 +36,25 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("SELECT DISTINCT q.session.id FROM Question q WHERE q.id IN :ids AND q.session IS NOT NULL")
     List<Long> findSessionIdsForReview(@Param("ids") List<Long> ids);
 
+    @Query("""
+            SELECT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc
+            JOIN FETCH cc.subject LEFT JOIN FETCH s.proposer LEFT JOIN FETCH q.ownedMedias
+            WHERE q.id = :id AND s.status = 'RESOLVED'
+              AND (q.status = 'APPROVED' OR (q.status = 'REJECTED' AND q.rejectionCode = 'ERROR_REPORT_CONFIRMED'))
+              AND (:lecturerId IS NULL OR cc.lecturer.id = :lecturerId)
+            """)
+    Optional<Question> findForErrorReview(@Param("id") Long id, @Param("lecturerId") Long lecturerId);
+
     interface SearchPracticeTarget {
         Long getQuestionId();
         Long getSessionId();
+        boolean getConfirmedError();
     }
 
     @Query("""
-            SELECT q.id AS questionId, s.id AS sessionId
+            SELECT q.id AS questionId, s.id AS sessionId,
+                   CASE WHEN q.status = 'REJECTED' AND q.rejectionCode = 'ERROR_REPORT_CONFIRMED'
+                        THEN true ELSE false END AS confirmedError
             FROM Question q JOIN q.session s
             WHERE q.id IN :ids AND s.status = 'RESOLVED' AND q.status IN ('APPROVED', 'REJECTED')
             """)
@@ -58,7 +70,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findQuestionsBySessionId(@Param("sessionId") Long sessionId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT q FROM Question q JOIN FETCH q.session WHERE q.id = :questionId")
+    @Query("SELECT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc JOIN FETCH cc.subject WHERE q.id = :questionId")
     Optional<Question> findByIdForFeedback(@Param("questionId") Long questionId);
 
     @Modifying

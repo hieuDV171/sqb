@@ -319,13 +319,14 @@ public class SearchServiceImpl implements SearchService {
                 .toList();
         if (!questions.isEmpty()) {
             var sessionsByQuestion = questionRepository.findSearchPracticeTargets(questions).stream()
-                    .collect(Collectors.toMap(SearchPracticeTarget::getQuestionId, SearchPracticeTarget::getSessionId));
+                    .collect(Collectors.toMap(SearchPracticeTarget::getQuestionId, target -> target));
             items.removeIf(item -> {
                 var question = item.getQuestion();
                 if (question == null) return false;
-                Long sessionId = sessionsByQuestion.get(question.getQuestionId());
-                if (sessionId == null) return true;
-                question.setSessionId(sessionId);
+                var target = sessionsByQuestion.get(question.getQuestionId());
+                if (target == null) return true;
+                question.setSessionId(target.getSessionId());
+                question.setConfirmedError(target.getConfirmedError());
                 return false;
             });
         }

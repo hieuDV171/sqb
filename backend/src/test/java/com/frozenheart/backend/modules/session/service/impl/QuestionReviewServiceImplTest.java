@@ -148,6 +148,17 @@ class QuestionReviewServiceImplTest {
     }
 
     @Test
+    void originalReviewCannotUseGame5RejectionCode() {
+        setCurrentUser(7L, UserRole.LECTURER);
+        Question question = questionAssignedTo(101L, 7L);
+        when(questionRepository.findByIdInFetchSessionCourseClassAndProposer(List.of(101L)))
+                .thenReturn(List.of(question));
+        var request = new RejectQuestionsRequest(List.of(101L), QuestionRejectionCode.ERROR_REPORT_CONFIRMED, null);
+        assertEquals(ResponseCode.INVALID_PARAMETER_VALUE, assertThrows(AppException.class,
+                () -> service.rejectQuestions(request)).getResponseCode());
+    }
+
+    @Test
     void studentCannotUseReviewEndpoint() {
         setCurrentUser(9L, UserRole.STUDENT);
 

@@ -6,6 +6,7 @@ export const REJECTION_REASON_LABELS: Record<string, string> = {
   LOW_QUALITY: 'Chất lượng chưa đạt',
   OTHER: 'Lý do khác',
   UNSPECIFIED: 'Không nêu lý do',
+  ERROR_REPORT_CONFIRMED: 'Đã xác nhận sai sót sau khi công bố',
   AUTO_REJECTED_ON_COMPLETION: 'Chưa được chọn khi hoàn tất phiên duyệt',
 };
 

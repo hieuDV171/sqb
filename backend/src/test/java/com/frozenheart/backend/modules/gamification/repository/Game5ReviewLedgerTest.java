@@ -33,8 +33,8 @@ class Game5ReviewLedgerTest {
                 var tasks = List.of(22L, 23L, 22L, 23L).stream().map(reporter -> pool.submit(() -> {
                     start.await(10, TimeUnit.SECONDS);
                     tx.executeWithoutResult(status -> {
-                        var prior = ledger.lockAndRead(8, reporter);
-                        if (prior.reporterRewarded()) return;
+                        var prior = ledger.lockAndRead(8);
+                        if (prior.rewarded().contains(reporter)) return;
                         db.sql("INSERT INTO point_histories VALUES ('QUESTION',8,?,'GAME_5_REPORT_ERROR_APPROVED')")
                                 .param(reporter).update();
                         if (!prior.questionProcessed()) {
@@ -49,9 +49,10 @@ class Game5ReviewLedgerTest {
             assertEquals(List.of(11L, 22L, 23L),
                     db.sql("SELECT user_id FROM point_histories ORDER BY user_id").query(Long.class).list());
             tx.executeWithoutResult(status -> {
-                assertEquals(new Game5ReviewLedger.State(true, true), ledger.lockAndRead(8, 22));
-                assertEquals(new Game5ReviewLedger.State(false, true), ledger.lockAndRead(8, 24));
-                assertEquals(new Game5ReviewLedger.State(false, false), ledger.lockAndRead(9, 22));
+                var state = ledger.lockAndRead(8);
+                assertEquals(java.util.Set.of(22L, 23L), state.rewarded());
+                assertTrue(state.questionProcessed());
+                assertFalse(ledger.lockAndRead(9).questionProcessed());
             });
         } finally {
             db.sql("DROP SCHEMA " + schema + " CASCADE").update();

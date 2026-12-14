@@ -33,4 +33,18 @@ public class QuestionErrorReport {
 
     @Column(updatable = false)
     private Instant createdAt;
+
+    public enum Status { PENDING, CONFIRMED, REJECTED }
+
+    // Null for pre-workflow reports. Resolve these against the reward ledger.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Status status;
+
+    private Instant updatedAt;
+    private Instant reviewedAt;
+    private Long reviewedBy;
+
+    @Column(length = 500)
+    private String reviewNote;
 }

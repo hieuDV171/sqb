@@ -118,25 +118,6 @@ public class GamificationController {
         return ResponseEntity.ok(GlobalResponse.success(response));
     }
 
-    @Operation(summary = "Giảng viên thẩm định báo lỗi câu hỏi (Game 5)", description = "Dành cho Giảng viên: xác nhận câu hỏi có bị sai đề hoặc đáp án theo báo lỗi của sinh viên hay không. Nếu xác nhận lỗi, người báo được cộng điểm và tác giả bị trừ điểm.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Thẩm định báo lỗi thành công"),
-            @ApiResponse(responseCode = "400", description = "Đánh giá này không phải là báo lỗi"),
-            @ApiResponse(responseCode = "404", description = "Không tìm thấy đánh giá hoặc câu hỏi")
-    })
-    @PostMapping("/questions/{questionId}/ratings/{ratingUserId}/review-error")
-    public ResponseEntity<GlobalResponse<String>> reviewErrorGame5(
-            @Parameter(description = "ID người dùng gửi báo lỗi", example = "55")
-            @PathVariable Long ratingUserId,
-
-            @Parameter(description = "ID câu hỏi bị báo lỗi", example = "105")
-            @PathVariable Long questionId,
-
-            @Valid @RequestBody ReviewErrorRequest request) {
-        gamificationService.reviewErrorGame5(ratingUserId, questionId, request);
-        return ResponseEntity.ok(GlobalResponse.success());
-    }
-
     @Operation(summary = "Chốt sổ tổng kết học kỳ (Admin)", description = "Quản trị viên chốt sổ học kỳ: khóa điểm, tổng kết Game 4, lưu trữ câu hỏi sang legacy, vinh danh thủ khoa và trao thưởng Xu/Huy hiệu.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Chốt sổ học kỳ thành công"),

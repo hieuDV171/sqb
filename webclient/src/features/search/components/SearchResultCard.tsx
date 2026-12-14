@@ -1,3 +1,4 @@
+import { QuestionErrorWarning } from '@/components/common/QuestionErrorWarning';
 import { Link } from 'react-router-dom';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +94,7 @@ export function SearchResultCard({ item, onOpen, onSearchSubject }: SearchResult
             )}
           </div>
 
+          {item.question.confirmedError && <QuestionErrorWarning compact />}
           <p className="line-clamp-3 wrap-break-word text-base font-medium leading-relaxed text-foreground">
             {item.question.content}
           </p>

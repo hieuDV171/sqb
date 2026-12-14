@@ -163,6 +163,7 @@ class SearchServiceImplTest {
         SearchPracticeTarget target = mock(SearchPracticeTarget.class);
         when(target.getQuestionId()).thenReturn(20L);
         when(target.getSessionId()).thenReturn(30L);
+        when(target.getConfirmedError()).thenReturn(true);
         when(questionRepository.findSearchPracticeTargets(List.of(20L))).thenReturn(List.of(target));
 
         var items = searchService.search("từ khóa", SearchType.ALL, null, 6).getItems();
@@ -171,6 +172,7 @@ class SearchServiceImplTest {
         assertEquals(4, items.getFirst().getPost().getReactCount());
         assertEquals(3, items.getFirst().getPost().getCommentCount());
         assertEquals(30L, items.getLast().getQuestion().getSessionId());
+        assertEquals(true, items.getLast().getQuestion().isConfirmedError());
     }
 
     @Test

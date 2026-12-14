@@ -7,20 +7,23 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface QuestionErrorReportRepository extends JpaRepository<QuestionErrorReport, UserRatingId> {
-    @Query("SELECT r.id.ratedQuestionId FROM QuestionErrorReport r WHERE r.id.userId = :userId AND r.id.ratedQuestionId IN :questionIds")
-    List<Long> findReportedQuestionIds(@Param("userId") Long userId, @Param("questionIds") List<Long> questionIds);
-
     @Query("""
             SELECT r FROM QuestionErrorReport r
-            JOIN FETCH r.question q
-            JOIN FETCH q.session s
-            JOIN FETCH s.courseClass cc
-            JOIN FETCH cc.subject
-            LEFT JOIN FETCH s.proposer
-            WHERE r.id = :id
+            WHERE r.id.userId = :userId AND r.id.ratedQuestionId IN :questionIds
             """)
-    Optional<QuestionErrorReport> findByIdWithReviewContext(@Param("id") UserRatingId id);
+    List<QuestionErrorReport> findOwnReports(@Param("userId") Long userId, @Param("questionIds") List<Long> questionIds);
+
+    @Query("""
+            SELECT r FROM QuestionErrorReport r WHERE r.id.ratedQuestionId = :questionId
+            ORDER BY r.createdAt, r.id.userId
+            """)
+    List<QuestionErrorReport> findAllForQuestion(@Param("questionId") Long questionId);
+
+    @Query(value = """
+            SELECT DISTINCT target_id FROM point_histories WHERE target_type = 'QUESTION'
+              AND reason = 'GAME_5_REPORT_ERROR_APPROVED' AND user_id = :userId AND target_id IN (:ids)
+            """, nativeQuery = true)
+    List<Long> rewardedQuestions(@Param("userId") Long userId, @Param("ids") List<Long> ids);
 }

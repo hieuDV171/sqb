@@ -12,6 +12,7 @@ export function usePracticeSession(sessionId: number | null | undefined) {
       return res.data;
     },
     enabled: !!sessionId && !isNaN(sessionId) && sessionId > 0,
+    refetchOnMount: 'always',
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

@@ -1,3 +1,6 @@
+import { ActionError } from '@/components/ui/action-error';
+import { getActionErrorMessage } from '@/lib/errorMessage';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
 import { Form, ValidatedField } from '@/components/ui/form';
 import { InfiniteListFooter } from '@/components/ui/infinite-list-footer';
 import { useId, useState, type SubmitEvent } from 'react';
@@ -32,18 +35,21 @@ export function QuestionRateModal({ questionId, questionCode, sessionId, interac
   const [tab, setTab] = useState<(typeof tabs)[number]['value']>('rate');
   const [stars, setStars] = useState<number | null>(interaction.myRating == null ? null : interaction.myRating + 1);
   const [ratingComment, setRatingComment] = useState(interaction.ratingComment ?? '');
-  const [reportDescription, setReportDescription] = useState('');
+  const userId = useAuthStore(state => state.user?.id);
+  const [reportDescription, setReportDescription] = useState(interaction.reportDescription ?? '');
   const rating = useQuestionRatingMutation();
   const ratings = useQuestionRatings(questionId, tab === 'reviews');
   const queryClient = useQueryClient();
   const report = useMutation({
     mutationFn: (description: string) => practiceService.reportQuestion(questionId, description),
-    onSuccess: () => {
+    onSuccess: (_, description) => {
+      if (useAuthStore.getState().user?.id !== userId) return;
+      void queryClient.invalidateQueries({ queryKey: ['errorReports', userId] });
       updatePracticeQuestion(queryClient, sessionId, questionId, (question) => ({
         ...question,
-        myInteraction: { ...question.myInteraction, reported: true },
+        myInteraction: { ...question.myInteraction, reported: true, reportDescription: description },
       }));
-      setReportDescription('');
+      setReportDescription(description);
     },
   });
   const isSubmitting = rating.isPending || report.isPending;
@@ -51,7 +57,7 @@ export function QuestionRateModal({ questionId, questionCode, sessionId, interac
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
-    if (tab === 'report' && reportDescription.trim()) report.mutate(reportDescription.trim());
+    if (tab === 'report' && interaction.canReport && reportDescription.trim()) report.mutate(reportDescription.trim());
     if (tab === 'rate' && stars != null) {
       rating.mutate({ questionId, sessionId, request: { rating: stars - 1, comment: ratingComment.trim() || undefined } });
     }
@@ -95,6 +101,11 @@ export function QuestionRateModal({ questionId, questionCode, sessionId, interac
               ))}
               <InfiniteListFooter query={ratings} label="Xem thêm đánh giá" />
             </div>
+          ) : tab === 'report' && !interaction.canReport ? (
+            <div className="space-y-2 text-sm">
+              <p role="status">Câu hỏi này không nhận thêm báo lỗi từ bạn.</p>
+              {interaction.reportDescription && <p className="wrap-break-word text-muted-foreground">{interaction.reportDescription}</p>}
+            </div>
           ) : (
             <Form key={tab} className="space-y-4" onSubmit={submit}>
               {tab === 'rate' && (
@@ -121,13 +132,16 @@ export function QuestionRateModal({ questionId, questionCode, sessionId, interac
                   <textarea id={descriptionId} rows={3} maxLength={500} required={tab === 'report'}
                     className="w-full rounded-xl border border-input bg-background p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     value={tab === 'report' ? reportDescription : ratingComment}
-                    onChange={(event) => tab === 'report' ? setReportDescription(event.target.value) : setRatingComment(event.target.value)} />
+                    onChange={(event) => {
+                      if (tab === 'report') { report.reset(); setReportDescription(event.target.value); }
+                      else setRatingComment(event.target.value);
+                    }} />
                 </ValidatedField>
               </div>
-              {error && <p role="alert" className="text-sm text-destructive">{error.message || 'Không gửi được phản hồi.'}</p>}
+              {error && <ActionError message={getActionErrorMessage(error, 'Không gửi được phản hồi.')} />}
               {saved && <p role="status" className="text-sm text-success">{tab === 'report' ? 'Đã lưu báo lỗi.' : 'Đã lưu đánh giá.'}</p>}
               <Button type="submit" className="min-h-11" disabled={isSubmitting || (tab === 'report' ? !reportDescription.trim() : stars == null)}>
-                {isSubmitting ? 'Đang gửi…' : tab === 'report' ? 'Gửi báo lỗi' : 'Lưu đánh giá'}
+                {isSubmitting ? 'Đang gửi…' : tab === 'report' ? (interaction.reported ? 'Cập nhật báo lỗi' : 'Gửi báo lỗi') : 'Lưu đánh giá'}
               </Button>
             </Form>
           )}

@@ -331,11 +331,6 @@ export interface MyPredictionsResponse {
   pagination?: CursorPagination;
 }
 
-export interface ReviewErrorRequest {
-  isComfirmed: boolean;
-  notes?: string;
-}
-
 // ==========================================
 // 5. HELPER UTILITIES
 // ==========================================

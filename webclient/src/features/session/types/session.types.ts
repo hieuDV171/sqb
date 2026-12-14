@@ -20,6 +20,7 @@ export type RejectionReasonCode =
   | 'LOW_QUALITY'
   | 'OTHER'
   | 'UNSPECIFIED'
+  | 'ERROR_REPORT_CONFIRMED'
   | 'AUTO_REJECTED_ON_COMPLETION';
 
 export interface QuestionOption {

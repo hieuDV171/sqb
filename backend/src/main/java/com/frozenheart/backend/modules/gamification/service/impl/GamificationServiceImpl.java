@@ -11,8 +11,6 @@ import com.frozenheart.backend.core.entity.badge.criteria.LeaderboardRankCriteri
 import com.frozenheart.backend.core.entity.media.QuestionMedia;
 import com.frozenheart.backend.core.entity.prediction.*;
 import com.frozenheart.backend.core.entity.session.*;
-import com.frozenheart.backend.core.entity.socialinteraction.QuestionErrorReport;
-import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
 import com.frozenheart.backend.core.entity.user.*;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.util.AnonymizerUtil;
@@ -101,8 +99,6 @@ public class GamificationServiceImpl implements GamificationService {
     private final QuestionRepository questionRepository;
     private final SessionRepository sessionRepository;
     private final SubjectRepository subjectRepository;
-    private final QuestionErrorReportRepository errorReportRepository;
-    private final Game5ReviewLedger game5ReviewLedger;
     private final CounterMetricsService counterMetricsService;
     private final AnonymizerUtil anonymizerUtil;
     private final CurrentSemesterService currentSemesterService;
@@ -880,63 +876,6 @@ public class GamificationServiceImpl implements GamificationService {
 
         log.info("[Game1] Resolved {} predictions for target date {}", preds.size(), targetDay);
         return preds.size();
-    }
-
-    // =========================================================================
-    // GAME 5: GV / ADMIN DUYỆT BÁO LỖI
-    // =========================================================================
-    @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
-    public void reviewErrorGame5(Long ratingUserId, Long questionId, ReviewErrorRequest request) {
-        String role = JwtPayload.getCurrentUserPayload().getRole();
-        if (!UserRole.ADMIN.name().equals(role) && !UserRole.LECTURER.name().equals(role)) {
-            throw new AppException(ResponseCode.ACCESS_DENIED);
-        }
-        var prior = game5ReviewLedger.lockAndRead(questionId, ratingUserId);
-        Question question = errorReportRepository.findByIdWithReviewContext(new UserRatingId(ratingUserId, questionId))
-                .map(QuestionErrorReport::getQuestion)
-                .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
-
-        if (prior.reporterRewarded()) return;
-        if (Boolean.TRUE.equals(request.isComfirmed()) && question.getStatus() == QuestionStatus.APPROVED) {
-            Semester semester = currentSemesterService.findCurrentSemester();
-            Subject subject = (question.getSession() != null && question.getSession().getCourseClass() != null)
-                    ? question.getSession().getCourseClass().getSubject() : null;
-
-            counterMetricsService.awardSecretPoints(
-                    ratingUserId,
-                    Point.GAME5_REPORT_AWARD.getPoints(),
-                    PointHistoryReason.GAME_5_REPORT_ERROR_APPROVED,
-                    PointHistoryTargetType.QUESTION,
-                    questionId,
-                    subject, semester);
-
-            if (!prior.questionProcessed() && question.getSession() != null && question.getSession().getProposer() != null) {
-                Long authorId = question.getSession().getProposer().getId();
-                counterMetricsService.deductPublicPoints(
-                        authorId,
-                        Point.GAME5_AUTHOR_PENALTY.getPoints(),
-                        PointHistoryReason.GAME_5_QUESTION_ERROR_PENALTY,
-                        PointHistoryTargetType.QUESTION,
-                        questionId,
-                        subject, semester);
-
-                String subjectName = (subject != null) ? subject.getName() : "Chung";
-                Notification authorNotif = Notification.builder()
-                        .receiver(question.getSession().getProposer())
-                        .type(NotificationType.QUESTION_ERROR_PENALTY)
-                        .category(NotificationCategory.ACADEMIC)
-                        .title("Câu hỏi bị trừ điểm do phát hiện sai sót")
-                        .body("Câu hỏi của bạn tại môn [" + subjectName + "] đã bị trừ "
-                                + Point.GAME5_AUTHOR_PENALTY.getPoints() + " điểm sau khi sai sót được xác nhận.")
-                        .targetType(NotificationTargetType.QUESTION)
-                        .targetId(questionId)
-                        .targetUrl("/sessions/" + question.getSession().getId() + "/practice?questionId=" + questionId)
-                        .creadtedAt(Instant.now())
-                        .build();
-                notificationWriter.createWithPush(new PushMessage(authorNotif), PushNotificationType.ACADEMIC);
-            }
-        }
     }
 
     // =========================================================================

@@ -29,8 +29,6 @@ public interface GamificationService {
 
     int resolveNextGame1Batch();
 
-    void reviewErrorGame5(Long ratingUserId, Long questionId, ReviewErrorRequest request);
-
     void finalizeSemester();
 
     void publishMonthlyLeaderboardHonorPost();

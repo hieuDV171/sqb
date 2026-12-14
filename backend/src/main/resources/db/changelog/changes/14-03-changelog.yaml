@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1797234440682-1
+      author: ADMIN
+      objectQuotingStrategy: QUOTE_ONLY_RESERVED_WORDS
+      changes:
+        - addColumn:
+            columns:
+              - column:
+                  name: review_note
+                  type: VARCHAR(500)
+              - column:
+                  name: reviewed_at
+                  type: java.sql.Types.TIMESTAMP_WITH_TIMEZONE
+              - column:
+                  name: reviewed_by
+                  type: BIGINT
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+              - column:
+                  name: updated_at
+                  type: java.sql.Types.TIMESTAMP_WITH_TIMEZONE
+            tableName: question_error_reports
