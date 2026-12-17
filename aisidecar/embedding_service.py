@@ -32,7 +32,6 @@ IMAGE_MODEL = os.getenv("IMAGE_MODEL",
 HF_TOKEN = os.getenv("HF_TOKEN")
 if HF_TOKEN:
     login(token=HF_TOKEN)
-print(f"HF TOKEN: {HF_TOKEN}")
 print(f"Loading text model: {TEXT_MODEL}")
 print(f"Loading image model: {IMAGE_MODEL}")
 
