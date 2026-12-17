@@ -1,0 +1,45 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261217-01-question-report-source
+      author: ADMIN
+      dbms: postgresql
+      changes:
+        - addColumn:
+            tableName: question_error_reports
+            columns:
+              - column:
+                  name: report_source
+                  type: VARCHAR(24)
+                  defaultValue: GAME_5
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: |
+              UPDATE question_error_reports
+              SET report_source = 'ANSWER_CONFLICT',
+                  status = CASE status
+                      WHEN 'STAFF_PENDING' THEN 'PENDING'
+                      WHEN 'STAFF_CONFIRMED' THEN 'CONFIRMED'
+                      WHEN 'STAFF_REJECTED' THEN 'REJECTED'
+                  END
+              WHERE status IN ('STAFF_PENDING', 'STAFF_CONFIRMED', 'STAFF_REJECTED');
+
+              ALTER TABLE question_error_reports
+                  ADD CONSTRAINT ck_question_error_reports_source
+                      CHECK (report_source IN ('GAME_5', 'ANSWER_CONFLICT')),
+                  ADD CONSTRAINT ck_question_error_reports_status
+                      CHECK ((status IS NULL AND report_source = 'GAME_5')
+                          OR (status IS NOT NULL AND status IN ('PENDING', 'CONFIRMED', 'REJECTED')));
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE question_error_reports
+                  DROP CONSTRAINT ck_question_error_reports_status,
+                  DROP CONSTRAINT ck_question_error_reports_source;
+
+              UPDATE question_error_reports
+              SET status = 'STAFF_' || status
+              WHERE report_source = 'ANSWER_CONFLICT';
+        - dropColumn:
+            tableName: question_error_reports
+            columnName: report_source

@@ -30,6 +30,12 @@ import com.frozenheart.backend.modules.session.dto.EditQuestionRequest;
 import com.frozenheart.backend.modules.session.dto.RejectQuestionsRequest;
 import com.frozenheart.backend.modules.session.repository.QuestionEditLogRepository;
 import com.frozenheart.backend.modules.session.repository.QuestionRepository;
+import com.frozenheart.backend.modules.session.repository.QuestionErrorReportRepository;
+import com.frozenheart.backend.core.entity.socialinteraction.QuestionErrorReport;
+import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest.Action;
+import org.mockito.ArgumentCaptor;
 import com.frozenheart.backend.modules.session.repository.SessionRepository;
 import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
 import com.frozenheart.backend.modules.user.repository.UserRepository;
@@ -66,6 +72,7 @@ class QuestionReviewServiceImplTest {
 
     @Mock SessionRepository sessionRepository;
     @Mock QuestionRepository questionRepository;
+    @Mock QuestionErrorReportRepository errorReports;
     @Mock QuestionEditLogRepository questionEditLogRepository;
     @Mock UserRepository userRepository;
     @Mock UserProfileRepository userProfileRepository;
@@ -315,6 +322,132 @@ class QuestionReviewServiceImplTest {
         verify(sessionRepository, times(3)).lockReviewSessions(List.of(30L), false);
         verify(questionRepository, never()).saveAll(anyList());
         verify(questionRepository, never()).save(any(Question.class));
+    }
+
+    private Question sourceWithConflict() {
+        var source = questionAssignedTo(101L, 7L);
+        source.getSession().getCourseClass().setSubject(Subject.builder().id(12L).build());
+        source.setContent("FIFO?");
+        source.setOptions(options(true));
+        source.setDuplicateWarnings(List.of(DuplicateWarning.builder().questionId(101L).similarQuestionId(102L)
+                .scope(DuplicateWarning.Scope.QUESTION_BANK).kind(DuplicateWarning.Kind.ANSWER_CONFLICT).build()));
+        when(questionRepository.findByIdFetchSessionAndCourseClass(101L)).thenReturn(Optional.of(source));
+        return source;
+    }
+
+    private List<QuestionOption> options(boolean first) {
+        var a = new QuestionOption();
+        a.setText("Queue");
+        a.setIsCorrect(first);
+        var b = new QuestionOption();
+        b.setText("Stack");
+        b.setIsCorrect(!first);
+        return List.of(a, b);
+    }
+
+    private Question bankQuestion(long owner) {
+        var old = questionAssignedTo(102L, owner);
+        old.getSession().setId(31L);
+        old.getSession().setStatus(SessionStatus.RESOLVED);
+        old.getSession().getCourseClass().setId(21L);
+        old.getSession().getCourseClass().setSubject(Subject.builder().id(12L).build());
+        old.setStatus(QuestionStatus.APPROVED);
+        old.setContent("FIFO?");
+        old.setOptions(options(false));
+        when(questionRepository.lockBankQuestion(102L)).thenReturn(Optional.of(102L));
+        when(questionRepository.findByIdFetchSessionAndCourseClass(102L)).thenReturn(Optional.of(old));
+        return old;
+    }
+
+    private void resolve(Action action) {
+        service.resolveBankConflict(30L, 101L, 102L, new BankConflictRequest(action, "  FIFO dùng hàng đợi  "));
+    }
+
+    @Test
+    void ownerWithdrawsOnlyOldQuestionWithoutScoringOrReopeningItsSession() {
+        setCurrentUser(7L, UserRole.LECTURER);
+        var source = sourceWithConflict();
+        var old = bankQuestion(7L);
+        when(questionRepository.findReviewableDuplicateMatches(List.of(102L), 30L, 12L)).thenReturn(List.of(old));
+        assertEquals(Action.WITHDRAW, service.getDuplicateMatches(30L, 101L).getFirst().bankAction());
+        resolve(Action.WITHDRAW);
+        assertEquals(true, old.hasConfirmedError());
+        assertEquals("FIFO dùng hàng đợi", old.getRejectionReason());
+        var after = service.getDuplicateMatches(30L, 101L).getFirst();
+        assertEquals(true, after.withdrawn());
+        assertNull(after.bankAction());
+        assertEquals(SessionStatus.RESOLVED, old.getSession().getStatus());
+        assertEquals(QuestionStatus.PENDING, source.getStatus());
+        assertEquals(SessionStatus.REVIEWING, source.getSession().getStatus());
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        verifyNoInteractions(counterMetricsService, gamificationService, notificationWriter);
+    }
+
+    @Test
+    void otherLecturerMustRequestReviewAndCannotSubmitTwice() {
+        setCurrentUser(7L, UserRole.LECTURER);
+        sourceWithConflict();
+        var old = bankQuestion(9L);
+        when(questionRepository.findReviewableDuplicateMatches(List.of(102L), 30L, 12L)).thenReturn(List.of(old));
+        assertEquals(Action.REQUEST_REVIEW, service.getDuplicateMatches(30L, 101L).getFirst().bankAction());
+        assertEquals(ResponseCode.REVIEW_PERMISSION_DENIED,
+                assertThrows(AppException.class, () -> resolve(Action.WITHDRAW)).getResponseCode());
+        resolve(Action.REQUEST_REVIEW);
+        var captured = ArgumentCaptor.forClass(QuestionErrorReport.class);
+        verify(errorReports).save(captured.capture());
+        var item = captured.getValue();
+        assertEquals(QuestionErrorReport.Status.PENDING, item.getStatus());
+        assertEquals(QuestionErrorReport.ReportSource.ANSWER_CONFLICT, item.getReportSource());
+        assertEquals(new UserRatingId(7L, 102L), item.getId());
+        assertEquals("FIFO dùng hàng đợi", item.getDescription());
+        var sent = ArgumentCaptor.forClass(NotificationWriter.PushMessage.class);
+        verify(notificationWriter).createWithPush(sent.capture(), any());
+        assertEquals(9L, sent.getValue().notification().getReceiver().getId());
+        when(errorReports.existsById(item.getId())).thenReturn(true);
+        when(errorReports.findOwnReports(7L, List.of(102L))).thenReturn(List.of(item));
+        assertThrows(AppException.class, () -> resolve(Action.REQUEST_REVIEW));
+        var refreshed = service.getDuplicateMatches(30L, 101L).getFirst();
+        assertEquals(true, refreshed.reviewRequested());
+        assertNull(refreshed.bankAction());
+        assertEquals(QuestionStatus.APPROVED, old.getStatus());
+        verifyNoInteractions(counterMetricsService, gamificationService);
+    }
+
+    @Test
+    void adminCanWithdrawButCannotActOnStaleOrUnrelatedMatch() {
+        setCurrentUser(8L, UserRole.ADMIN);
+        var source = sourceWithConflict();
+        var old = bankQuestion(9L);
+        old.setOptions(options(true));
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        old.setOptions(options(false));
+        old.getSession().getCourseClass().setSubject(Subject.builder().id(13L).build());
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        old.getSession().getCourseClass().setSubject(source.getSession().getCourseClass().getSubject());
+        resolve(Action.WITHDRAW);
+        assertEquals(true, old.hasConfirmedError());
+    }
+
+    @Test
+    void noConflictActionWithoutVerifiedSourceAndReason() {
+        setCurrentUser(8L, UserRole.STUDENT);
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        setCurrentUser(8L, UserRole.LECTURER);
+        var source = sourceWithConflict();
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        setCurrentUser(7L, UserRole.LECTURER);
+        assertThrows(AppException.class, () -> service.resolveBankConflict(30L, 101L, 102L,
+                new BankConflictRequest(Action.WITHDRAW, "  ")));
+        assertThrows(AppException.class, () -> service.resolveBankConflict(30L, 101L, 103L,
+                new BankConflictRequest(Action.WITHDRAW, "Sai")));
+        source.getSession().setStatus(SessionStatus.RESOLVED);
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        source.getSession().setStatus(SessionStatus.REVIEWING);
+        source.setDuplicateWarnings(List.of(DuplicateWarning.builder().similarQuestionId(102L)
+                .scope(DuplicateWarning.Scope.SAME_SESSION).kind(DuplicateWarning.Kind.ANSWER_CONFLICT).build()));
+        assertThrows(AppException.class, () -> resolve(Action.WITHDRAW));
+        verify(questionRepository, never()).lockBankQuestion(any());
+        verifyNoInteractions(errorReports, counterMetricsService, gamificationService, notificationWriter);
     }
 
     private Question questionAssignedTo(Long questionId, Long lecturerId) {

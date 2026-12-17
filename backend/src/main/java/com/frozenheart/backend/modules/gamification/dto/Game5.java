@@ -13,7 +13,7 @@ public final class Game5 {
     public record Group(long questionId, String subjectName, String classCode, String content,
                         long reportCount, Instant lastActivity, boolean confirmedError) {}
     public record Report(String reportKey, String description, Instant createdAt, Instant updatedAt,
-                         Status status, Instant reviewedAt, String reviewNote) {}
+                         Status status, Instant reviewedAt, String reviewNote, boolean staffRequest) {}
     public record Detail(long questionId, String subjectName, String classCode, String content,
                          List<String> imageUrls, List<QuestionOption> options, String explanation,
                          boolean confirmedError, List<Report> reports) {}

@@ -6,6 +6,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest.Action;
+import com.frozenheart.backend.core.entity.socialinteraction.QuestionErrorReport;
+import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
+import com.frozenheart.backend.modules.session.repository.QuestionErrorReportRepository;
 import java.util.stream.Collectors;
 
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
@@ -89,6 +95,7 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
     private final SessionRepository sessionRepository;
     private final TopicService topicService;
     private final QuestionRepository questionRepository;
+    private final QuestionErrorReportRepository errorReports;
     private final QuestionEditLogRepository questionEditLogRepository;
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
@@ -279,10 +286,89 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
                 .filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) return List.of();
 
-        return questionRepository.findReviewableDuplicateMatches(ids, sessionId, session.getCourseClass().getSubject().getId())
-                .stream().map(match -> new DuplicateMatchResponse(match.getId(), match.getContent(),
-                        contentImageUrls(match), match.getOptions() == null ? List.of() : match.getOptions(),
-                        match.getExplanation())).toList();
+        var matches = questionRepository.findReviewableDuplicateMatches(ids, sessionId, session.getCourseClass().getSubject().getId());
+        var conflicts = ids.stream().filter(id -> isBankWarning(question, id)).toList();
+        Set<Long> submitted = conflicts.isEmpty() ? Set.of() : errorReports.findOwnReports(reviewer.getUserId(), conflicts)
+                .stream().map(report -> report.getId().getRatedQuestionId()).collect(Collectors.toSet());
+        return matches.stream().map(match -> {
+            Action action = bankAction(question, match, reviewer);
+            boolean sent = action == Action.REQUEST_REVIEW && submitted.contains(match.getId());
+            return new DuplicateMatchResponse(match.getId(), match.getContent(), contentImageUrls(match),
+                    match.getOptions() == null ? List.of() : match.getOptions(), match.getExplanation(),
+                    sent ? null : action, sent, match.hasConfirmedError());
+        }).toList();
+    }
+
+    private static boolean isBankWarning(Question source, Long id) {
+        return source.getDuplicateWarnings() != null && source.getDuplicateWarnings().stream().anyMatch(w ->
+                w.scope() == DuplicateWarning.Scope.QUESTION_BANK && w.kind() == DuplicateWarning.Kind.ANSWER_CONFLICT
+                        && id.equals(w.similarQuestionId()));
+    }
+
+    // A saved warning may predate an edit. Revalidate the actual content and the answer sets.
+    private static Action bankAction(Question source, Question target, JwtPayload reviewer) {
+        if (!isBankWarning(source, target.getId()) || source.getSession().getStatus() == SessionStatus.RESOLVED
+                || target.getSession().getStatus() != SessionStatus.RESOLVED || target.getStatus() != QuestionStatus.APPROVED
+                || source.getSession().getId().equals(target.getSession().getId())) return null;
+        var course = target.getSession().getCourseClass();
+        if (!source.getSession().getCourseClass().getSubject().getId().equals(course.getSubject().getId())) return null;
+        var a = QuestionDuplicateComparison.exactIdentity(source);
+        var b = QuestionDuplicateComparison.exactIdentity(target);
+        if (a.content().isBlank() || !a.content().equals(b.content()) || !a.options().equals(b.options())
+                || !a.images().equals(b.images()) || a.correctOptions().equals(b.correctOptions())) return null;
+        boolean owner = course.getLecturer() != null && reviewer.getUserId().equals(course.getLecturer().getId());
+        return owner || UserRole.ADMIN.name().equalsIgnoreCase(reviewer.getRole()) ? Action.WITHDRAW : Action.REQUEST_REVIEW;
+    }
+
+    @Override
+    @Transactional
+    public void resolveBankConflict(Long sessionId, Long questionId, Long matchId, BankConflictRequest request) {
+        var reviewer = requireReviewerPayload();
+        if (request == null || request.action() == null || request.reason() == null
+                || request.reason().isBlank() || request.reason().length() > 500) {
+            throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Cần nhập lý do, tối đa 500 ký tự.");
+        }
+        sessionRepository.lockReviewSessions(List.of(sessionId), false);
+        var source = questionRepository.findByIdFetchSessionAndCourseClass(questionId)
+                .filter(q -> sessionId.equals(q.getSession().getId()))
+                .orElseThrow(() -> new AppException(ResponseCode.QUESTION_NOT_FOUND));
+        assertCanReviewQuestion(reviewer, source);
+        if (questionId.equals(matchId) || !isBankWarning(source, matchId)) {
+            throw new AppException(ResponseCode.REVIEW_PERMISSION_DENIED, "Câu hỏi không thuộc cảnh báo mâu thuẫn đáp án.");
+        }
+        // Serialize with the student feedback and review paths before loading the target.
+        questionRepository.lockBankQuestion(matchId).orElseThrow(() -> new AppException(ResponseCode.QUESTION_NOT_FOUND));
+        var target = questionRepository.findByIdFetchSessionAndCourseClass(matchId)
+                .orElseThrow(() -> new AppException(ResponseCode.QUESTION_NOT_FOUND));
+        Action allowed = bankAction(source, target, reviewer);
+        if (allowed == null) {
+            throw new AppException(ResponseCode.REPORT_CONFLICT, "Đối sánh đã thay đổi. Vui lòng mở lại để kiểm tra.");
+        }
+        if (allowed != request.action()) {
+            throw new AppException(ResponseCode.REVIEW_PERMISSION_DENIED, "Bạn không có quyền thực hiện thao tác này.");
+        }
+        if (allowed == Action.WITHDRAW) {
+            target.withdrawForError(request.reason().strip());
+            return;
+        }
+        var key = new UserRatingId(reviewer.getUserId(), matchId);
+        if (errorReports.existsById(key)) {
+            throw new AppException(ResponseCode.REPORT_CONFLICT, "Bạn đã gửi yêu cầu xem xét câu hỏi này.");
+        }
+        var now = Instant.now();
+        errorReports.save(QuestionErrorReport.builder().id(key).reporter(userRepository.getReferenceById(reviewer.getUserId()))
+                .question(target).description(request.reason().strip()).createdAt(now).updatedAt(now)
+                .reportSource(QuestionErrorReport.ReportSource.ANSWER_CONFLICT)
+                .status(QuestionErrorReport.Status.PENDING).build());
+        var course = target.getSession().getCourseClass();
+        if (course.getLecturer() != null) {
+            var notice = Notification.builder().receiver(course.getLecturer()).type(NotificationType.QUESTION_ERROR_REPORTED)
+                    .category(NotificationCategory.ACADEMIC).title("Đề nghị xem xét lại đáp án")
+                    .body("Giảng viên phát hiện mâu thuẫn đáp án trong ngân hàng câu hỏi của lớp " + course.getClassCode() + ".")
+                    .targetType(NotificationTargetType.QUESTION).targetId(matchId)
+                    .targetUrl("/lecturer/sessions?tab=errors&questionId=" + matchId).creadtedAt(now).build();
+            notificationWriter.createWithPush(new PushMessage(notice), PushNotificationType.ACADEMIC);
+        }
     }
 
     private static List<String> contentImageUrls(Question question) {

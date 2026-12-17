@@ -6,6 +6,7 @@ import type {
   GetReviewableSessionsParams,
   SessionDetailReviewResponse,
   DuplicateMatch,
+  BankAction,
   ApproveQuestionsRequest,
   ApproveQuestionsResponse,
   RejectQuestionsRequest,
@@ -17,6 +18,12 @@ import type {
 } from '../types/review.types';
 
 export const reviewService = {
+  resolveBankConflict: (sessionId: number, questionId: number, matchId: number, action: BankAction, reason: string) =>
+    axiosClient.post<unknown, GlobalResponse<void>>(
+      `/lecturer/sessions/${sessionId}/questions/${questionId}/duplicate-matches/${matchId}/resolve`,
+      { action, reason },
+    ),
+
   getDuplicateMatches: (sessionId: number, questionId: number, signal: AbortSignal) =>
     axiosClient.get<unknown, GlobalResponse<DuplicateMatch[]>>(
       `/lecturer/sessions/${sessionId}/questions/${questionId}/duplicate-matches`, { signal },

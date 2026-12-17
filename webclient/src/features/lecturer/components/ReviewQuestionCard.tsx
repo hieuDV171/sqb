@@ -58,7 +58,7 @@ export function ReviewQuestionCard({
           </Badge>
         </div>
         {duplicateWarnings.length > 0 && <DuplicateWarningBadge sessionId={sessionId}
-          questionId={question.questionId} warnings={duplicateWarnings} />}
+          questionId={question.questionId} sourceOptions={question.options} warnings={duplicateWarnings} />}
         {question.topicName && <span className="text-sm text-muted-foreground">{question.topicName}</span>}
       </header>
       <p className="text-sm text-muted-foreground">

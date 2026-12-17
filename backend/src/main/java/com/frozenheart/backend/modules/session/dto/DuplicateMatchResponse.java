@@ -11,4 +11,7 @@ public record DuplicateMatchResponse(
         @Schema(description = "Nội dung câu đối sánh", example = "Giao thức HTTP dùng để làm gì?") String content,
         @Schema(description = "Đường dẫn ảnh của đề bài", example = "[\"https://media.example.com/question.png\"]") List<String> imageUrls,
         @Schema(description = "Các phương án trả lời, gồm nội dung, ảnh và cờ đúng") List<QuestionOption> options,
-        @Schema(description = "Lời giải của câu đối sánh", example = "HTTP truyền tải tài nguyên trên Web.") String explanation) {}
+        @Schema(description = "Lời giải của câu đối sánh", example = "HTTP truyền tải tài nguyên trên Web.") String explanation,
+        BankConflictRequest.Action bankAction,
+        boolean reviewRequested,
+        boolean withdrawn) {}

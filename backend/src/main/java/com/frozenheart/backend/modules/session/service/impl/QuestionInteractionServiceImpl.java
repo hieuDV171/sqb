@@ -145,10 +145,11 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                         boolean rated = feedback != null;
 
                         var report = reports.get(q.getId());
+                        boolean gameReport = report != null && !report.isAnswerConflict();
                         boolean canReport = resolved
                                         && q.getStatus() == QuestionStatus.APPROVED
-                                        && (report == null || report.getStatus() == QuestionErrorReport.Status.PENDING
-                                            || (report.getStatus() == null && !rewarded.contains(q.getId())));
+                                        && (report == null || (gameReport && (report.getStatus() == QuestionErrorReport.Status.PENDING
+                                            || (report.getStatus() == null && !rewarded.contains(q.getId())))));
                         SessionQuestionsResponse.MyInteractionDto myInteraction = SessionQuestionsResponse.MyInteractionDto
                                         .builder()
                                         .answered(answer != null)
@@ -156,9 +157,9 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                                         .myReaction(reactions.get(q.getId()))
                                         .myRating(rated ? feedback.getRating() : null)
                                         .ratingComment(rated ? feedback.getComment() : null)
-                                        .reported(report != null)
+                                        .reported(gameReport)
                                         .canReport(canReport)
-                                        .reportDescription(report != null ? report.getDescription() : null)
+                                        .reportDescription(gameReport ? report.getDescription() : null)
                                         .build();
 
                         List<String> correctKeys = q.getOptions() != null ? q.getOptions().stream()
@@ -359,7 +360,11 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                 var existing = errorReportRepository.findById(id);
                 var now = Instant.now();
                 var report = existing.orElseGet(() -> QuestionErrorReport.builder().id(id).reporter(user)
-                                .question(question).createdAt(now).status(QuestionErrorReport.Status.PENDING).build());
+                                .question(question).createdAt(now).reportSource(QuestionErrorReport.ReportSource.GAME_5)
+                                .status(QuestionErrorReport.Status.PENDING).build());
+                if (report.isAnswerConflict()) {
+                        throw new AppException(ResponseCode.REPORT_CONFLICT, "Câu hỏi đã có đề nghị thẩm định đáp án của bạn.");
+                }
                 if (report.getStatus() == null && errorReportRepository.rewardedQuestions(
                                 id.getUserId(), List.of(question.getId())).isEmpty()) {
                         report.setStatus(QuestionErrorReport.Status.PENDING);

@@ -1,6 +1,7 @@
 package com.frozenheart.backend.modules.session.service;
 
 import com.frozenheart.backend.modules.session.dto.DuplicateMatchResponse;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
 import java.util.List;
 import com.frozenheart.backend.modules.session.dto.ApproveQuestionsRequest;
 import com.frozenheart.backend.modules.session.dto.ApproveQuestionsResponse;
@@ -17,6 +18,8 @@ public interface QuestionReviewService {
     SessionDetailReviewResponse getSessionDetailForReview(Long sessionId);
 
     List<DuplicateMatchResponse> getDuplicateMatches(Long sessionId, Long questionId);
+
+    void resolveBankConflict(Long sessionId, Long questionId, Long matchId, BankConflictRequest request);
 
     ApproveQuestionsResponse approveQuestions(ApproveQuestionsRequest request);
 

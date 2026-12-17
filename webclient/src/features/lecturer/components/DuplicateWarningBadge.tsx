@@ -5,6 +5,9 @@ import { AlertTriangle, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { reviewService } from '../services/reviewService';
+import { useAuthStore } from '@/features/auth/stores/useAuthStore';
+import { BankConflictAction } from './BankConflictAction';
+import type { DuplicateMatch } from '../types/review.types';
 import type { DuplicateDetectionTier, DuplicateWarning } from '../types/review.types';
 
 const tierLabels: Record<DuplicateDetectionTier, string> = {
@@ -19,12 +22,15 @@ interface DuplicateWarningBadgeProps {
   sessionId: number;
   questionId: number;
   warnings: DuplicateWarning[];
+  sourceOptions: DuplicateMatch['options'];
 }
 
-export function DuplicateWarningBadge({ sessionId, questionId, warnings }: DuplicateWarningBadgeProps) {
+export function DuplicateWarningBadge({ sessionId, questionId, sourceOptions, warnings }: DuplicateWarningBadgeProps) {
+  const userId = useAuthStore(state => state.user?.id);
   const [open, setOpen] = useState(false);
   const matches = useQuery({
-    queryKey: ['review-duplicate-matches', sessionId, questionId],
+    queryKey: ['review-duplicate-matches', userId, sessionId, questionId],
+    staleTime: 0,
     enabled: open,
     queryFn: async ({ signal }) => (await reviewService.getDuplicateMatches(sessionId, questionId, signal)).data ?? [],
   });
@@ -67,7 +73,7 @@ export function DuplicateWarningBadge({ sessionId, questionId, warnings }: Dupli
                     : warning.hammingDistance != null ? `Cách ${warning.hammingDistance} bit`
                       : warning.similarityScore != null ? `Điểm ${warning.similarityScore.toFixed(2)}` : null}</span>
                 </div>
-                <p className="text-sm text-muted-foreground">{warning.scope === 'SAME_SESSION' ? 'Câu cùng phiên' : 'Câu trong ngân hàng'} #{warning.similarQuestionId}</p>
+                <p className="text-sm text-muted-foreground">{warning.scope === 'SAME_SESSION' ? 'Câu cùng phiên' : match?.withdrawn ? 'Câu đã thu hồi' : 'Câu trong ngân hàng'} #{warning.similarQuestionId}</p>
                 {content && <blockquote className="wrap-break-word whitespace-pre-wrap border-s-2 border-border ps-3 text-sm">
                   {content}
                 </blockquote>}
@@ -86,7 +92,7 @@ export function DuplicateWarningBadge({ sessionId, questionId, warnings }: Dupli
                             {option.mediaUrl && <img src={option.mediaUrl} alt={`Ảnh phương án ${option.key}`}
                               loading="lazy" className="mt-1 max-h-36 max-w-full rounded-lg object-contain" />}
                             {option.isCorrect && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-success">
-                              <Check aria-hidden="true" className="size-4" /> Đáp án đúng
+                              <Check aria-hidden="true" className="size-4" /> Đáp án đã lưu
                             </p>}
                           </li>
                         ))}
@@ -96,6 +102,10 @@ export function DuplicateWarningBadge({ sessionId, questionId, warnings }: Dupli
                       <p className="font-semibold">Lời giải</p>
                       <p className="mt-1 wrap-break-word whitespace-pre-wrap text-muted-foreground">{match.explanation?.trim() || 'Chưa có lời giải.'}</p>
                     </div>
+                    {warning.scope === 'QUESTION_BANK' && warning.kind === 'ANSWER_CONFLICT' && (
+                      <BankConflictAction sessionId={sessionId} questionId={questionId} match={match}
+                        sourceOptions={sourceOptions} disabled={!matches.isSuccess || matches.isFetching} />
+                    )}
                   </>
                 )}
                 {!match && matches.isSuccess && <p className="text-sm text-muted-foreground">Chi tiết câu đối sánh hiện không khả dụng.</p>}

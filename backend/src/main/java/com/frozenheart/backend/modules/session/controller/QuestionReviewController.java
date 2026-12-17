@@ -14,6 +14,7 @@ import com.frozenheart.backend.core.dto.GlobalResponse;
 import com.frozenheart.backend.modules.session.dto.ApproveQuestionsRequest;
 import com.frozenheart.backend.modules.session.dto.ApproveQuestionsResponse;
 import com.frozenheart.backend.modules.session.dto.DuplicateMatchResponse;
+import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
 import com.frozenheart.backend.modules.session.dto.EditQuestionRequest;
 import com.frozenheart.backend.modules.session.dto.EditQuestionResponse;
 import com.frozenheart.backend.modules.session.dto.ReviewableSessionsResponse;
@@ -39,6 +40,15 @@ import java.util.List;
 public class QuestionReviewController {
 
     private final QuestionReviewService questionReviewService;
+
+    @Operation(summary = "Thu hồi hoặc đề nghị xem xét câu ngân hàng mâu thuẫn đáp án")
+    @PostMapping("/sessions/{sessionId}/questions/{questionId}/duplicate-matches/{matchId}/resolve")
+    public ResponseEntity<GlobalResponse<Void>> resolveBankConflict(
+            @PathVariable Long sessionId, @PathVariable Long questionId, @PathVariable Long matchId,
+            @Valid @RequestBody BankConflictRequest request) {
+        questionReviewService.resolveBankConflict(sessionId, questionId, matchId, request);
+        return ResponseEntity.ok(GlobalResponse.success(null));
+    }
 
     @Operation(summary = "Xem chi tiết các câu đối sánh khi duyệt",
             description = "Đọc phương án, đáp án đúng và lời giải cho các cảnh báo đã lưu của một câu. Dành cho giảng viên phụ trách phiên hoặc Admin.")

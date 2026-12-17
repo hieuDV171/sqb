@@ -22,6 +22,9 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     List<Question> findBySessionId(Long sessionId);
 
+    @Query(value = "SELECT id FROM questions WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
+    Optional<Long> lockBankQuestion(@Param("id") Long id);
+
     List<Question> findBySessionIdIn(List<Long> sessionIds);
 
     @Query("""
@@ -89,7 +92,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("SELECT q FROM Question q JOIN FETCH q.session WHERE q.id = :questionId")
     Optional<Question> findByIdFetchSession(@Param("questionId") Long questionId);
 
-    @Query("SELECT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc JOIN FETCH cc.subject JOIN FETCH cc.semester LEFT JOIN FETCH cc.lecturer LEFT JOIN FETCH s.proposer LEFT JOIN FETCH q.topic WHERE q.id = :questionId")
+    @Query("SELECT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc JOIN FETCH cc.subject JOIN FETCH cc.semester LEFT JOIN FETCH cc.lecturer LEFT JOIN FETCH s.proposer LEFT JOIN FETCH q.topic LEFT JOIN FETCH q.ownedMedias WHERE q.id = :questionId")
     Optional<Question> findByIdFetchSessionAndCourseClass(@Param("questionId") Long questionId);
 
     @Query("SELECT DISTINCT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc JOIN FETCH cc.subject sub JOIN FETCH cc.semester LEFT JOIN FETCH q.topic t LEFT JOIN FETCH q.ownedMedias WHERE s.status = 'RESOLVED' AND q.status IN ('APPROVED', 'REJECTED')")
@@ -152,10 +155,11 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<ExamBankCount> countExamBankByTopicAndDifficulty(@Param("subjectId") Long subjectId);
 
     @Query("""
-            SELECT DISTINCT q FROM Question q JOIN q.session s LEFT JOIN FETCH q.ownedMedias
+            SELECT DISTINCT q FROM Question q JOIN FETCH q.session s JOIN FETCH s.courseClass cc
+            JOIN FETCH cc.subject LEFT JOIN FETCH cc.lecturer LEFT JOIN FETCH q.ownedMedias
             WHERE q.id IN :ids
-              AND (s.id = :sessionId OR (s.courseClass.subject.id = :subjectId
-                AND q.status = 'APPROVED' AND s.status = 'RESOLVED'))
+              AND (s.id = :sessionId OR (cc.subject.id = :subjectId AND s.status = 'RESOLVED'
+                AND (q.status = 'APPROVED' OR (q.status = 'REJECTED' AND q.rejectionCode = 'ERROR_REPORT_CONFIRMED'))))
             """)
     List<Question> findReviewableDuplicateMatches(@Param("ids") List<Long> ids, @Param("sessionId") Long sessionId,
                                                   @Param("subjectId") Long subjectId);

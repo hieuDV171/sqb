@@ -28,6 +28,7 @@ export interface ReportSubmission extends QuestionSummary {
   reviewed: boolean;
 }
 export interface ErrorReport {
+  staffRequest?: boolean;
   reportKey: string;
   description: string;
   createdAt?: string;

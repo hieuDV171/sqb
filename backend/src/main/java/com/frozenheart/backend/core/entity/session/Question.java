@@ -61,6 +61,12 @@ public class Question {
     @Column(columnDefinition = "TEXT")
     private String rejectionReason;
 
+    public void withdrawForError(String reason) {
+        status = QuestionStatus.REJECTED;
+        rejectionCode = QuestionRejectionCode.ERROR_REPORT_CONFIRMED;
+        rejectionReason = reason;
+    }
+
     public boolean hasConfirmedError() {
         return status == QuestionStatus.REJECTED && rejectionCode == QuestionRejectionCode.ERROR_REPORT_CONFIRMED;
     }

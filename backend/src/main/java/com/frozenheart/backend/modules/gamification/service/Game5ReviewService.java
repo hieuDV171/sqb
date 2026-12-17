@@ -81,7 +81,8 @@ public class Game5ReviewService {
         if (rows.isEmpty()) throw new AppException(ResponseCode.RESOURCE_NOT_FOUND);
         var prior = ledger.read(id);
         var items = rows.stream().map(r -> new Report(keys.of(r), r.getDescription(), r.getCreatedAt(),
-                        r.getUpdatedAt(), status(r, prior), r.getReviewedAt(), r.getReviewNote()))
+                        r.getUpdatedAt(), status(r, prior), r.getReviewedAt(), r.getReviewNote(),
+                        r.isAnswerConflict()))
                 .sorted(Comparator.comparing(r -> r.status() != Status.PENDING)).toList();
         var images = q.getOwnedMedias().stream().filter(item -> item.getMediaTarget() == MediaTarget.CONTENT)
                 .map(QuestionMedia::getUrl).toList();
@@ -108,7 +109,15 @@ public class Game5ReviewService {
         report.setReviewedAt(Instant.now());
         report.setReviewedBy(JwtPayload.getCurrentUserPayload().getUserId());
         report.setReviewNote(request.notes() == null || request.notes().isBlank() ? null : request.notes().strip());
-        if (decision == Status.CONFIRMED) confirm(question, report.getId().getUserId(), prior);
+        if (decision != Status.CONFIRMED) return;
+        if (report.isAnswerConflict()) {
+            if (!question.hasConfirmedError()) {
+                // The rejection reason is visible to the author. Keep staff notes in the review queue.
+                question.withdrawForError("Đã xác nhận sai sót khi đối chiếu đáp án.");
+            }
+            return;
+        }
+        confirm(question, report.getId().getUserId(), prior);
     }
 
     private void confirm(Question q, long reporter, Game5ReviewLedger.State prior) {
@@ -121,9 +130,7 @@ public class Game5ReviewService {
                     q.getId(), subject, semester);
         }
         if (q.hasConfirmedError()) return;
-        q.setStatus(QuestionStatus.REJECTED);
-        q.setRejectionCode(QuestionRejectionCode.ERROR_REPORT_CONFIRMED);
-        q.setRejectionReason("Giảng viên đã xác nhận câu hỏi có sai sót.");
+        q.withdrawForError("Giảng viên đã xác nhận câu hỏi có sai sót.");
         if (prior.questionProcessed() || session.getProposer() == null) return;
 
         double penalty = Point.GAME5_AUTHOR_PENALTY.getPoints();

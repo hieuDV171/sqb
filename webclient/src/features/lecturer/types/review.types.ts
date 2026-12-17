@@ -67,7 +67,12 @@ export interface DuplicateWarning {
   mediaUrl?: string;
 }
 
+export type BankAction = 'WITHDRAW' | 'REQUEST_REVIEW';
+
 export interface DuplicateMatch {
+  bankAction?: BankAction | null;
+  reviewRequested?: boolean;
+  withdrawn?: boolean;
   questionId: number;
   content: string;
   imageUrls: string[];

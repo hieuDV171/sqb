@@ -34,6 +34,8 @@ class Game5QueueTest {
                  var session = factory.openSession()) {
                 for (var method : List.of(
                         QuestionRepository.class.getMethod("findForErrorReview", Long.class, Long.class),
+                        QuestionRepository.class.getMethod("findReviewableDuplicateMatches", List.class, Long.class, Long.class),
+                        QuestionRepository.class.getMethod("findByIdFetchSessionAndCourseClass", Long.class),
                         QuestionRepository.class.getMethod("findSearchPracticeTargets", List.class),
                         QuestionRepository.class.getMethod("findByIdForFeedback", Long.class),
                         QuestionErrorReportRepository.class.getMethod("findOwnReports", Long.class, List.class),
@@ -64,6 +66,7 @@ class Game5QueueTest {
                     CREATE TABLE sessions(id bigint primary key, course_class_id bigint, title text, session_code text, status text);
                     CREATE TABLE questions(id bigint primary key, content text, session_id bigint, status text, rejection_code text);
                     CREATE TABLE question_error_reports(rated_question_id bigint, user_id bigint, description text,
+                        report_source varchar(24) NOT NULL DEFAULT 'GAME_5',
                         status text, created_at timestamptz default now(), updated_at timestamptz, reviewed_at timestamptz);
                     CREATE TABLE point_histories(target_id bigint, user_id bigint, reason text, target_type text);
                     INSERT INTO subjects VALUES (1, 'Cơ sở dữ liệu', 'IT');
@@ -79,6 +82,13 @@ class Game5QueueTest {
             var queue = new Game5Queue(db);
             assertEquals(new Counts(2,1,1), queue.counts(7L));
             assertEquals(new Counts(3,1,1), queue.counts(null));
+            db.sql("""
+                    INSERT INTO question_error_reports(rated_question_id,user_id,description,status,report_source) VALUES
+                    (23,47,'review','PENDING','ANSWER_CONFLICT'), (23,48,'ok','CONFIRMED','ANSWER_CONFLICT'),
+                    (23,49,'no','REJECTED','ANSWER_CONFLICT')
+                    """).update();
+            assertEquals(new Counts(2,1,1), queue.counts(8L));
+            assertEquals(2, queue.groups(8L, Status.PENDING, null, "", 0).items().getFirst().reportCount());
             var groups = queue.groups(7L, Status.PENDING, null, "sql", 0);
             assertEquals(1, groups.items().size());
             var group = groups.items().getFirst();
@@ -86,12 +96,16 @@ class Game5QueueTest {
             assertEquals(2, group.reportCount());
             assertNotNull(group.lastActivity());
             assertTrue(queue.groups(7L, Status.PENDING, 11L, "", 0).items().isEmpty());
-            assertEquals(21L, queue.groups(null, Status.CONFIRMED, null, "", 0).items().getFirst().questionId());
+            assertEquals(21L, queue.groups(7L, Status.CONFIRMED, null, "", 0).items().getFirst().questionId());
             assertEquals("one", queue.mine(41, 0).items().getFirst().description());
             assertFalse(queue.mine(41, 0).items().getFirst().reviewed());
             assertTrue(queue.mine(43, 0).items().getFirst().reviewed());
             assertTrue(queue.mine(44, 0).items().getFirst().reviewed());
+            // Staff requests have a separate moderation origin, even in the same queue.
             assertTrue(queue.mine(47, 0).items().isEmpty());
+            assertTrue(queue.mine(48, 0).items().isEmpty());
+            assertTrue(queue.mine(49, 0).items().isEmpty());
+            assertTrue(queue.mine(50, 0).items().isEmpty());
         } finally {
             db.sql("DROP SCHEMA " + schema + " CASCADE").update();
         }

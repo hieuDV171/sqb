@@ -65,6 +65,7 @@ public class Game5Queue {
                        r.description, coalesce(r.updated_at, r.created_at) AS submitted_at,
                 """ + STATUS + " <> 'PENDING' AS reviewed " + SOURCE + """
                 AND r.user_id = :userId
+                AND r.report_source = 'GAME_5'
                 ORDER BY submitted_at DESC NULLS LAST, q.id DESC LIMIT :size OFFSET :offset
                 """).param("userId", userId).param("size", SIZE + 1).param("offset", (long) page * SIZE)
                 .query(Submission.class).list();

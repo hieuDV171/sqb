@@ -53,7 +53,7 @@ export function useReportReview(id: number) {
     onSuccess: async (_, decision) => {
       if (useAuthStore.getState().user?.id !== scope[1]) return;
       toast.success(decision.confirmed ? 'Đã xác nhận báo lỗi.' : 'Đã từ chối báo lỗi.');
-      const roots = [scope, ['practiceSession'], ['search'], ['gamification'], ['exams']];
+      const roots = [scope, ['practiceSession'], ['search'], ['gamification'], ['exams'], ['review-duplicate-matches']];
       await Promise.all(roots.map(queryKey => client.invalidateQueries({ queryKey })));
     },
   });

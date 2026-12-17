@@ -118,6 +118,7 @@ class QuestionInteractionServiceImplTest {
             verifyNoInteractions(userRatingRepository);
             verify(errorReportRepository).save(argThat((QuestionErrorReport saved) ->
                     saved.getId().equals(new UserRatingId(userId, questionId))
+                            && saved.getReportSource() == QuestionErrorReport.ReportSource.GAME_5
                             && saved.getDescription().equals("Thiếu dữ kiện")));
 
             var savedReport = QuestionErrorReport.builder().id(new UserRatingId(userId, questionId))
@@ -129,6 +130,13 @@ class QuestionInteractionServiceImplTest {
                     && message.notification().getActor() == null
                     && message.targetUrl().equals("/lecturer/sessions?tab=errors&questionId=101")),
                     org.mockito.ArgumentMatchers.any());
+            var conflict = QuestionErrorReport.builder().id(savedReport.getId()).description("Xem lại đáp án")
+                    .reportSource(QuestionErrorReport.ReportSource.ANSWER_CONFLICT)
+                    .status(QuestionErrorReport.Status.PENDING).build();
+            when(errorReportRepository.findById(savedReport.getId())).thenReturn(Optional.of(conflict));
+            assertThrows(AppException.class, () -> service.reportQuestion(questionId, "Ghi đè"));
+            assertEquals("Xem lại đáp án", conflict.getDescription());
+            when(errorReportRepository.findById(savedReport.getId())).thenReturn(Optional.of(savedReport));
             savedReport.setStatus(QuestionErrorReport.Status.REJECTED);
             assertThrows(AppException.class, () -> service.reportQuestion(questionId, "Không thể sửa"));
             question.setStatus(QuestionStatus.REJECTED);

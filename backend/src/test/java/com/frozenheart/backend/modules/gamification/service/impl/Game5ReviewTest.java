@@ -104,6 +104,38 @@ class Game5ReviewTest {
     }
 
     @Test
+    void staffConfirmationWithdrawsWithoutAnyGamePointsEvenOnRetry() {
+        login("LECTURER");
+        var staff = report(23);
+        staff.setReportSource(QuestionErrorReport.ReportSource.ANSWER_CONFLICT);
+        when(questions.findForErrorReview(8L, 7L)).thenReturn(Optional.of(q));
+        when(reports.findAllForQuestion(8L)).thenReturn(List.of(staff));
+        when(ledger.lockAndRead(8L)).thenReturn(new Game5ReviewLedger.State(Set.of(), false));
+        games.review(8L, approve(staff));
+        games.review(8L, approve(staff));
+        assertEquals(Status.CONFIRMED, staff.getStatus());
+        assertEquals(QuestionErrorReport.ReportSource.ANSWER_CONFLICT, staff.getReportSource());
+        assertTrue(q.hasConfirmedError());
+        assertEquals(SessionStatus.RESOLVED, q.getSession().getStatus());
+        verifyNoInteractions(metrics, semesters, writer);
+    }
+
+    @Test
+    void staffRejectionKeepsQuestionAndPoints() {
+        login("ADMIN");
+        var staff = report(23);
+        staff.setReportSource(QuestionErrorReport.ReportSource.ANSWER_CONFLICT);
+        when(questions.findForErrorReview(8L, null)).thenReturn(Optional.of(q));
+        when(reports.findAllForQuestion(8L)).thenReturn(List.of(staff));
+        when(ledger.lockAndRead(8L)).thenReturn(new Game5ReviewLedger.State(Set.of(), false));
+        games.review(8L, new ReviewErrorRequest(keys.of(staff), false, "Đáp án đúng"));
+        assertEquals(Status.REJECTED, staff.getStatus());
+        assertEquals(QuestionErrorReport.ReportSource.ANSWER_CONFLICT, staff.getReportSource());
+        assertEquals(QuestionStatus.APPROVED, q.getStatus());
+        verifyNoInteractions(metrics, semesters, writer);
+    }
+
+    @Test
     void studentCannotReviewOrProbeReport() {
         login("STUDENT");
         assertThrows(AppException.class, () -> games.review(8L, approve(report(22))));

@@ -65,7 +65,10 @@ function DecisionForm({ item, withdrawn, review, confirm, select }: {
       {confirm !== undefined && (
         <>
           <p className="leading-relaxed text-muted-foreground">
-            {confirm ? withdrawn
+            {confirm && item.staffRequest
+              ? withdrawn ? 'Câu hỏi đã được thu hồi. Xác nhận này không thay đổi điểm trò chơi.'
+                : 'Câu hỏi sẽ bị loại khỏi nguồn tạo đề mới. Giảng viên và tác giả đều giữ nguyên điểm trò chơi.'
+              : confirm ? withdrawn
               ? 'Người báo nhận 0,5 điểm bí mật. Tác giả không bị trừ thêm điểm.'
               : 'Câu hỏi sẽ bị loại khỏi ngân hàng và có cảnh báo khi luyện tập. Người báo nhận 0,5 điểm bí mật. Tác giả bị trừ 1 điểm ở lần xác nhận đầu tiên.'
               : 'Đóng báo lỗi này và giữ nguyên câu hỏi. Người báo không thể gửi lại.'}
@@ -126,6 +129,7 @@ export function ErrorReportDetail({ id, backTo }: { id: number; backTo: string }
                     <span className="font-semibold text-academic">{reportStatuses[item.status]}</span>
                     <span className="text-muted-foreground">{time && new Date(time).toLocaleString('vi-VN')}</span>
                   </div>
+                  {item.staffRequest && <p className="text-sm font-semibold text-academic">Giảng viên đề nghị xem xét đáp án</p>}
                   <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{item.description}</p>
                   {item.status !== 'PENDING' ? (
                     <div className="space-y-1 border-t border-border pt-3 text-sm text-muted-foreground">

@@ -36,6 +36,17 @@ public class QuestionErrorReport {
 
     public enum Status { PENDING, CONFIRMED, REJECTED }
 
+    public enum ReportSource { GAME_5, ANSWER_CONFLICT }
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "report_source", length = 24, nullable = false, updatable = false)
+    private ReportSource reportSource = ReportSource.GAME_5;
+
+    public boolean isAnswerConflict() {
+        return reportSource == ReportSource.ANSWER_CONFLICT;
+    }
+
     // Null for pre-workflow reports. Resolve these against the reward ledger.
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
