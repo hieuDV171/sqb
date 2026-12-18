@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.socialinteraction.service.impl;
 
 import com.frozenheart.backend.core.security.CurrentActor;
-import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.service.SocialNotificationService;
 import com.frozenheart.backend.persistence.notification.NotificationInbox;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
@@ -115,7 +115,7 @@ public class CommentServiceImpl implements CommentService {
                 .build();
 
         Comment saved = commentRepository.save(comment);
-        eventPublisher.publishEvent(new SocialNotifications.CommentCreated(saved));
+        eventPublisher.publishEvent(new SocialNotificationService.CommentCreated(saved));
 
         // Increment target comment counter
         incrementTargetCommentCounter(request.getTargetType(), request.getTargetId(), 1);
@@ -302,7 +302,7 @@ public class CommentServiceImpl implements CommentService {
                 : Collections.emptyList();
 
         comment.setDeletedAt(Instant.now());
-        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("COMMENT", commentId));
+        eventPublisher.publishEvent(new SocialNotificationService.VisibilityChanged("COMMENT", commentId));
         comment.setContent("Bình luận này đã bị xóa");
         comment.setMediaUrls(null);
 

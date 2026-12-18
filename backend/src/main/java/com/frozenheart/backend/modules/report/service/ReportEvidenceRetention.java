@@ -1,12 +1,10 @@
 package com.frozenheart.backend.modules.report.service;
 
 import com.frozenheart.backend.core.config.property.R2Properties;
-import com.frozenheart.backend.core.constant.Time;
 import com.frozenheart.backend.persistence.report.ReportRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,7 +20,6 @@ public class ReportEvidenceRetention {
     private final ReportRepository reports;
     private final TransactionTemplate transactions;
 
-    @Scheduled(cron = "0 15 * * * *", zone = Time.DEFAULT_TIMEZONE)
     public void clean() {
         try {
             storage.cleanStaging();

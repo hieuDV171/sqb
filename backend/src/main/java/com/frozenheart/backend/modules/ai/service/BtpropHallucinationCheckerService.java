@@ -23,10 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class BtpropHallucinationCheckerService {
+public class BtpropHallucinationCheckerService implements QuestionSuggestionAudit {
 
     private final AiSidecarClientService aiSidecarClientService;
 
+    @Override
     public AiRefineResponse.BtpropAuditDto audit(Question originalQuestion, AiRefineResponse.SuggestedQuestionDto suggested) {
         log.info("Running BTPROP Belief Tree Propagation audit for question ID: {}", 
                 originalQuestion != null ? originalQuestion.getId() : "null");

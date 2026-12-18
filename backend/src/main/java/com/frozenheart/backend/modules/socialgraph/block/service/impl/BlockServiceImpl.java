@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.socialgraph.block.service.impl;
 
 import com.frozenheart.backend.core.security.CurrentActor;
-import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.service.SocialNotificationService;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 public class BlockServiceImpl implements BlockService {
 
         private final BlockRepository blockRepository;
-        private final SocialNotifications notifications;
+        private final SocialNotificationService notifications;
         private final UserRepository userRepository;
         private final UserProfileRepository userProfileRepository;
         private final FriendshipRepository friendshipRepository;

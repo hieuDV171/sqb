@@ -19,7 +19,7 @@ import com.frozenheart.backend.modules.exam.dto.QuestionReportDto;
 import com.frozenheart.backend.persistence.exam.CourseClassRepository;
 import com.frozenheart.backend.modules.exam.service.DocumentExportService;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.media.service.R2StorageQuota;
+import com.frozenheart.backend.modules.media.service.QuotaAwareObjectWriter;
 import com.frozenheart.backend.persistence.session.QuestionRepository;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http.Method;
@@ -59,7 +59,7 @@ public class DocumentExportServiceImpl implements DocumentExportService {
     private final QuestionRepository questionRepository;
     private final CourseClassRepository courseClassRepository;
     private final MediaService mediaService;
-    private final R2StorageQuota storageQuota;
+    private final QuotaAwareObjectWriter storageQuota;
 
     @Override
     @Transactional(readOnly = true)

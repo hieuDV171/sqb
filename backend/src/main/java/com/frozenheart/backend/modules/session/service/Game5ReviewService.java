@@ -18,7 +18,7 @@ import com.frozenheart.backend.core.dto.gamification.Game5.*;
 import com.frozenheart.backend.modules.gamification.dto.ReviewErrorRequest;
 import com.frozenheart.backend.persistence.gamification.Game5Queue;
 import com.frozenheart.backend.persistence.gamification.Game5ReviewLedger;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
 import com.frozenheart.backend.persistence.session.QuestionErrorReportRepository;
 import com.frozenheart.backend.persistence.session.QuestionRepository;
 import com.frozenheart.backend.shared.academic.CurrentSemesterService;
@@ -42,7 +42,7 @@ public class Game5ReviewService {
     private final Game5ReportKey keys;
     private final CurrentSemesterService semesters;
     private final CounterMetricsService metrics;
-    private final NotificationWriter notifications;
+    private final NotificationDelivery notifications;
 
     private Long teacherScope() {
         var actor = CurrentActor.getCurrentUserPayload();
@@ -145,6 +145,6 @@ public class Game5ReviewService {
                 .targetType(NotificationTargetType.QUESTION).targetId(q.getId())
                 .targetUrl("/sessions/" + session.getId() + "/practice?questionId=" + q.getId())
                 .creadtedAt(Instant.now()).build();
-        notifications.createWithPush(new NotificationWriter.PushMessage(notice), PushNotificationType.ACADEMIC);
+        notifications.createWithPush(new NotificationDelivery.PushMessage(notice), PushNotificationType.ACADEMIC);
     }
 }

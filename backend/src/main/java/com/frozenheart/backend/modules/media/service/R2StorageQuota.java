@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RedissonClient;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,7 +33,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class R2StorageQuota {
+public class R2StorageQuota implements QuotaAwareObjectWriter {
     private static final Duration MAX_SNAPSHOT_AGE = Duration.ofMinutes(15);
     private static final Duration PUT_GRACE = Duration.ofMinutes(15);
     private static final Duration DIRECT_RECOVERY = Duration.ofHours(2);
@@ -48,6 +47,7 @@ public class R2StorageQuota {
     private final RedissonClient redisson;
     private final JsonMapper mapper;
 
+    @Override
     public void putObject(PutObjectArgs args) throws Exception {
         if (!properties.isStorageQuotaEnabled()) {
             storage.putObject(args);
@@ -153,7 +153,6 @@ public class R2StorageQuota {
         }
     }
 
-    @Scheduled(fixedDelayString = "PT5M")
     public void reconcile() {
         if (!properties.isStorageQuotaEnabled()) return;
         try {

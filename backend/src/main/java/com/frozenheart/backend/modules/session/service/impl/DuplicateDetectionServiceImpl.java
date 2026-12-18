@@ -13,16 +13,13 @@ import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.persistence.session.QuestionMediaRepository;
 import com.frozenheart.backend.persistence.session.QuestionRepository;
 import com.frozenheart.backend.persistence.session.SessionRepository;
-import com.frozenheart.backend.modules.session.service.DuplicateCheckRequested;
 import com.frozenheart.backend.modules.session.service.DuplicateDetectionService;
 import com.frozenheart.backend.modules.session.service.QuestionImageHash;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
@@ -62,18 +59,12 @@ public class DuplicateDetectionServiceImpl implements DuplicateDetectionService 
     private record StoredVectors(int submitted, int bank) {}
 
     @Async
-    @TransactionalEventListener
-    public void checkAfterCommit(DuplicateCheckRequested event) {
-        processSafely(event.sessionId());
-    }
-
-    @Async
     @Override
     public void asyncCheckDuplicates(Long sessionId) {
         processSafely(sessionId);
     }
 
-    @Scheduled(fixedDelayString = "${sqb.duplicate-check.poll-ms:60000}")
+    @Override
     public void drainDueChecks() {
         for (Long sessionId : questions.findDuplicateCheckSessions(Instant.now(), PageRequest.of(0, 10))) {
             processSafely(sessionId);

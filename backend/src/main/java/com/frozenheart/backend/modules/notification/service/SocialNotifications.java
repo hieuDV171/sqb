@@ -7,7 +7,6 @@ import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.persistence.notification.NotificationInbox;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -17,7 +16,7 @@ import static com.frozenheart.backend.core.entity.notification.NotificationType.
 
 @Service
 @RequiredArgsConstructor
-public class SocialNotifications {
+public class SocialNotifications implements SocialNotificationService {
     @org.springframework.beans.factory.annotation.Value("${sqb.social.push-enabled:true}")
     private boolean socialTrial;
 
@@ -25,15 +24,10 @@ public class SocialNotifications {
     private final NotificationWriter writer;
     private final EntityManager entities;
 
-    public record CommentCreated(Comment comment) {}
-    public record VisibilityChanged(String type, long id) {}
-
-    @EventListener
     public void refresh(VisibilityChanged event) {
         writer.changed(inbox.affected(event.type(), event.id()));
     }
 
-    @EventListener
     public void comment(CommentCreated event) {
         Comment c = event.comment();
         // The shared visibility query runs via JDBC in the caller's transaction.
@@ -60,25 +54,30 @@ public class SocialNotifications {
         });
     }
 
+    @Override
     public void requested(Friendship row) {
         friendship(row.getSender(), row.getReceiver(), false);
     }
 
+    @Override
     public void accepted(Friendship row) {
         withdraw(row);
         friendship(row.getReceiver(), row.getSender(), true);
     }
 
+    @Override
     public void withdraw(Friendship row) {
         long receiver = row.getReceiver().getId();
         inbox.withdrawRequest(row.getSender().getId(), receiver);
         writer.changed(List.of(receiver));
     }
 
+    @Override
     public void relationshipChanged(long first, long second) {
         writer.changed(List.of(first, second));
     }
 
+    @Override
     public void blocked(long first, long second) {
         inbox.withdrawRequest(first, second);
         inbox.withdrawRequest(second, first);

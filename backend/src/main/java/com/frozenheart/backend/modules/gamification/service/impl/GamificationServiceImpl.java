@@ -22,7 +22,7 @@ import com.frozenheart.backend.modules.gamification.dto.*;
 import com.frozenheart.backend.persistence.gamification.*;
 import com.frozenheart.backend.modules.gamification.service.GamificationService;
 import com.frozenheart.backend.modules.gamification.service.LeaderboardService;
-import com.frozenheart.backend.modules.search.service.UserDirectorySearch;
+import com.frozenheart.backend.modules.search.service.UserDirectory;
 import com.frozenheart.backend.persistence.session.*;
 import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
@@ -68,8 +68,8 @@ import com.frozenheart.backend.core.entity.notification.NotificationCategory;
 import com.frozenheart.backend.core.entity.notification.NotificationMetadata;
 import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.notification.NotificationType;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter.PushMessage;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery.PushMessage;
 import org.springframework.context.ApplicationEventPublisher;
 import com.frozenheart.backend.persistence.exam.CourseClassRepository;
 import com.frozenheart.backend.persistence.user.UserCourseClassRepository;
@@ -113,7 +113,7 @@ public class GamificationServiceImpl implements GamificationService {
     private final BadgeService badgeService;
     private final CourseClassRepository courseClassRepository;
     private final UserCourseClassRepository userCourseClassRepository;
-    private final NotificationWriter notificationWriter;
+    private final NotificationDelivery notificationWriter;
     private final ApplicationEventPublisher eventPublisher;
     private final PointHistoryRepository pointHistoryRepository;
     private final CoinTransactionRepository coinTransactionRepository;
@@ -121,7 +121,7 @@ public class GamificationServiceImpl implements GamificationService {
     private final ActivityFeedService activityFeedService;
     private final UserCurrencyService userCurrencyService;
     private final Game3ResolutionService game3ResolutionService;
-    private final UserDirectorySearch userDirectorySearch;
+    private final UserDirectory userDirectorySearch;
 
     private static final int LEADERBOARD_PAGE_SIZE = 20;
     private static final int LEADERBOARD_SEARCH_SIZE = 10;
@@ -1200,7 +1200,7 @@ public class GamificationServiceImpl implements GamificationService {
         if (query.length() < 2 || query.length() > 100) {
             throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Từ khóa phải có từ 2 đến 100 ký tự");
         }
-        UserDirectorySearch.Match after = null;
+        UserDirectory.Match after = null;
         if (cursor != null) {
             try {
                 String[] values = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":", -1);
@@ -1208,7 +1208,7 @@ public class GamificationServiceImpl implements GamificationService {
                 long userId = Long.parseLong(values[1]);
                 double score = Double.parseDouble(values[0]);
                 if (userId <= 0 || !Double.isFinite(score) || score < 0) throw new IllegalArgumentException();
-                after = new UserDirectorySearch.Match(userId, score);
+                after = new UserDirectory.Match(userId, score);
             } catch (IllegalArgumentException ex) {
                 throw new AppException(ResponseCode.INVALID_PARAMETER_VALUE, "Con trỏ tìm kiếm không hợp lệ");
             }
@@ -1223,14 +1223,14 @@ public class GamificationServiceImpl implements GamificationService {
         boolean foundNextMatch = false;
         for (int batch = 0; batch < SEARCH_CANDIDATE_BATCHES_PER_REQUEST && hasMoreCandidates
                 && !foundNextMatch; batch++) {
-            List<UserDirectorySearch.Match> candidates = userDirectorySearch.search(query, after, SEARCH_CANDIDATE_BATCH_SIZE);
+            List<UserDirectory.Match> candidates = userDirectorySearch.search(query, after, SEARCH_CANDIDATE_BATCH_SIZE);
             if (candidates.isEmpty()) {
                 hasMoreCandidates = false;
                 break;
             }
             List<Object> ranksAndScores = leaderboardRanks(key, candidates);
             int consumed = 0;
-            for (UserDirectorySearch.Match candidate : candidates) {
+            for (UserDirectory.Match candidate : candidates) {
                 Object rank = ranksAndScores.get(consumed * 2);
                 Object score = ranksAndScores.get(consumed * 2 + 1);
                 if (rank instanceof Number && score instanceof Number && matches.size() == LEADERBOARD_SEARCH_SIZE) {
@@ -1263,7 +1263,7 @@ public class GamificationServiceImpl implements GamificationService {
 
     private record RankedSearchUser(long userId, long rank, double score) {}
 
-    private List<Object> leaderboardRanks(String redisKey, List<UserDirectorySearch.Match> candidates) {
+    private List<Object> leaderboardRanks(String redisKey, List<UserDirectory.Match> candidates) {
         byte[] key = redisKey.getBytes(StandardCharsets.UTF_8);
         return redisTemplate.executePipelined((RedisCallback<Object>) connection -> {
             var commands = connection.zSetCommands();

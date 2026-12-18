@@ -6,7 +6,7 @@ import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.util.ImageSignature;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.media.service.R2StorageQuota;
+import com.frozenheart.backend.modules.media.service.QuotaAwareObjectWriter;
 import com.frozenheart.backend.persistence.report.ReportRepository;
 import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
@@ -57,7 +57,7 @@ public class ReportEvidenceStorage {
     private final StringRedisTemplate strings;
     private final MediaService mediaService;
     private final ReportRepository reports;
-    private final R2StorageQuota storageQuota;
+    private final QuotaAwareObjectWriter storageQuota;
 
     public String upload(Long ownerId, MultipartFile file) {
         checkUploadLimit(ownerId);

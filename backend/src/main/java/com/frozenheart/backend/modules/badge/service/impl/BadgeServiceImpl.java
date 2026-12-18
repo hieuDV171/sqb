@@ -53,7 +53,7 @@ import com.frozenheart.backend.core.entity.notification.Notification;
 import com.frozenheart.backend.core.entity.notification.NotificationCategory;
 import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.notification.NotificationType;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
 
 @Slf4j
 @Service
@@ -63,7 +63,7 @@ public class BadgeServiceImpl implements BadgeService {
     private final BadgeRepository badgeRepository;
     private final UserBadgeRepository userBadgeRepository;
     private final UserRepository userRepository;
-    private final NotificationWriter notificationWriter;
+    private final NotificationDelivery notificationWriter;
     private final BadgeEvaluationService badgeEvaluationService;
     private final UserProfileRepository userProfileRepository;
     private final ActivityFeedService activityFeedService;

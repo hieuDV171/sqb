@@ -1,4 +1,4 @@
-package com.frozenheart.backend.infrastructure.security;
+package com.frozenheart.backend.shared.security;
 
 import com.frozenheart.backend.core.security.CustomUserDetails;
 import com.frozenheart.backend.core.entity.user.User;

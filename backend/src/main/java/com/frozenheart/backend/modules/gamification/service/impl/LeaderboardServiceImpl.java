@@ -10,11 +10,8 @@ import com.frozenheart.backend.modules.gamification.service.LeaderboardService;
 import com.frozenheart.backend.shared.academic.CurrentSemesterService;
 import org.springframework.data.redis.core.*;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 
 import java.util.ArrayList;
@@ -150,9 +147,8 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         redisTemplate.opsForZSet().add(leaderboardKey, tuplesToInsert);
     }
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    protected void handlePointAddedEvent(PointAddedEvent event) {
+    @Override
+    public void handlePointAddedEvent(PointAddedEvent event) {
         Long userId = event.userId();
         double points = event.points();
         Long semesterId = event.semesterId();

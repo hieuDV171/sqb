@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.report.service;
 
 import com.frozenheart.backend.core.security.CurrentActor;
-import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.service.SocialNotificationService;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
@@ -15,7 +15,7 @@ import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.security.AccountWebSocketSessions;
 import com.frozenheart.backend.persistence.device.UserDeviceRepository;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
 import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.modules.report.constant.ReportTargetType;
 import com.frozenheart.backend.modules.report.dto.AdminReportDto.*;
@@ -57,7 +57,7 @@ public class AdminReportService {
     private final UserProfileRepository profiles;
     private final CounterMetricsService counters;
     private final UserDeviceRepository devices;
-    private final NotificationWriter notifications;
+    private final NotificationDelivery notifications;
     private final ReportEvidenceStorage evidence;
     private final ApplicationEventPublisher events;
 
@@ -180,7 +180,7 @@ public class AdminReportService {
             requireExpectedAction(post.getActiveModerationAction(), reverseId);
             var action = recordAction(report, admin, type, reason, now, null, reverseId);
             post.setActiveModerationAction(restore ? null : action);
-            events.publishEvent(new SocialNotifications.VisibilityChanged("POST", post.getId()));
+            events.publishEvent(new SocialNotificationService.VisibilityChanged("POST", post.getId()));
             author = post.getPoster();
             events.publishEvent(new ModerationPostSync.Requested(action.getId()));
         } else if (ReportTargetType.COMMENT.name().equals(targetType)) {
@@ -189,7 +189,7 @@ public class AdminReportService {
             requireExpectedAction(comment.getActiveModerationAction(), reverseId);
             var action = recordAction(report, admin, type, reason, now, null, reverseId);
             comment.setActiveModerationAction(restore ? null : action);
-            events.publishEvent(new SocialNotifications.VisibilityChanged("COMMENT", comment.getId()));
+            events.publishEvent(new SocialNotificationService.VisibilityChanged("COMMENT", comment.getId()));
             author = comment.getUser();
             int delta = restore ? 1 : -1;
             if (comment.getTargetType() != null && comment.getTargetId() != null) {

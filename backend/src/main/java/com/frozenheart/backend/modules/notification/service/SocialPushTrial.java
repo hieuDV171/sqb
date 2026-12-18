@@ -6,7 +6,6 @@ import com.frozenheart.backend.persistence.notification.NotificationInbox;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +16,6 @@ public class SocialPushTrial {
     private final NotificationInbox inbox;
     private final ApplicationEventPublisher events;
 
-    @Scheduled(fixedDelay = 15000)
     @Transactional
     public void dispatch() {
         var deliveries = inbox.claimPushes();

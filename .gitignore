@@ -31,3 +31,4 @@ WEBCLIENT_ROADMAP.md
 /backend/docs/**/*.md
 /webclient/docs/**/*.md
 /webclient/README.md
+docs/*.md

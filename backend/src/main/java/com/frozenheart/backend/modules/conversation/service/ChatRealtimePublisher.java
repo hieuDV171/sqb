@@ -14,7 +14,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 @RequiredArgsConstructor
@@ -25,25 +24,21 @@ public class ChatRealtimePublisher {
     private final SimpMessagingTemplate messagingTemplate;
     private final UserParticipantRepository userParticipantRepository;
 
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void publishRevocation(WsMessageRevokedDto event) {
         deliverToActiveMembers(event.conversationId(), event);
     }
 
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void publishGroupRolesChanged(WsGroupRolesChangedDto event) {
         deliverToActiveMembers(event.conversationId(), event);
     }
 
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void publishGroupMembersAdded(WsGroupMembersAddedDto event) {
         deliverToActiveMembers(event.conversationId(), event);
     }
 
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void publishGroupDetailsChanged(WsGroupDetailsChangedDto event) {
         deliverToActiveMembers(event.conversationId(), event);
@@ -54,7 +49,6 @@ public class ChatRealtimePublisher {
         }
     }
 
-    @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void publishGroupMemberRemoved(WsGroupMemberRemovedDto event) {
         deliverToActiveMembers(event.conversationId(), event);

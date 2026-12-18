@@ -2,7 +2,7 @@ package com.frozenheart.backend.modules.post.service.impl;
 
 import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.dto.social.AuthorDto;
-import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.service.SocialNotificationService;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.entity.media.MediaItem;
@@ -32,7 +32,7 @@ import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.core.util.MetricService;
 import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.media.service.LectureVideoUploadService;
+import com.frozenheart.backend.modules.media.service.PostMediaPolicy;
 import com.frozenheart.backend.modules.post.dto.*;
 import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.shared.post.LecturerNoteAccess;
@@ -69,7 +69,7 @@ public class PostServiceImpl implements PostService {
     private final UserProfileRepository userProfileRepository;
     private final SubjectRepository subjectRepository;
     private final MediaService mediaService;
-    private final LectureVideoUploadService lectureVideoUploadService;
+    private final PostMediaPolicy lectureVideoUploadService;
     private final ActivityFeedService activityFeedService;
     private final ApplicationEventPublisher eventPublisher;
     private final BlockRepository blockRepository;
@@ -245,7 +245,7 @@ public class PostServiceImpl implements PostService {
         post.setUpdatedAt(Instant.now());
 
         Post updated = postRepository.save(post);
-        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("POST", post.getId()));
+        eventPublisher.publishEvent(new SocialNotificationService.VisibilityChanged("POST", post.getId()));
         eventPublisher
                 .publishEvent(EntitySearchSyncEvent.upsert(EntitySearchSyncEvent.EntityType.POST, updated.getId()));
 
@@ -298,7 +298,7 @@ public class PostServiceImpl implements PostService {
         List<String> mediaKeysToDelete = extractMediaKeys(post.getMediaUrls());
 
         post.setDeletedAt(Instant.now());
-        eventPublisher.publishEvent(new SocialNotifications.VisibilityChanged("POST", id));
+        eventPublisher.publishEvent(new SocialNotificationService.VisibilityChanged("POST", id));
         post.setContent("Bài viết này đã bị xóa");
         post.setMediaUrls(null);
 

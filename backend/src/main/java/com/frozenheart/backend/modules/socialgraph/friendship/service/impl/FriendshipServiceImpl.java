@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.socialgraph.friendship.service.impl;
 
 import com.frozenheart.backend.core.security.CurrentActor;
-import com.frozenheart.backend.modules.notification.service.SocialNotifications;
+import com.frozenheart.backend.modules.notification.service.SocialNotificationService;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -44,7 +44,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         private final CounterMetricsService counterMetricsService;
         private final FollowService followService;
         private final BadgeService badgeService;
-        private final SocialNotifications notifications;
+        private final SocialNotificationService notifications;
 
         @Override
         @Transactional

@@ -21,7 +21,7 @@ import com.frozenheart.backend.core.entity.media.QuestionMedia;
 import com.frozenheart.backend.core.entity.notification.*;
 import com.frozenheart.backend.core.entity.session.QuestionStatus;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
 import com.frozenheart.backend.core.entity.session.Question;
 import com.frozenheart.backend.core.entity.session.QuestionOption;
 import com.frozenheart.backend.core.entity.session.QuestionSource;
@@ -74,7 +74,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         private final UserProfileRepository userProfileRepository;
         private final ReactRepository reactRepository;
         private final QuestionErrorReportRepository errorReportRepository;
-        private final NotificationWriter notificationWriter;
+        private final NotificationDelivery notificationWriter;
 
         @Override
         @Transactional(readOnly = true)
@@ -386,7 +386,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
                                         .targetType(NotificationTargetType.QUESTION).targetId(question.getId())
                                         .targetUrl("/lecturer/sessions?tab=errors&questionId=" + question.getId())
                                         .creadtedAt(now).build();
-                        notificationWriter.createWithPush(new NotificationWriter.PushMessage(message),
+                        notificationWriter.createWithPush(new NotificationDelivery.PushMessage(message),
                                         PushNotificationType.ACADEMIC);
                 }
         }

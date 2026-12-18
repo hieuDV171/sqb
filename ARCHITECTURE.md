@@ -2,7 +2,7 @@
 
 > **Dự án:** School Social Network & Crowdsourced Question Bank (SQB)  
 > **Phiên bản:** 1.0.0-SNAPSHOT  
-> **Trạng thái:** Backend gồm 18 mô-đun nghiệp vụ, cung cấp REST và WebSocket STOMP. Xem ADR-116 về hướng phụ thuộc.
+> **Trạng thái:** Backend gồm 18 mô-đun nghiệp vụ, cung cấp REST và WebSocket STOMP. Xem ADR-116 và ADR-117 về hướng phụ thuộc và ranh giới ba tầng.
 
 Tài liệu gồm tổng quan backend và các bản ghi quyết định kiến trúc (ADR) của frontend, backend và hạ tầng triển khai.
 
@@ -901,3 +901,21 @@ Giữ kiến trúc nguyên khối theo mô-đun và cùng một cơ sở dữ li
 `PackageDependencyTest` kiểm tra đồ thị import ở cấp mô-đun và gói Java. Các quan hệ nội bộ giữa các gói con của `core.entity` thuộc cùng mô hình lưu trữ, bao gồm các ánh xạ JPA hai chiều. Không loại bỏ các quan hệ này chỉ để giảm số cạnh trên biểu đồ. Quy tắc kiểm tra import không thể phát hiện mọi phụ thuộc lúc chạy.
 
 Sau khi đổi gói, chạy `gradlew.bat cleanCompileJava cleanCompileTestJava test` từ `backend` để tránh dùng lại lớp cũ. Dùng cơ sở dữ liệu thử nghiệm riêng cho Spring và đặt `SQB_TEST_POSTGRES` trỏ tới PostgreSQL thử nghiệm trên 127.0.0.1 để chạy các ca tích hợp có điều kiện.
+
+### ADR-117 Phân tầng trong các mô-đun và kiểm tra bằng ArchUnit
+
+Ngày 18/12/2026. Bổ sung ADR-116. Một gói cấp cao có thể chứa nhiều vai trò. Việc kiểm tra chu trình giữa các mô-đun chưa phát hiện được tác vụ chạy theo lịch đọc và ghi trực tiếp qua repository. SQB giữ nguyên 18 mô-đun và quy định hướng phụ thuộc theo trách nhiệm của các lớp.
+
+| Tầng | Phạm vi | Phụ thuộc trực tiếp |
+|---|---|---|
+| Tiếp nhận | Controller, listener, scheduler, job và các runner khởi động | Dịch vụ nghiệp vụ và kiểu dùng chung |
+| Nghiệp vụ | Dịch vụ, bộ đánh giá và quy tắc trong từng mô-đun cùng các dịch vụ trong `shared` | Giao diện dịch vụ của mô-đun khác, repository, client hạ tầng và kiểu dùng chung |
+| Truy cập dữ liệu và hệ thống ngoài | `persistence`, `infrastructure.storage` và các thư viện kết nối | Kiểu dùng chung và thư viện kỹ thuật |
+
+`core` là phần dùng chung. Cấu hình WebSocket và R2 trong `bootstrap` kết nối trực tiếp các thành phần khi khởi động. Ràng buộc dành cho runner áp dụng riêng cho lớp thực thi tác vụ. `DataInitializer` gọi `shared.initialization.DataInitializationService` trong một giao dịch. `CustomUserDetailsService` thuộc `shared.security`. `StorageReconciliationCronJob` giữ hai lịch cũ, còn `StorageReconciliationService` điều phối dọn tệp. Khi xóa tệp thất bại, khóa pending vẫn ở Redis.
+
+Các sự kiện xét duyệt, thông báo và trò chuyện giữ nguyên thời điểm xử lý. Trong UC02, `DuplicateCheckListener` nhận sự kiện sau khi commit rồi gọi `asyncCheckDuplicates` qua proxy Spring. `DuplicateCheckScheduler` gọi `drainDueChecks` để xử lý các phiên đến hạn. UC05 vẫn gọi đồng bộ `SessionPredictionSettlement` trong giao dịch chốt phiên. Điều kiện `sqb.social.push-enabled` áp dụng cho cả dịch vụ và bộ lập lịch gửi thông báo.
+
+Các mô-đun gọi nhau qua các giao diện như `NotificationDelivery`, `SocialNotificationService`, `UserDirectory`, `QuotaAwareObjectWriter`, `PostMediaPolicy` và `QuestionSuggestionAudit`. Các kiểu lồng dùng chung cho hợp đồng thuộc giao diện tương ứng. Cần biên dịch lại cả ứng dụng cùng các lớp phụ thuộc.
+
+`LayerBoundaryTest` dùng ArchUnit 1.4.1 trong phạm vi test để kiểm tra bytecode. Kiểm tra các điểm vào theo gói, annotation và giao diện runner, vị trí của `@Scheduled`, hướng phụ thuộc giữa các tầng và tham chiếu đến lớp dịch vụ cụ thể của mô-đun khác. Giữ `PackageDependencyTest` để kiểm tra import và chu trình. Hai kiểm thử tĩnh này không bao phủ phụ thuộc được xác định qua phản chiếu hay mọi hành vi lúc chạy. Khi bổ sung loại client mới, cập nhật danh sách thư viện truy cập dữ liệu trong `LayerBoundaryTest`.

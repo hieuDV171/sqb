@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.modules.session.listener.DuplicateCheckListener;
 import com.frozenheart.backend.core.constant.EmbeddingConstants;
 import com.frozenheart.backend.core.entity.session.DuplicateCheckStatus;
 import com.frozenheart.backend.core.entity.session.Question;
@@ -68,13 +69,13 @@ class DuplicateDetectionServiceImplTest {
         vector[0] = 1;
         when(sidecar.getBatchTextEmbeddings(anyList())).thenReturn(List.of()).thenReturn(List.of(vector));
 
-        worker.checkAfterCommit(new DuplicateCheckRequested(10L));
+        new DuplicateCheckListener(worker).checkAfterCommit(new DuplicateCheckRequested(10L));
         assertEquals(DuplicateCheckStatus.RETRY, input.getDuplicateCheckStatus());
         assertEquals(1, input.getDuplicateCheckAttempts());
         assertTrue(input.getDuplicateCheckNextAttemptAt().isAfter(Instant.now()));
 
         input.setDuplicateCheckNextAttemptAt(Instant.EPOCH);
-        worker.checkAfterCommit(new DuplicateCheckRequested(10L));
+        new DuplicateCheckListener(worker).checkAfterCommit(new DuplicateCheckRequested(10L));
         assertEquals(DuplicateCheckStatus.COMPLETE, input.getDuplicateCheckStatus());
         assertArrayEquals(vector, input.getTextEmbedding());
         assertTrue(input.getDuplicateWarnings().isEmpty());
@@ -89,7 +90,7 @@ class DuplicateDetectionServiceImplTest {
             return List.of();
         });
 
-        worker.checkAfterCommit(new DuplicateCheckRequested(10L));
+        new DuplicateCheckListener(worker).checkAfterCommit(new DuplicateCheckRequested(10L));
         assertEquals(DuplicateCheckStatus.PENDING, input.getDuplicateCheckStatus());
         assertNull(input.getDuplicateCheckAttempts());
         assertNull(input.getDuplicateWarnings());

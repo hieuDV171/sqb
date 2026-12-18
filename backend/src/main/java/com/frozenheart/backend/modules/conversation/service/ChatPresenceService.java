@@ -5,13 +5,11 @@ import com.frozenheart.backend.modules.conversation.dto.ChatPresenceDto;
 import com.frozenheart.backend.persistence.conversation.ConversationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
@@ -51,7 +49,6 @@ public class ChatPresenceService {
         }
     }
 
-    @EventListener
     public void disconnected(SessionDisconnectEvent event) {
         heartbeat(CurrentActor.getUserId(event.getUser()), event.getSessionId(), false);
     }
@@ -74,7 +71,6 @@ public class ChatPresenceService {
         return conversationIds.stream().map(id -> new ChatPresenceDto(id, activeChats.contains(id), now)).toList();
     }
 
-    @Scheduled(fixedDelay = 1_000)
     public void publishChanges() {
         List<Long> changed = List.of();
         try {

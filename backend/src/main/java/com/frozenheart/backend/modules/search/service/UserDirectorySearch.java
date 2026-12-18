@@ -24,13 +24,12 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class UserDirectorySearch {
+public class UserDirectorySearch implements UserDirectory {
     public static final String FOLDED_NAME_FIELD = "full_name_folded";
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private final ElasticsearchClient client;
 
-    public record Match(long userId, double score) {}
-
+    @Override
     public List<Match> search(String keyword, Match after, int size) {
         String folded = foldName(keyword);
         Query query = Query.of(q -> q.bool(b -> b

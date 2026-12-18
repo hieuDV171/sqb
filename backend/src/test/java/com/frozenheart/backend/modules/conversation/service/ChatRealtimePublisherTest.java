@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.conversation.service;
 
+import com.frozenheart.backend.modules.conversation.listener.ChatRealtimeListener;
 import com.frozenheart.backend.core.entity.conversation.UserParticipant;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupDetailsChangedDto;
@@ -52,7 +53,7 @@ class ChatRealtimePublisherTest {
         var transaction = new TransactionTemplate(new InMemoryTransactionManager());
 
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(TransactionalEventListenerFactory.class);
+            context.register(TransactionalEventListenerFactory.class, ChatRealtimeListener.class);
             context.registerBean(ChatRealtimePublisher.class, () -> new ChatRealtimePublisher(messaging, participants));
             context.refresh();
 

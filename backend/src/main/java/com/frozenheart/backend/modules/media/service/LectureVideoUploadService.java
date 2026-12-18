@@ -45,7 +45,7 @@ import java.util.function.Supplier;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class LectureVideoUploadService {
+public class LectureVideoUploadService implements PostMediaPolicy {
     private static final String OBJECT_PREFIX = "lecture-videos/";
     private static final String SESSION_PREFIX = "sqb:lecture-upload:";
     private static final Duration SESSION_TTL = Duration.ofHours(24);
@@ -195,6 +195,7 @@ public class LectureVideoUploadService {
         });
     }
 
+    @Override
     public List<MediaItem> preparePostMedia(List<MediaItem> requested, List<MediaItem> existing, boolean lecturePost,
                                            long ownerId) {
         if (requested == null || requested.isEmpty()) {
@@ -225,6 +226,7 @@ public class LectureVideoUploadService {
         return prepared;
     }
 
+    @Override
     public boolean isLectureUploadKey(String key) {
         return key != null && key.startsWith(OBJECT_PREFIX);
     }

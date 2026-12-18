@@ -6,10 +6,7 @@ import com.frozenheart.backend.modules.search.service.SearchSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -25,13 +22,10 @@ public class ModerationPostSync {
     private final SearchSyncService search;
     private final TransactionTemplate transactions;
 
-    @Async
-    @TransactionalEventListener
     public void afterCommit(Requested request) {
         sync(request.actionId());
     }
 
-    @Scheduled(fixedDelayString = "PT1M")
     public void retry() {
         actions.findPendingPostSync(PageRequest.of(0, 50)).forEach(this::sync);
     }

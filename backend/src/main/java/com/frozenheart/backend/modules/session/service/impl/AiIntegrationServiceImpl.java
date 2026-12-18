@@ -36,7 +36,7 @@ import com.frozenheart.backend.modules.ai.dto.AiApplyResponse;
 import com.frozenheart.backend.modules.ai.dto.AiRefineRequest;
 import com.frozenheart.backend.modules.ai.dto.AiRefineResponse;
 import com.frozenheart.backend.modules.session.service.AiIntegrationService;
-import com.frozenheart.backend.modules.ai.service.BtpropHallucinationCheckerService;
+import com.frozenheart.backend.modules.ai.service.QuestionSuggestionAudit;
 import com.frozenheart.backend.persistence.session.QuestionEditLogRepository;
 import com.frozenheart.backend.persistence.session.QuestionRepository;
 import com.frozenheart.backend.persistence.user.UserRepository;
@@ -57,7 +57,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class AiIntegrationServiceImpl implements AiIntegrationService {
 
     private final LocalAiClient localAiClient;
-    private final BtpropHallucinationCheckerService btpropHallucinationCheckerService;
+    private final QuestionSuggestionAudit btpropHallucinationCheckerService;
     private final QuestionRepository questionRepository;
     private final SessionRepository sessionRepository;
     private final QuestionEditLogRepository questionEditLogRepository;

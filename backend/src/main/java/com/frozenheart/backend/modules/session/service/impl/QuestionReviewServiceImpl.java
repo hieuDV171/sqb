@@ -77,8 +77,8 @@ import com.frozenheart.backend.core.entity.notification.NotificationCategory;
 import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.notification.NotificationType;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter.PushMessage;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery.PushMessage;
 import org.springframework.context.ApplicationEventPublisher;
 
 @Service
@@ -97,7 +97,7 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
     private final AnonymizerUtil anonymizerUtil;
     private final SessionPredictionSettlement predictionSettlement;
     private final PostRepository postRepository;
-    private final NotificationWriter notificationWriter;
+    private final NotificationDelivery notificationWriter;
     private final ApplicationEventPublisher eventPublisher;
     private final BadgeService badgeService;
     private final MetricService metricService;

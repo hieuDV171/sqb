@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.notification.service;
 
+import com.frozenheart.backend.modules.notification.listener.NotificationDeliveryListener;
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent;
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent.Delivery;
 import com.frozenheart.backend.core.entity.notification.NotificationType;
@@ -10,7 +11,7 @@ import com.frozenheart.backend.core.entity.user.PushNotificationType;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.modules.notification.listener.PushNotificationEventListener;
 import com.frozenheart.backend.persistence.notification.NotificationRepository;
-import com.frozenheart.backend.modules.notification.service.NotificationWriter.PushMessage;
+import com.frozenheart.backend.modules.notification.service.NotificationDelivery.PushMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -57,7 +58,7 @@ class NotificationWriterTest {
         var batch = List.of(notificationFor(2L), notificationFor(2L), notificationFor(3L));
 
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(TransactionalEventListenerFactory.class);
+            context.register(TransactionalEventListenerFactory.class, NotificationDeliveryListener.class);
             context.registerBean(NotificationWriter.class, () -> new NotificationWriter(repository, context, messaging));
             context.refresh();
             var writer = context.getBean(NotificationWriter.class);
@@ -110,7 +111,7 @@ class NotificationWriterTest {
                 new PushMessage(otherRecipient, "Push 3", null, "/sessions/500"));
         var pushType = PushNotificationType.ACADEMIC;
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.register(TransactionalEventListenerFactory.class);
+            context.register(TransactionalEventListenerFactory.class, NotificationDeliveryListener.class);
             context.registerBean(NotificationWriter.class, () -> new NotificationWriter(repository, context, messaging));
             context.registerBean(PushNotificationEventListener.class, () -> new PushNotificationEventListener(pushService));
             context.refresh();
