@@ -12,11 +12,11 @@ import com.frozenheart.backend.modules.conversation.dto.UpdateMemberRoleRequestD
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupDetailsChangedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMemberRemovedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupRolesChangedDto;
-import com.frozenheart.backend.modules.conversation.repository.ConversationRepository;
-import com.frozenheart.backend.modules.conversation.repository.GroupInvitationRepository;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
+import com.frozenheart.backend.persistence.conversation.ConversationRepository;
+import com.frozenheart.backend.persistence.conversation.GroupInvitationRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
 import com.frozenheart.backend.modules.conversation.service.impl.ConversationServiceImpl;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

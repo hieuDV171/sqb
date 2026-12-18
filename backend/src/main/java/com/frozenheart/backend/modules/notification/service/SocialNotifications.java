@@ -4,7 +4,7 @@ import com.frozenheart.backend.core.entity.notification.*;
 import com.frozenheart.backend.core.entity.socialinteraction.Comment;
 import com.frozenheart.backend.core.entity.socialinteraction.Friendship;
 import com.frozenheart.backend.core.entity.user.User;
-import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+import com.frozenheart.backend.persistence.notification.NotificationInbox;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

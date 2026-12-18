@@ -1,5 +1,7 @@
 package com.frozenheart.backend.core.security;
 
+import com.frozenheart.backend.core.dto.jwt.AccountState;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +40,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         if (accessor != null) {
             checkClientDestination(accessor);
             if (accessor.getCommand() == StompCommand.SEND || accessor.getCommand() == StompCommand.SUBSCRIBE) {
-                JwtPayload payload = JwtPayload.fromPrincipal(accessor.getUser());
+                JwtPayload payload = CurrentActor.fromPrincipal(accessor.getUser());
                 if (PRESENCE_HEARTBEAT.equals(accessor.getDestination())) {
                     return accountSessions.isAuthenticatedSocket(accessor.getSessionId(), payload) ? message : null;
                 }
@@ -110,7 +112,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         }
 
         String destination = accessor.getDestination();
-        if (JwtPayload.getUserId(accessor.getUser()) == null || destination == null) {
+        if (CurrentActor.getUserId(accessor.getUser()) == null || destination == null) {
             throw new MessageDeliveryException("Unauthorized: Missing STOMP identity or destination");
         }
 

@@ -2,7 +2,7 @@ package com.frozenheart.backend.core.util;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 
 public final class RedisKeyUtil {
     private RedisKeyUtil() {

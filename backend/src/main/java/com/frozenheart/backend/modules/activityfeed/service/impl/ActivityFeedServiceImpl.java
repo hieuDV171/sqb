@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.activityfeed.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
@@ -18,18 +19,18 @@ import com.frozenheart.backend.core.entity.socialinteraction.InteractionTargetTy
 import com.frozenheart.backend.core.entity.socialinteraction.React;
 import com.frozenheart.backend.core.entity.socialinteraction.ReactionType;
 import com.frozenheart.backend.modules.activityfeed.dto.*;
-import com.frozenheart.backend.modules.activityfeed.repository.ActivityFeedRepository;
+import com.frozenheart.backend.persistence.activityfeed.ActivityFeedRepository;
 import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
-import com.frozenheart.backend.modules.post.dto.AuthorDto;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
-import com.frozenheart.backend.modules.post.service.LecturerNoteAccess;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.socialgraph.follow.repository.FollowRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
+import com.frozenheart.backend.core.dto.social.AuthorDto;
+import com.frozenheart.backend.persistence.post.PostRepository;
+import com.frozenheart.backend.shared.post.LecturerNoteAccess;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.persistence.socialinteraction.ReactRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.socialgraph.follow.FollowRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -216,7 +217,7 @@ public class ActivityFeedServiceImpl implements ActivityFeedService {
 
     private Optional<JwtPayload> getOptionalJwtPayload() {
         try {
-            return Optional.ofNullable(JwtPayload.getCurrentUserPayload());
+            return Optional.ofNullable(CurrentActor.getCurrentUserPayload());
         } catch (Exception e) {
             return Optional.empty();
         }

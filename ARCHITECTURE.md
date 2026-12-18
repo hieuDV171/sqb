@@ -2,7 +2,7 @@
 
 > **Dự án:** School Social Network & Crowdsourced Question Bank (SQB)  
 > **Phiên bản:** 1.0.0-SNAPSHOT  
-> **Trạng thái:** Backend cung cấp 126 endpoint REST, WebSocket STOMP và 23 module.
+> **Trạng thái:** Backend gồm 18 mô-đun nghiệp vụ, cung cấp REST và WebSocket STOMP. Xem ADR-116 về hướng phụ thuộc.
 
 Tài liệu gồm tổng quan backend và các bản ghi quyết định kiến trúc (ADR) của frontend, backend và hạ tầng triển khai.
 
@@ -26,7 +26,7 @@ Hệ thống Backend được xây dựng theo mô hình **Modular Monolith** k�
 │  │ Security & JWT  │  │ Global Exception │  │ Spring WebSocket & STOMP     │  │
 │  └─────────────────┘  └──────────────────┘  └──────────────────────────────┘  │
 │  ┌─────────────────────────────────────────────────────────────────────────┐  │
-│  │                        23 DOMAIN BUSINESS MODULES                       │  │
+│  │                        18 DOMAIN BUSINESS MODULES                       │  │
 │  │ Auth, User, Post, Chat, Session, Review, Practice, Gamification, Exam...│  │
 │  └─────────────────────────────────────────────────────────────────────────┘  │
 │  ┌─────────────────┐  ┌──────────────────┐  ┌──────────────────────────────┐  │
@@ -880,3 +880,24 @@ Mỗi khi có quyết định thiết kế hoặc thay đổi kiến trúc quan 
 - Ngày 17/12/2026, thay đổi cách lưu nguồn phiếu của ADR-114. Cột `question_error_reports.report_source` lưu giá trị của `ReportSource` khi tạo phiếu. `GAME_5` dành cho báo lỗi trong Thợ săn lỗi, `ANSWER_CONFLICT` dành cho đề nghị xem xét mâu thuẫn đáp án. Nguồn phiếu giữ nguyên khi người gửi đổi vai trò hoặc khi người duyệt kết luận.
 - Hai nguồn dùng chung ba trạng thái `PENDING`, `CONFIRMED`, `REJECTED`. API tiếp tục trả `staff_request` dựa trên nguồn phiếu. Chỉ phiếu `GAME_5` xuất hiện trong lịch sử trò chơi và được xét điểm theo ADR-113. Thao tác báo lỗi khi luyện tập không được ghi đè đề nghị thẩm định.
 - Changeset `20261217-01-question-report-source` chuyển ba giá trị `STAFF_*` sang `ANSWER_CONFLICT` và bỏ tiền tố trạng thái. Phiếu cũ thiếu trạng thái giữ giá trị `NULL` để đối chiếu sổ điểm. Áp dụng changeset trước khi chạy backend mới. Khi hoàn tác, Liquibase khôi phục tiền tố cho phiếu thẩm định rồi bỏ cột nguồn.
+
+### ADR-116 Tổ chức lại phụ thuộc giữa 18 mô-đun backend
+
+Ngày 18/12/2026. Rà soát mã Java cho thấy 22 cặp mô-đun nhập kiểu của nhau. Một nguyên nhân là các chức năng cùng truy vấn dữ liệu phải phụ thuộc vào gói triển khai của nhau. Một nguyên nhân khác là tác vụ tự động trong `ai` trực tiếp chốt phiên, trong khi `session` cần dịch vụ AI để đối sánh.
+
+Giữ kiến trúc nguyên khối theo mô-đun và cùng một cơ sở dữ liệu. Các ranh giới áp dụng cho mã dưới `com.frozenheart.backend`.
+
+| Gói | Trách nhiệm |
+| --- | --- |
+| `bootstrap` | Kết nối cấu hình WebSocket, R2 và các tác vụ khởi tạo với dịch vụ cụ thể. |
+| `modules.<nghiệp vụ>` | Điều phối ca sử dụng qua dịch vụ. Controller và tác vụ định kỳ gọi dịch vụ. Tránh dùng lớp trong `service.impl` từ gói khác. |
+| `shared` | Dùng chung quy tắc học kỳ, quyền ghi chú và kiểm tra đối tượng tương tác. |
+| `infrastructure` | Cung cấp client R2, khóa Redis liên quan đến tệp và bộ nạp người dùng cho Spring Security. |
+| `persistence.<nhóm dữ liệu>` | Tập trung các repository và kiểu kết quả truy vấn theo nhóm dữ liệu. Được phép dùng mô hình trong `core`. |
+| `core` | Chứa thực thể, kiểu nghiệp vụ, DTO dùng chung, bảo mật và cấu hình nền tảng. Không nhập mã từ các mô-đun. |
+
+`session` chịu trách nhiệm áp dụng gợi ý chỉnh sửa, xử lý phiếu báo lỗi và duyệt tự động. `ai` cung cấp client và xử lý mô hình. `AiAutomatedReviewScheduler` gọi `AutomatedReview` qua Spring để mở giao dịch tại dịch vụ. Hai luồng chốt dùng `SessionCompletion` để cập nhật trạng thái, tạo phần thưởng và bài đăng. Mỗi luồng giữ cách khóa, ghi dữ liệu, loại thưởng và thông báo riêng. `SessionPredictionSettlement` xử lý dự đoán đồng bộ trong giao dịch chốt.
+
+`PackageDependencyTest` kiểm tra đồ thị import ở cấp mô-đun và gói Java. Các quan hệ nội bộ giữa các gói con của `core.entity` thuộc cùng mô hình lưu trữ, bao gồm các ánh xạ JPA hai chiều. Không loại bỏ các quan hệ này chỉ để giảm số cạnh trên biểu đồ. Quy tắc kiểm tra import không thể phát hiện mọi phụ thuộc lúc chạy.
+
+Sau khi đổi gói, chạy `gradlew.bat cleanCompileJava cleanCompileTestJava test` từ `backend` để tránh dùng lại lớp cũ. Dùng cơ sở dữ liệu thử nghiệm riêng cho Spring và đặt `SQB_TEST_POSTGRES` trỏ tới PostgreSQL thử nghiệm trên 127.0.0.1 để chạy các ca tích hợp có điều kiện.

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,16 +12,14 @@ import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
 import com.frozenheart.backend.modules.session.dto.BankConflictRequest.Action;
 import com.frozenheart.backend.core.entity.socialinteraction.QuestionErrorReport;
 import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
-import com.frozenheart.backend.modules.session.repository.QuestionErrorReportRepository;
+import com.frozenheart.backend.persistence.session.QuestionErrorReportRepository;
 import java.util.stream.Collectors;
 
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
 import com.frozenheart.backend.core.entity.prediction.PointHistoryReason;
-import com.frozenheart.backend.core.entity.prediction.PointHistoryTargetType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.frozenheart.backend.core.constant.Point;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.modules.session.service.TopicService;
@@ -51,31 +50,25 @@ import com.frozenheart.backend.modules.session.dto.EditQuestionResponse;
 import com.frozenheart.backend.modules.session.dto.ReviewableSessionsResponse;
 import com.frozenheart.backend.modules.session.dto.RejectQuestionsRequest;
 import com.frozenheart.backend.modules.session.dto.SessionDetailReviewResponse;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
 import com.frozenheart.backend.modules.session.service.QuestionReviewService;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
-import com.frozenheart.backend.modules.user.dto.UserPointRewardDto;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 
 import com.frozenheart.backend.core.entity.questioneditlog.EditActorType;
 import com.frozenheart.backend.core.entity.questioneditlog.QuestionEditLog;
-import com.frozenheart.backend.modules.session.repository.QuestionEditLogRepository;
+import com.frozenheart.backend.persistence.session.QuestionEditLogRepository;
 
-import com.frozenheart.backend.modules.gamification.service.GamificationService;
+import com.frozenheart.backend.modules.gamification.service.SessionPredictionSettlement;
 
 import com.frozenheart.backend.core.util.MetricService;
 
-import com.frozenheart.backend.core.entity.activityfeed.ActionType;
-import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedMetaData;
-import com.frozenheart.backend.core.entity.activityfeed.ActivityFeedTargetType;
 import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.core.entity.post.Post;
-import com.frozenheart.backend.core.entity.post.PostType;
-import com.frozenheart.backend.core.entity.post.PostVisibility;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
+import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent.EntityType;
 import com.frozenheart.backend.modules.badge.service.BadgeService;
@@ -102,7 +95,7 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
     private final CounterMetricsService counterMetricsService;
     private final ActivityFeedService activityFeedService;
     private final AnonymizerUtil anonymizerUtil;
-    private final GamificationService gamificationService;
+    private final SessionPredictionSettlement predictionSettlement;
     private final PostRepository postRepository;
     private final NotificationWriter notificationWriter;
     private final ApplicationEventPublisher eventPublisher;
@@ -530,12 +523,11 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
         }
 
         s.setReviewer(userRepository.getReferenceById(currentUserId));
-        s.setReviewedAt(now);
         finalizeSession(s, questions, now);
     }
 
     private JwtPayload requireReviewerPayload() {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         String role = payload.getRole();
         if (!UserRole.LECTURER.name().equalsIgnoreCase(role)
                 && !UserRole.ADMIN.name().equalsIgnoreCase(role)) {
@@ -622,9 +614,9 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
     }
 
     private void finalizeSession(Session session, List<Question> questions, Instant now) {
-        session.setStatus(SessionStatus.RESOLVED);
+        SessionCompletion.resolve(session, now);
         sessionRepository.save(session);
-        gamificationService.onSessionsFinalized(Map.of(session, questions));
+        predictionSettlement.onSessionsFinalized(Map.of(session, questions));
 
         var questionIds = questions.stream().map(Question::getId).toList();
         eventPublisher.publishEvent(EntitySearchSyncEvent.upsert(EntityType.SESSION, session.getId()));
@@ -643,7 +635,7 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
         String proposerName = anonymizerUtil.encodeUserId(proposer.getId());
 
         List<Post> posts = new ArrayList<>();
-        createPostAndAddFeed(posts, session, proposer, subject, subjectName, subjectCode, proposerName, now,
+        SessionCompletion.createPostAndAddFeed(posts, session, proposer, subject, subjectName, subjectCode, proposerName, now,
                 activityFeedService);
         Post savedPost = postRepository.save(posts.getFirst());
         eventPublisher.publishEvent(EntitySearchSyncEvent.upsert(EntityType.POST, savedPost.getId()));
@@ -664,40 +656,8 @@ public class QuestionReviewServiceImpl implements QuestionReviewService {
                 "Phiên đề xuất môn [" + subjectName + "] đã có câu hỏi được chấp nhận vào Ngân hàng câu hỏi.",
                 "/sessions/" + session.getId()), PushNotificationType.ACADEMIC);
 
-        counterMetricsService.awardPointsAndApprovedQuestionsBatch(List.of(UserPointRewardDto.builder()
-                .userId(proposer.getId())
-                .pointsDelta(approvedCount * Point.APPROVED_QUESTION.getPoints())
-                .approvedDelta(approvedCount)
-                .reason(PointHistoryReason.SESSION_RESOLVED_BONUS)
-                .targetType(PointHistoryTargetType.SESSION)
-                .targetId(session.getId())
-                .subject(subject)
-                .build()), session.getCourseClass().getSemester());
-    }
-
-    public static void createPostAndAddFeed(List<Post> postsToSave, Session s, User proposer, Subject subject,
-            String subjectName, String subjectCode, String proposerName, Instant now,
-            ActivityFeedService activityFeedService) {
-        Post autoPost = new Post();
-        autoPost.setPostType(PostType.QUESTION_APPROVED_NOTIFICATION);
-        autoPost.setPoster(null); // System post
-        autoPost.setSession(s);
-        autoPost.setSubject(subject);
-        autoPost.setVisibility(PostVisibility.PUBLIC);
-        autoPost.setContent("Chúc mừng! Phiên đề xuất câu hỏi môn [" + subjectName + "] có mã học phần ["
-                + subjectCode + "] của sinh viên [" + proposerName
-                + "] đã có câu hỏi được chấp nhận vào Ngân hàng câu hỏi.");
-        autoPost.setUpdatedAt(now);
-        autoPost.setCreatedAt(now);
-
-        postsToSave.add(autoPost);
-
-        ActivityFeedMetaData feedMeta = ActivityFeedMetaData.builder()
-                .title("Phiên đề xuất câu hỏi môn [" + subjectName + "] đã có câu hỏi được chấp nhận!")
-                .subjectCode(subjectCode)
-                .subjectName(subjectName)
-                .build();
-        activityFeedService.logActivity(proposer, ActionType.SESSION_RESOLVED_APPROVED,
-                ActivityFeedTargetType.SESSION, s.getId(), feedMeta);
+        counterMetricsService.awardPointsAndApprovedQuestionsBatch(List.of(
+                SessionCompletion.reward(session, approvedCount, PointHistoryReason.SESSION_RESOLVED_BONUS)),
+                session.getCourseClass().getSemester());
     }
 }

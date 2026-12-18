@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.conversation.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -28,7 +29,7 @@ public class HiddenChatOutboundGuard implements ChannelInterceptor {
 
     @EventListener
     public void connected(SessionConnectedEvent event) {
-        JwtPayload session = JwtPayload.fromPrincipal(event.getUser());
+        JwtPayload session = CurrentActor.fromPrincipal(event.getUser());
         String socketId = SimpMessageHeaderAccessor.getSessionId(event.getMessage().getHeaders());
         if (session != null && socketId != null) {
             sessions.put(socketId, session);

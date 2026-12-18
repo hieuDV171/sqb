@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.conversation.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.conversation.*;
 import com.frozenheart.backend.core.entity.media.MediaItem;
@@ -11,14 +11,14 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.conversation.constant.MessageDeleteScope;
 import com.frozenheart.backend.modules.conversation.dto.*;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsMessageRevokedDto;
-import com.frozenheart.backend.modules.conversation.repository.ConversationRepository;
-import com.frozenheart.backend.modules.conversation.repository.MessageRepository;
-import com.frozenheart.backend.modules.conversation.repository.UserDeletedMessageOnlyMeRepository;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
+import com.frozenheart.backend.persistence.conversation.ConversationRepository;
+import com.frozenheart.backend.persistence.conversation.MessageRepository;
+import com.frozenheart.backend.persistence.conversation.UserDeletedMessageOnlyMeRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
 import com.frozenheart.backend.modules.conversation.service.MessageService;
 import com.frozenheart.backend.modules.conversation.service.HiddenChatAccess;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -46,7 +46,7 @@ public class MessageServiceImpl implements MessageService {
     @Override
     @Transactional(readOnly = true)
     public MessageListResponseDto getMessages(Long conversationId, Long after, Integer limit) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(
@@ -166,7 +166,7 @@ public class MessageServiceImpl implements MessageService {
     @Override
     @Transactional
     public DeleteMessageResponseDto deleteMessage(Long messageId, DeleteMessageRequestDto request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new AppException(ResponseCode.MESSAGE_NOT_FOUND, "Không tìm thấy tin nhắn"));

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.gamification.service.impl;
 
+import com.frozenheart.backend.modules.gamification.service.Game3ResolutionService;
 import com.frozenheart.backend.core.entity.prediction.PointHistoryReason;
 import com.frozenheart.backend.core.entity.prediction.PointHistoryTargetType;
 import com.frozenheart.backend.core.entity.prediction.Prediction;
@@ -12,11 +13,11 @@ import com.frozenheart.backend.core.entity.session.Session;
 import com.frozenheart.backend.core.entity.session.Subject;
 import com.frozenheart.backend.core.entity.user.CourseClass;
 import com.frozenheart.backend.core.entity.user.User;
-import com.frozenheart.backend.modules.gamification.repository.PredictionRepository;
-import com.frozenheart.backend.modules.session.repository.SemesterRepository;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.session.repository.UserRatingRepository;
-import com.frozenheart.backend.modules.session.repository.UserRatingRepository.Game3QuestionRating;
+import com.frozenheart.backend.persistence.gamification.PredictionRepository;
+import com.frozenheart.backend.persistence.session.SemesterRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.persistence.session.UserRatingRepository;
+import com.frozenheart.backend.persistence.session.UserRatingRepository.Game3QuestionRating;
 import com.frozenheart.backend.modules.user.dto.UserPointRewardDto;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import org.hibernate.internal.util.SerializationHelper;

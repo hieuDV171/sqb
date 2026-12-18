@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.exam.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.IdCursorPage;
@@ -16,16 +17,16 @@ import com.frozenheart.backend.modules.exam.dto.ExamMatrix;
 import com.frozenheart.backend.modules.exam.dto.ExportResponse;
 import com.frozenheart.backend.modules.exam.dto.GenerateExamRequest;
 import com.frozenheart.backend.modules.exam.dto.Statistic;
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
-import com.frozenheart.backend.modules.exam.repository.ExamCourseClassRepository;
-import com.frozenheart.backend.modules.exam.repository.ExamQuestionRepository;
-import com.frozenheart.backend.modules.exam.repository.ExamRepository;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
+import com.frozenheart.backend.persistence.exam.ExamCourseClassRepository;
+import com.frozenheart.backend.persistence.exam.ExamQuestionRepository;
+import com.frozenheart.backend.persistence.exam.ExamRepository;
 import com.frozenheart.backend.modules.exam.service.DocumentExportService;
 import com.frozenheart.backend.modules.exam.service.ExamService;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
-import com.frozenheart.backend.modules.session.repository.TopicRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
+import com.frozenheart.backend.persistence.session.TopicRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -56,7 +57,7 @@ public class ExamServiceImpl implements ExamService {
     @Override
     @Transactional(readOnly = true)
     public ExamBankSummary getBankSummary(Long subjectId) {
-        JwtPayload actor = JwtPayload.getCurrentUserPayload();
+        JwtPayload actor = CurrentActor.getCurrentUserPayload();
         UserRole role = UserRole.valueOf(actor.getRole());
         if (role != UserRole.ADMIN && (role != UserRole.LECTURER
                 || topicRepository.countTeachingAssignments(subjectId, actor.getUserId()) == 0)) {
@@ -98,7 +99,7 @@ public class ExamServiceImpl implements ExamService {
             throw new AppException(ResponseCode.MISSING_REQUIRED_PARAMETER, "Phải có lớp học mới gán được đề thi");
         }
 
-        JwtPayload jwtPayload = JwtPayload.getCurrentUserPayload();
+        JwtPayload jwtPayload = CurrentActor.getCurrentUserPayload();
         Long lecturerId = jwtPayload.getUserId();
         UserRole role = UserRole.valueOf(jwtPayload.getRole());
 
@@ -198,7 +199,7 @@ public class ExamServiceImpl implements ExamService {
     @Override
     @Transactional(readOnly = true)
     public ExamListResponse getMyExams(Long subjectId, Long after, Long before, int limit) {
-        Long lecturerId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long lecturerId = CurrentActor.getCurrentUserPayload().getUserId();
 
         int safePageSize = Math.clamp(limit, 1, 20);
         var page = IdCursorPage.load(after, before, safePageSize, Exam::getId,
@@ -259,7 +260,7 @@ public class ExamServiceImpl implements ExamService {
     }
 
     private Exam loadExamForManagement(Long examId) {
-        JwtPayload user = JwtPayload.getCurrentUserPayload();
+        JwtPayload user = CurrentActor.getCurrentUserPayload();
         boolean admin = UserRole.ADMIN.name().equals(user.getRole());
         if (!admin && !UserRole.LECTURER.name().equals(user.getRole())) {
             throw new AppException(ResponseCode.ACCESS_DENIED, "Bạn không có quyền truy cập đề thi này");

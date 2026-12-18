@@ -1,5 +1,6 @@
 package com.frozenheart.backend.core.security;
 
+import com.frozenheart.backend.core.dto.jwt.AuthClientType;
 import com.frozenheart.backend.core.config.property.JwtProperties;
 import org.junit.jupiter.api.Test;
 import java.util.Base64;

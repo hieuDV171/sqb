@@ -2,7 +2,7 @@ package com.frozenheart.backend.modules.badge.controller;
 
 import com.frozenheart.backend.core.dto.GlobalResponse;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
-import com.frozenheart.backend.modules.badge.dto.BadgeAccountResponse;
+import com.frozenheart.backend.core.dto.badge.BadgeAccountResponse;
 import com.frozenheart.backend.modules.badge.dto.BadgeResponseDto;
 import com.frozenheart.backend.modules.badge.dto.CreateBadgeRequestDto;
 import com.frozenheart.backend.modules.badge.dto.ManualGrantBadgeRequestDto;

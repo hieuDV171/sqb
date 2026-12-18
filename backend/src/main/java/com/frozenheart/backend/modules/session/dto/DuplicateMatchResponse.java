@@ -12,6 +12,6 @@ public record DuplicateMatchResponse(
         @Schema(description = "Đường dẫn ảnh của đề bài", example = "[\"https://media.example.com/question.png\"]") List<String> imageUrls,
         @Schema(description = "Các phương án trả lời, gồm nội dung, ảnh và cờ đúng") List<QuestionOption> options,
         @Schema(description = "Lời giải của câu đối sánh", example = "HTTP truyền tải tài nguyên trên Web.") String explanation,
-        BankConflictRequest.Action bankAction,
-        boolean reviewRequested,
-        boolean withdrawn) {}
+        @Schema(description = "Thao tác được phép thực hiện trên câu trong ngân hàng") BankConflictRequest.Action bankAction,
+        @Schema(description = "Đã gửi đề nghị xem xét câu hỏi", example = "true") boolean reviewRequested,
+        @Schema(description = "Câu hỏi đã bị thu hồi", example = "false") boolean withdrawn) {}

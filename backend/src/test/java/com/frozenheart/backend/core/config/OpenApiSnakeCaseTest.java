@@ -1,5 +1,6 @@
 package com.frozenheart.backend.core.config;
 
+import com.frozenheart.backend.bootstrap.WebSocketConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.frozenheart.backend.modules.auth.dto.user.LoginRequest;

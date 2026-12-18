@@ -4,7 +4,6 @@ import com.frozenheart.backend.core.config.filter.JwtAuthenticationFilter;
 import com.frozenheart.backend.core.config.filter.MdcLoggingFilter;
 import com.frozenheart.backend.core.security.CustomAccessDeniedHandler;
 import com.frozenheart.backend.core.security.CustomAuthenticationEntryPoint;
-import com.frozenheart.backend.core.security.CustomUserDetailsService;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +37,7 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             MdcLoggingFilter mdcLoggingFilter,
-            CustomUserDetailsService userDetailsService,
+            UserDetailsService userDetailsService,
             CorsConfigurationSource corsConfigurationSource,
             CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
             CustomAccessDeniedHandler customAccessDeniedHandler

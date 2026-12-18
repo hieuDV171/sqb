@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.gamification.controller;
 
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import com.frozenheart.backend.core.annotation.Idempotent;
 import com.frozenheart.backend.core.dto.GlobalResponse;
 import com.frozenheart.backend.modules.gamification.dto.*;
@@ -147,8 +148,7 @@ public class GamificationController {
             @Parameter(description = "Cursor phân trang trước", example = "1")
             @RequestParam(required = false) Long before,
 
-            @Parameter(description = "ID người dùng cần định vị trong bảng xếp hạng")
-            @RequestParam(required = false, name = "anchor_user_id") Long anchorUserId,
+            @Parameter(description = "ID người dùng làm mốc khi mở bảng xếp hạng", example = "42") @RequestParam(required = false, name = "anchor_user_id") Long anchorUserId,
 
             @Parameter(description = "Số lượng bản ghi (mặc định và tối đa 20)", example = "20")
             @RequestParam(defaultValue = "20") Integer limit) {
@@ -156,14 +156,14 @@ public class GamificationController {
         return ResponseEntity.ok(GlobalResponse.success(response));
     }
 
-    @Operation(summary = "Tìm người dùng trong bảng xếp hạng")
+    @Operation(summary = "Tìm người dùng trong bảng xếp hạng",
+            description = "Tìm theo từ khóa trong phạm vi học kỳ hoặc học phần đã chọn.")
     @GetMapping("/games/leaderboard/search")
     public ResponseEntity<GlobalResponse<LeaderboardSearchResponse>> searchLeaderboard(
-            @RequestParam(defaultValue = "SEMESTER") LeaderboardPeriod period,
-            @RequestParam(required = false, name = "subject_id") Long subjectId,
-            @RequestParam(name = "q") String keyword,
-            @Parameter(description = "Tiếp tục tìm sau mốc data.after từ phản hồi trước")
-            @RequestParam(name = "after", required = false) String after) {
+            @Parameter(description = "Phạm vi bảng xếp hạng", example = "SEMESTER") @RequestParam(defaultValue = "SEMESTER") LeaderboardPeriod period,
+            @Parameter(description = "ID học phần khi chọn SUBJECT", example = "10") @RequestParam(required = false, name = "subject_id") Long subjectId,
+            @Parameter(description = "Từ khóa tìm người dùng", example = "Nguyễn") @RequestParam(name = "q") String keyword,
+            @Parameter(description = "Mốc tiếp tục từ phản hồi trước", example = "eyJpZCI6NDJ9") @RequestParam(name = "after", required = false) String after) {
         return ResponseEntity.ok(GlobalResponse.success(gamificationService.searchLeaderboard(period, subjectId, keyword, after)));
     }
 

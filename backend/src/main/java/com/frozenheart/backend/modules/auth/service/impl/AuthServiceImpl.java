@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.auth.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,10 +33,10 @@ import com.frozenheart.backend.modules.auth.dto.user.RefreshTokenRequest;
 import com.frozenheart.backend.modules.auth.dto.user.RefreshTokenResponse;
 import com.frozenheart.backend.modules.auth.service.AuthService;
 import com.frozenheart.backend.modules.auth.service.EmailService;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserPushSettingRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserPushSettingRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 
 import com.frozenheart.backend.core.dto.IssuedAccountCredential;
 import com.frozenheart.backend.core.security.PasswordPolicy;
@@ -52,10 +53,10 @@ import com.frozenheart.backend.core.constant.Time;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.user.DevicePlatform;
-import com.frozenheart.backend.core.security.AuthClientType;
+import com.frozenheart.backend.core.dto.jwt.AuthClientType;
 import com.frozenheart.backend.core.entity.user.PushPreferences;
 import com.frozenheart.backend.core.entity.user.UserGamification;
-import com.frozenheart.backend.modules.gamification.repository.UserGamificationRepository;
+import com.frozenheart.backend.persistence.gamification.UserGamificationRepository;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.core.entity.user.UserDevice;
 import com.frozenheart.backend.core.entity.user.UserProfile;
@@ -64,8 +65,8 @@ import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.security.JwtService;
 import com.frozenheart.backend.core.security.AuthCompatibilityPolicy;
-import com.frozenheart.backend.core.security.AccountState;
-import com.frozenheart.backend.core.security.TokenType;
+import com.frozenheart.backend.core.dto.jwt.AccountState;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import com.frozenheart.backend.core.util.CookieUtils;
 import com.frozenheart.backend.core.util.MetricService;
 
@@ -646,7 +647,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void logout() {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         // Allow a legacy client to revoke its own session even after compatibility is disabled.
         if (payload.getAuthClientType() == AuthClientType.LEGACY_JSON) {
             logoutSession();
@@ -660,13 +661,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void logoutNative() {
-        requireClientType(JwtPayload.getCurrentUserPayload(), AuthClientType.NATIVE);
+        requireClientType(CurrentActor.getCurrentUserPayload(), AuthClientType.NATIVE);
         logoutSession();
     }
 
     private void logoutSession() {
 
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String email = payload.getUsername();
         String deviceId = payload.getDeviceId();
@@ -687,7 +688,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void changePassword(ChangePasswordRequest request) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long userId = payload.getUserId();
 
         User user = userRepository.findByIdForUpdate(userId)
@@ -732,7 +733,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void requestEmailVerification() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 
@@ -746,7 +747,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void confirmEmailVerification(ConfirmEmailVerificationRequest request) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 

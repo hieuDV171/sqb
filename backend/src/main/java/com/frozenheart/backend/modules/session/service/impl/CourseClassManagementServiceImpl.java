@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.IssuedAccountCredential;
 import com.frozenheart.backend.core.security.PasswordPolicy;
@@ -10,18 +11,18 @@ import com.frozenheart.backend.core.entity.session.Semester;
 import com.frozenheart.backend.core.entity.session.Subject;
 import com.frozenheart.backend.core.entity.user.*;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
-import com.frozenheart.backend.modules.gamification.repository.UserGamificationRepository;
-import com.frozenheart.backend.modules.session.service.CurrentSemesterService;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
+import com.frozenheart.backend.persistence.gamification.UserGamificationRepository;
+import com.frozenheart.backend.shared.academic.CurrentSemesterService;
 import com.frozenheart.backend.modules.session.dto.*;
-import com.frozenheart.backend.modules.session.repository.SemesterRepository;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
+import com.frozenheart.backend.persistence.session.SemesterRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
 import com.frozenheart.backend.modules.session.service.CourseClassManagementService;
 import com.frozenheart.backend.modules.session.service.ExcelParserService;
-import com.frozenheart.backend.modules.user.repository.UserCourseClassRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserPushSettingRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserCourseClassRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserPushSettingRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -157,7 +158,7 @@ public class CourseClassManagementServiceImpl implements CourseClassManagementSe
     }
 
     private Long getTargetLecturerId(CreateCourseClassRequest request) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         boolean isAdmin = UserRole.ADMIN.name().equalsIgnoreCase(payload.getRole());
 
@@ -180,7 +181,7 @@ public class CourseClassManagementServiceImpl implements CourseClassManagementSe
     @Transactional(readOnly = true)
     public List<CourseClassResponse> getCourseClassesBySemester(Long semesterId) {
         if (semesterId != null) {
-            if (!UserRole.ADMIN.name().equalsIgnoreCase(JwtPayload.getCurrentUserPayload().getRole())) {
+            if (!UserRole.ADMIN.name().equalsIgnoreCase(CurrentActor.getCurrentUserPayload().getRole())) {
                 throw new AppException(ResponseCode.ACCESS_DENIED, "Chỉ quản trị viên được chọn học kỳ cho danh sách lớp chung");
             }
         } else {
@@ -198,7 +199,7 @@ public class CourseClassManagementServiceImpl implements CourseClassManagementSe
     @Override
     @Transactional(readOnly = true)
     public List<CourseClassResponse> getMyCourseClasses(Long semesterId, boolean includeHistory) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         List<CourseClass> classes;
 
         if (semesterId != null) {
@@ -389,7 +390,7 @@ public class CourseClassManagementServiceImpl implements CourseClassManagementSe
     @Override
     @Transactional
     public ExcelImportClassResult importAndEnrollFromExcel(MultipartFile file, Long lecturerId) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String currentRole = payload.getRole();
 
@@ -785,7 +786,7 @@ public class CourseClassManagementServiceImpl implements CourseClassManagementSe
     }
 
     private void assertCanManageCourseClass(CourseClass courseClass) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         if (UserRole.ADMIN.name().equalsIgnoreCase(payload.getRole())) {
             return;
         }

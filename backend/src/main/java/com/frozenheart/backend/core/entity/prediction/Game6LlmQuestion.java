@@ -1,7 +1,7 @@
 package com.frozenheart.backend.core.entity.prediction;
 
 import com.frozenheart.backend.core.entity.session.QuestionOption;
-import com.frozenheart.backend.modules.gamification.dto.BankType;
+import com.frozenheart.backend.core.domain.gamification.BankType;
 
 import jakarta.persistence.*;
 import lombok.*;

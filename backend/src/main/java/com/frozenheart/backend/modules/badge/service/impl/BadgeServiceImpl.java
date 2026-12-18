@@ -1,7 +1,8 @@
 package com.frozenheart.backend.modules.badge.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
+import com.frozenheart.backend.core.dto.badge.BadgeAccountResponse;
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
 import com.frozenheart.backend.core.entity.activityfeed.ActionType;
@@ -22,15 +23,15 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.modules.badge.dto.*;
-import com.frozenheart.backend.modules.badge.repository.BadgeRepository;
-import com.frozenheart.backend.modules.badge.repository.UserBadgeRepository;
+import com.frozenheart.backend.persistence.badge.BadgeRepository;
+import com.frozenheart.backend.persistence.badge.UserBadgeRepository;
 import com.frozenheart.backend.modules.badge.service.BadgeEvaluationService;
 import com.frozenheart.backend.modules.badge.service.BadgeService;
-import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -85,7 +86,7 @@ public class BadgeServiceImpl implements BadgeService {
     @Override
     @Transactional(readOnly = true)
     public List<UserBadgeResponseDto> getMyBadges() {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         return getUserBadges(currentUserId);
     }
 

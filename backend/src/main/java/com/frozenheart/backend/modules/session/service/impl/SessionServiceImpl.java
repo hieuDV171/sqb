@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.media.MediaTarget;
 import com.frozenheart.backend.core.entity.media.ProcessingStatus;
@@ -52,11 +52,11 @@ import com.frozenheart.backend.modules.session.dto.ProposeSessionRequest;
 import com.frozenheart.backend.modules.session.dto.ProposeSessionRequest.QuestionProposeDto;
 import com.frozenheart.backend.modules.session.dto.ProposeSessionResponse;
 import com.frozenheart.backend.modules.session.dto.UpdateSubmissionSessionRequest;
-import com.frozenheart.backend.modules.session.service.CurrentSemesterService;
-import com.frozenheart.backend.modules.session.repository.QuestionMediaRepository;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
+import com.frozenheart.backend.shared.academic.CurrentSemesterService;
+import com.frozenheart.backend.persistence.session.QuestionMediaRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
 import com.frozenheart.backend.core.dto.event.MediaCleanupEvent;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.session.service.DuplicateCheckRequested;
@@ -64,15 +64,15 @@ import com.frozenheart.backend.modules.session.service.TopicService;
 import com.frozenheart.backend.core.entity.session.Topic;
 import com.frozenheart.backend.core.entity.session.DuplicateCheckStatus;
 import com.frozenheart.backend.modules.session.service.SessionService;
-import com.frozenheart.backend.modules.session.service.SessionCodeSearch;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
-import com.frozenheart.backend.modules.user.repository.UserCourseClassRepository;
+import com.frozenheart.backend.core.domain.session.SessionCodeSearch;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
+import com.frozenheart.backend.persistence.user.UserCourseClassRepository;
 import com.frozenheart.backend.core.entity.user.UserCourseClass;
-import com.frozenheart.backend.modules.session.dto.SubmissionProjection;
+import com.frozenheart.backend.persistence.session.SubmissionProjection;
 import com.frozenheart.backend.modules.session.dto.PracticeCatalogResponse;
 import com.frozenheart.backend.modules.session.dto.SubmissionsResponse;
-import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
+import com.frozenheart.backend.persistence.socialinteraction.ReactRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -118,7 +118,7 @@ public class SessionServiceImpl implements SessionService {
         // Hiện tại, nội dung câu hỏi có thể có nhiều ảnh, nhưng đáp án chỉ được 1 ảnh
 
         // Lấy người nộp và xác thực chính xác lớp học phần thuộc học kỳ hiện tại.
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         User proposer = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 
@@ -318,7 +318,7 @@ public class SessionServiceImpl implements SessionService {
     @Transactional(readOnly = true)
     public SubmissionsResponse getMySubmissions(
             Long after, Integer limit, Long subjectId, SessionStatus status, String keyword) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         return listOwnSubmissions(currentUserId, after, limit, subjectId, status, SessionCodeSearch.normalize(keyword));
     }
 
@@ -326,7 +326,7 @@ public class SessionServiceImpl implements SessionService {
     @Transactional(readOnly = true)
     public SubmissionsResponse getUserSubmissions(
             Long userId, Long after, Integer limit, Long subjectId, SessionStatus status) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         if (currentUserId == null || !currentUserId.equals(userId)) {
             throw new AppException(ResponseCode.ACCESS_DENIED);
         }
@@ -388,7 +388,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional(readOnly = true)
     public PracticeCatalogResponse getPracticeCatalog(Long after, Integer limit, Long subjectId, String keyword) {
-        Long viewerId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long viewerId = CurrentActor.getCurrentUserPayload().getUserId();
         int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 10;
         List<SubmissionProjection> rows = sessionRepository.findPracticeCatalog(subjectId,
                 SessionCodeSearch.normalize(keyword), after, PageRequest.of(0, pageSize + 1));
@@ -416,7 +416,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional(readOnly = true)
     public MySubmissionDetailResponse getMySubmissionDetail(Long sessionId) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         Session session = sessionRepository.findByIdFetchCourseClassProposerAndReviewer(sessionId)
                 .orElseThrow(() -> new AppException(ResponseCode.SESSION_NOT_FOUND));
@@ -504,7 +504,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional
     public void updateMySubmissionSession(Long sessionId, UpdateSubmissionSessionRequest request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         sessionRepository.lockReviewSessions(List.of(sessionId), false);
         Session session = getSession(currentUserId, sessionId);
 
@@ -710,7 +710,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional
     public void deleteMySubmissionSession(Long sessionId) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         sessionRepository.lockReviewSessions(List.of(sessionId), false);
         Session session = getSession(currentUserId, sessionId);
 
@@ -749,7 +749,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional(readOnly = true)
     public List<CourseClassOptionResponse> getMyEnrolledCourseClasses() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         Semester activeSemester = currentSemesterService.findCurrentSemester();
         List<UserCourseClass> enrollments = userCourseClassRepository.findByUserIdFetchCourseClassAndSubject(userId);
 

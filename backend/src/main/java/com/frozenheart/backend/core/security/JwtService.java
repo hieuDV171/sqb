@@ -1,5 +1,8 @@
 package com.frozenheart.backend.core.security;
 
+import com.frozenheart.backend.core.dto.jwt.AccountState;
+import com.frozenheart.backend.core.dto.jwt.AuthClientType;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import com.frozenheart.backend.core.config.property.JwtProperties;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 

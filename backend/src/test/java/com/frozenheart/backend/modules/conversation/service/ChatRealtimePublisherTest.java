@@ -7,7 +7,7 @@ import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMemberRemovedD
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMembersAddedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupRolesChangedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsMessageRevokedDto;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;

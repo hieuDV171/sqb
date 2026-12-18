@@ -1,12 +1,12 @@
 package com.frozenheart.backend.modules.media.job;
 
+import com.frozenheart.backend.infrastructure.storage.MediaKeys;
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.Time;
 import com.frozenheart.backend.core.entity.conversation.Message;
 import com.frozenheart.backend.core.entity.media.MediaItem;
-import com.frozenheart.backend.modules.conversation.repository.MessageRepository;
+import com.frozenheart.backend.persistence.conversation.MessageRepository;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.media.service.impl.MediaServiceImpl;
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.Result;
@@ -152,7 +152,7 @@ public class StorageReconciliationCronJob {
         while (true) {
             // Lấy theo từng batch nhỏ (BATCH_SIZE = 100) để không nghẽn mạng hay nghẽn Redis
             Set<String> expiredKeys = redisTemplate.opsForZSet().rangeByScore(
-                    MediaServiceImpl.REDIS_PENDING_MEDIA_KEY, 0, cutoff, 0, BATCH_SIZE);
+                    MediaKeys.REDIS_PENDING_MEDIA_KEY, 0, cutoff, 0, BATCH_SIZE);
             if (expiredKeys == null || expiredKeys.isEmpty()) {
                 break;
             }
@@ -162,7 +162,7 @@ public class StorageReconciliationCronJob {
 
             // Chỉ xóa đúng các key trong batch vừa được xóa thành công trên R2
             redisTemplate.opsForZSet().remove(
-                    MediaServiceImpl.REDIS_PENDING_MEDIA_KEY, expiredKeys.toArray());
+                    MediaKeys.REDIS_PENDING_MEDIA_KEY, expiredKeys.toArray());
             totalCleaned += expiredKeys.size();
 
             // Nếu số lượng ít hơn BATCH_SIZE tức là đã vét sạch toàn bộ hàng đợi

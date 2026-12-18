@@ -2,7 +2,7 @@ package com.frozenheart.backend.modules.report.service;
 
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.Time;
-import com.frozenheart.backend.modules.report.repository.ReportRepository;
+import com.frozenheart.backend.persistence.report.ReportRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

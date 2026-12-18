@@ -1,8 +1,8 @@
 package com.frozenheart.backend.modules.auth.dto.admin;
 
 import com.frozenheart.backend.core.entity.user.UserRole;
-import com.frozenheart.backend.core.security.AccountState;
-import com.frozenheart.backend.core.security.TokenType;
+import com.frozenheart.backend.core.dto.jwt.AccountState;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 

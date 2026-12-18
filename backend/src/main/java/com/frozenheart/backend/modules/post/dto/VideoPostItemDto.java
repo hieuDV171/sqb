@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.post.dto;
 
+import com.frozenheart.backend.core.dto.social.AuthorDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.frozenheart.backend.core.entity.media.MediaItem;

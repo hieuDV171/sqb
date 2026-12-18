@@ -1,11 +1,12 @@
 package com.frozenheart.backend.modules.conversation.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.conversation.UserParticipant;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.security.JwtService;
-import com.frozenheart.backend.core.security.TokenType;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -77,7 +78,7 @@ public class HiddenChatAccess {
 
     public void requireIfHidden(UserParticipant participant) {
         if (participant.getHiddenAt() != null) {
-            requireUnlocked(JwtPayload.getCurrentUserPayload());
+            requireUnlocked(CurrentActor.getCurrentUserPayload());
         }
     }
 

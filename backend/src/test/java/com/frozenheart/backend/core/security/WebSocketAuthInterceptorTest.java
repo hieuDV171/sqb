@@ -1,5 +1,7 @@
 package com.frozenheart.backend.core.security;
 
+import com.frozenheart.backend.core.dto.jwt.AccountState;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -118,7 +120,7 @@ class WebSocketAuthInterceptorTest {
         accessor.setLeaveMutable(true);
         var message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
         new WebSocketAuthInterceptor(jwtService, userDetailsService, accountSessions).preSend(message, null);
-        assertEquals(userId, JwtPayload.getUserId(accessor.getUser()));
+        assertEquals(userId, CurrentActor.getUserId(accessor.getUser()));
         return accessor.getUser();
     }
 

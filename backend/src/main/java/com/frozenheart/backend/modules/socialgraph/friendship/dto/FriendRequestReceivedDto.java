@@ -3,7 +3,7 @@ package com.frozenheart.backend.modules.socialgraph.friendship.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import com.frozenheart.backend.core.entity.socialinteraction.FriendshipStatus;
-import com.frozenheart.backend.modules.post.dto.AuthorDto;
+import com.frozenheart.backend.core.dto.social.AuthorDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.core.aop;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.annotation.Idempotent;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
@@ -58,7 +59,7 @@ public class IdempotencyAspect {
 
         Long userId = null;
         try {
-            JwtPayload payload = JwtPayload.getCurrentUserPayload();
+            JwtPayload payload = CurrentActor.getCurrentUserPayload();
             if (payload != null) {
                 userId = payload.getUserId();
             }

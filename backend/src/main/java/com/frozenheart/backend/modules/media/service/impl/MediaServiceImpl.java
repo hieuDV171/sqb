@@ -1,5 +1,8 @@
 package com.frozenheart.backend.modules.media.service.impl;
 
+import com.frozenheart.backend.infrastructure.storage.MediaKeys;
+import com.frozenheart.backend.core.security.CurrentActor;
+import com.frozenheart.backend.infrastructure.storage.R2MultipartClient;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.time.Duration;
@@ -25,7 +28,6 @@ import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.MediaLimits;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.constant.Time;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.media.MediaItem;
 import com.frozenheart.backend.core.entity.media.MediaPurpose;
 import com.frozenheart.backend.core.entity.media.MediaType;
@@ -40,7 +42,6 @@ import com.frozenheart.backend.modules.media.dto.PresignMediaResponse.PresignedU
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.media.service.R2StorageQuota;
 import com.frozenheart.backend.modules.media.service.R2StorageQuota.SizedUpload;
-import com.frozenheart.backend.modules.report.service.ReportEvidenceStorage;
 
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -60,7 +61,6 @@ public class MediaServiceImpl implements MediaService {
     private final R2StorageQuota storageQuota;
     private final R2MultipartClient r2;
 
-    public static final String REDIS_PENDING_MEDIA_KEY = "sqb:media:pending";
 
     @Override
     public MediaUploadResponse uploadMedia(MultipartFile file, MediaPurpose purpose) {
@@ -71,7 +71,7 @@ public class MediaServiceImpl implements MediaService {
 
         validateFileSize(purpose, file.getSize(), file.getOriginalFilename());
         if (purpose == MediaPurpose.BADGE_ICON) {
-            if (!UserRole.ADMIN.name().equals(JwtPayload.getCurrentUserPayload().getRole())) {
+            if (!UserRole.ADMIN.name().equals(CurrentActor.getCurrentUserPayload().getRole())) {
                 throw new AppException(ResponseCode.ACCESS_DENIED);
             }
             validateBadgeImage(file);
@@ -93,7 +93,7 @@ public class MediaServiceImpl implements MediaService {
             }
 
             // Ghi nhận objectKey vào hàng đợi pending trên Redis với timestamp UTC
-            redisTemplate.opsForZSet().add(REDIS_PENDING_MEDIA_KEY, objectKey, Instant.now().toEpochMilli());
+            redisTemplate.opsForZSet().add(MediaKeys.REDIS_PENDING_MEDIA_KEY, objectKey, Instant.now().toEpochMilli());
 
             Integer width = null;
             Integer height = null;
@@ -139,7 +139,7 @@ public class MediaServiceImpl implements MediaService {
         for (String rawKey : objectKeys) {
             String objectKey = extractObjectKey(rawKey);
             if (objectKey == null) continue;
-            redisTemplate.opsForZSet().remove(REDIS_PENDING_MEDIA_KEY, objectKey);
+            redisTemplate.opsForZSet().remove(MediaKeys.REDIS_PENDING_MEDIA_KEY, objectKey);
             log.info("[R2] Đã xác nhận file permanent và xóa khỏi pending queue: {}", objectKey);
         }
     }
@@ -358,10 +358,10 @@ public class MediaServiceImpl implements MediaService {
                     log.error("[MediaServiceImpl] Lỗi khi sinh Presigned URL cho file {}: ", item.fileName(), e);
                     throw new AppException(ResponseCode.FILE_UPLOAD_FAILED, "Sinh presigned URL thất bại cho file: " + item.fileName());
                 }
-                redisTemplate.opsForZSet().add(REDIS_PENDING_MEDIA_KEY, upload.key(), Instant.now().toEpochMilli());
+                redisTemplate.opsForZSet().add(MediaKeys.REDIS_PENDING_MEDIA_KEY, upload.key(), Instant.now().toEpochMilli());
                 if (item.purpose() == MediaPurpose.POST) {
-                    Long owner = JwtPayload.getCurrentUserPayload().getUserId();
-                    redisTemplate.opsForValue().set(ReportEvidenceStorage.LEGACY_OWNER_PREFIX + upload.key(),
+                    Long owner = CurrentActor.getCurrentUserPayload().getUserId();
+                    redisTemplate.opsForValue().set(MediaKeys.LEGACY_OWNER_PREFIX + upload.key(),
                             owner.toString(), Duration.ofHours(23));
                 }
                 resultItems.add(PresignedUrlItem.builder()

@@ -3,7 +3,7 @@ package com.frozenheart.backend.modules.device.service.impl;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

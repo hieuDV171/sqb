@@ -41,10 +41,13 @@ public class QuestionReviewController {
 
     private final QuestionReviewService questionReviewService;
 
-    @Operation(summary = "Thu hồi hoặc đề nghị xem xét câu ngân hàng mâu thuẫn đáp án")
+    @Operation(summary = "Xử lý câu ngân hàng mâu thuẫn đáp án",
+            description = "Thu hồi câu hỏi hoặc chuyển đề nghị xem xét tùy theo quyền của người duyệt. Quyết định về câu đang đề xuất được thực hiện riêng.")
     @PostMapping("/sessions/{sessionId}/questions/{questionId}/duplicate-matches/{matchId}/resolve")
     public ResponseEntity<GlobalResponse<Void>> resolveBankConflict(
-            @PathVariable Long sessionId, @PathVariable Long questionId, @PathVariable Long matchId,
+            @Parameter(description = "ID phiên đang duyệt", example = "30") @PathVariable Long sessionId,
+            @Parameter(description = "ID câu hỏi", example = "42") @PathVariable Long questionId,
+            @Parameter(description = "ID câu hỏi đối sánh trong ngân hàng", example = "208") @PathVariable Long matchId,
             @Valid @RequestBody BankConflictRequest request) {
         questionReviewService.resolveBankConflict(sessionId, questionId, matchId, request);
         return ResponseEntity.ok(GlobalResponse.success(null));

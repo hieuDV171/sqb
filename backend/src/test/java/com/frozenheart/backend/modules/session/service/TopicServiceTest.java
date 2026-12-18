@@ -1,12 +1,13 @@
 package com.frozenheart.backend.modules.session.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.session.Subject;
 import com.frozenheart.backend.core.entity.session.Topic;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
-import com.frozenheart.backend.modules.session.repository.TopicRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
+import com.frozenheart.backend.persistence.session.TopicRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,8 +32,8 @@ class TopicServiceTest {
         var subject = Subject.builder().id(7L).build();
         var existing = Topic.builder().id(11L).version(0L).subject(subject).code("TC01").name("Chương 1").build();
         var lecturer = JwtPayload.builder().role("LECTURER").userId(9L).build();
-        try (var jwt = mockStatic(JwtPayload.class)) {
-            jwt.when(JwtPayload::getCurrentUserPayload).thenReturn(lecturer);
+        try (var jwt = mockStatic(CurrentActor.class)) {
+            jwt.when(CurrentActor::getCurrentUserPayload).thenReturn(lecturer);
             when(topics.countTeachingAssignments(7L, 9L)).thenReturn(1L);
             when(subjects.lockTopicCatalog(7L)).thenReturn(Optional.of(subject));
             when(topics.findByIdAndSubjectId(11L, 7L)).thenReturn(Optional.of(existing));
@@ -59,8 +60,8 @@ class TopicServiceTest {
         var subject = Subject.builder().id(7L).build();
         var current = Topic.builder().id(11L).version(2L).subject(subject).name("Lập lịch CPU").build();
         var lecturer = JwtPayload.builder().role("LECTURER").userId(10L).build();
-        try (var jwt = mockStatic(JwtPayload.class)) {
-            jwt.when(JwtPayload::getCurrentUserPayload).thenReturn(lecturer);
+        try (var jwt = mockStatic(CurrentActor.class)) {
+            jwt.when(CurrentActor::getCurrentUserPayload).thenReturn(lecturer);
             when(topics.countTeachingAssignments(7L, 10L)).thenReturn(1L);
             when(subjects.lockTopicCatalog(7L)).thenReturn(Optional.of(subject));
             when(topics.findByIdAndSubjectId(11L, 7L)).thenReturn(Optional.of(current));
@@ -78,8 +79,8 @@ class TopicServiceTest {
     @Test
     void deniesManagementOutsideLecturerAssignments() {
         var lecturer = JwtPayload.builder().role("LECTURER").userId(9L).build();
-        try (var jwt = mockStatic(JwtPayload.class)) {
-            jwt.when(JwtPayload::getCurrentUserPayload).thenReturn(lecturer);
+        try (var jwt = mockStatic(CurrentActor.class)) {
+            jwt.when(CurrentActor::getCurrentUserPayload).thenReturn(lecturer);
             assertThrows(AppException.class, () -> service.listManaged(7L));
             verify(topics, never()).findBySubjectIdOrderByNameAsc(7L);
         }

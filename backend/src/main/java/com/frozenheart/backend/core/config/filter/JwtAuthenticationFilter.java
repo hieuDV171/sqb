@@ -2,7 +2,7 @@ package com.frozenheart.backend.core.config.filter;
 
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.security.JwtService;
-import com.frozenheart.backend.core.security.TokenType;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

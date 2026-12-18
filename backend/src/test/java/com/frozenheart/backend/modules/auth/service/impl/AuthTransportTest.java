@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.auth.service.impl;
 
+import com.frozenheart.backend.core.dto.jwt.AuthClientType;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.user.*;
@@ -9,9 +11,9 @@ import com.frozenheart.backend.core.util.CookieUtils;
 import com.frozenheart.backend.core.util.MetricService;
 import com.frozenheart.backend.modules.auth.dto.user.LoginRequest;
 import com.frozenheart.backend.modules.auth.dto.user.RefreshTokenRequest;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

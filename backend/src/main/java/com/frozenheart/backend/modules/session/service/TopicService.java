@@ -1,12 +1,13 @@
 package com.frozenheart.backend.modules.session.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.session.Topic;
 import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
-import com.frozenheart.backend.modules.session.repository.TopicRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
+import com.frozenheart.backend.persistence.session.TopicRepository;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -110,7 +111,7 @@ public class TopicService {
     }
 
     private void assertCanManage(Long subjectId) {
-        JwtPayload actor = JwtPayload.getCurrentUserPayload();
+        JwtPayload actor = CurrentActor.getCurrentUserPayload();
         if (UserRole.ADMIN.name().equalsIgnoreCase(actor.getRole())) return;
         if (!UserRole.LECTURER.name().equalsIgnoreCase(actor.getRole())
                 || topics.countTeachingAssignments(subjectId, actor.getUserId()) == 0) {

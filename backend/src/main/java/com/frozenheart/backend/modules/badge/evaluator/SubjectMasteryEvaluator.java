@@ -4,7 +4,7 @@ import com.frozenheart.backend.core.entity.badge.Badge;
 import com.frozenheart.backend.core.entity.badge.CriteriaType;
 import com.frozenheart.backend.core.entity.badge.criteria.SubjectMasteryCriteria;
 import com.frozenheart.backend.core.entity.user.User;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.badge.service;
 
+import com.frozenheart.backend.core.dto.badge.BadgeAccountResponse;
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
 import com.frozenheart.backend.core.entity.user.User;

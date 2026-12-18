@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.conversation.controller;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.dto.GlobalResponse;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.modules.conversation.dto.ChatPresenceDto;
 import com.frozenheart.backend.modules.conversation.service.ChatPresenceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,12 +36,12 @@ public class ChatPresenceController {
     public GlobalResponse<List<ChatPresenceDto>> snapshot(
             @Parameter(description = "ID hội thoại, phân cách bằng dấu phẩy", example = "42,75")
             @RequestParam("conversation_ids") @Size(min = 1, max = 100) List<Long> conversationIds) {
-        return GlobalResponse.success(presence.snapshot(JwtPayload.getCurrentUserPayload().getUserId(), conversationIds));
+        return GlobalResponse.success(presence.snapshot(CurrentActor.getCurrentUserPayload().getUserId(), conversationIds));
     }
 
     @MessageMapping("/chat.presence")
     public void heartbeat(@Payload Heartbeat request, @Header(SimpMessageHeaderAccessor.SESSION_ID_HEADER) String socketId,
             Principal principal) {
-        if (request.active() != null) presence.heartbeat(JwtPayload.getUserId(principal), socketId, request.active());
+        if (request.active() != null) presence.heartbeat(CurrentActor.getUserId(principal), socketId, request.active());
     }
 }

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.frozenheart.backend.core.entity.badge.BadgeCriteria;
 import com.frozenheart.backend.core.entity.badge.CriteriaType;
-import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

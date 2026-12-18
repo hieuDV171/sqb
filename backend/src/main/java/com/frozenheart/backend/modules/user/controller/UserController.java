@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.user.controller;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.frozenheart.backend.core.dto.GlobalResponse;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.modules.user.dto.AccountDeletionResponse;
 import com.frozenheart.backend.modules.user.dto.ProfileResponse;
 import com.frozenheart.backend.modules.user.dto.UpdateProfileRequest;
@@ -85,14 +85,14 @@ public class UserController {
     })
     @DeleteMapping("/me")
     public ResponseEntity<GlobalResponse<AccountDeletionResponse>> requestAccountDeletion() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         return ResponseEntity.ok(GlobalResponse.success(accountDeletionService.request(userId)));
     }
 
     @Operation(summary = "Xem lịch xóa tài khoản", description = "Thời điểm xóa để trống nếu không có yêu cầu đang chờ.")
     @GetMapping("/me/deletion")
     public ResponseEntity<GlobalResponse<AccountDeletionResponse>> getAccountDeletionStatus() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         return ResponseEntity.ok(GlobalResponse.success(accountDeletionService.getStatus(userId)));
     }
 
@@ -100,7 +100,7 @@ public class UserController {
     @ApiResponse(responseCode = "409", description = "Đã hết thời hạn hủy yêu cầu xóa")
     @DeleteMapping("/me/deletion")
     public ResponseEntity<GlobalResponse<AccountDeletionResponse>> cancelAccountDeletion() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         return ResponseEntity.ok(GlobalResponse.success(accountDeletionService.cancel(userId)));
     }
 

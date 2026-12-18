@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.report.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
@@ -13,18 +14,18 @@ import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.security.AccountWebSocketSessions;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
+import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.modules.report.constant.ReportTargetType;
 import com.frozenheart.backend.modules.report.dto.AdminReportDto.*;
-import com.frozenheart.backend.modules.report.repository.ModerationActionRepository;
-import com.frozenheart.backend.modules.report.repository.ReportRepository;
+import com.frozenheart.backend.persistence.report.ModerationActionRepository;
+import com.frozenheart.backend.persistence.report.ReportRepository;
 import com.frozenheart.backend.modules.report.service.ReportTargets.Key;
 import com.frozenheart.backend.modules.report.service.ReportTargets.View;
-import com.frozenheart.backend.modules.socialinteraction.repository.CommentRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.socialinteraction.CommentRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -337,7 +338,7 @@ public class AdminReportService {
     }
 
     private static Long requireAdmin() {
-        JwtPayload actor = JwtPayload.getCurrentUserPayload();
+        JwtPayload actor = CurrentActor.getCurrentUserPayload();
         if (!UserRole.ADMIN.name().equals(actor.getRole())) throw new AppException(ResponseCode.ACCESS_DENIED);
         return actor.getUserId();
     }

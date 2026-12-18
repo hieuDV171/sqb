@@ -2,7 +2,7 @@ package com.frozenheart.backend.modules.gamification.scheduler;
 
 import com.frozenheart.backend.core.constant.Time;
 import com.frozenheart.backend.modules.gamification.service.GamificationService;
-import com.frozenheart.backend.modules.gamification.service.impl.Game3ResolutionService;
+import com.frozenheart.backend.modules.gamification.service.Game3ResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

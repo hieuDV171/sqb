@@ -9,7 +9,7 @@ import com.frozenheart.backend.core.entity.notification.NotificationTargetType;
 import com.frozenheart.backend.core.entity.user.PushNotificationType;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.modules.notification.listener.PushNotificationEventListener;
-import com.frozenheart.backend.modules.notification.repository.NotificationRepository;
+import com.frozenheart.backend.persistence.notification.NotificationRepository;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter.PushMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;

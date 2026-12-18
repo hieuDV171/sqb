@@ -1,13 +1,11 @@
 package com.frozenheart.backend.modules.gamification.service;
 
-import com.frozenheart.backend.core.entity.session.Question;
-import com.frozenheart.backend.core.entity.session.Session;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import com.frozenheart.backend.modules.gamification.dto.*;
 
 import java.util.List;
-import java.util.Map;
 
-public interface GamificationService {
+public interface GamificationService extends SessionPredictionSettlement {
 
     GamePredictionResponse predictGame1(Game1PredictionRequest request);
 
@@ -24,8 +22,6 @@ public interface GamificationService {
     Game6ActiveSessionResponse processAndGenerateGame6WeeklySession();
 
     MyPredictionsResponse getMyPredictions(Long after, Long before, Integer limit);
-
-    void onSessionsFinalized(Map<Session, List<Question>> sessions);
 
     int resolveNextGame1Batch();
 

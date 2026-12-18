@@ -1,8 +1,8 @@
 package com.frozenheart.backend.modules.notification.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.constant.Time;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.user.UserSummaryDto;
 import com.frozenheart.backend.core.entity.notification.Notification;
@@ -10,15 +10,15 @@ import com.frozenheart.backend.core.entity.notification.NotificationType;
 import com.frozenheart.backend.core.entity.user.*;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.notification.dto.*;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.notification.repository.NotificationRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.notification.NotificationRepository;
 import com.frozenheart.backend.modules.notification.service.NotificationService;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserPushSettingRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserPushSettingRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+import com.frozenheart.backend.persistence.notification.NotificationInbox;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 import org.springframework.stereotype.Service;
@@ -53,7 +53,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional(readOnly = true)
         public NotificationDto getDetail(Long notificationId) {
-                long viewer = JwtPayload.getCurrentUserPayload().getUserId();
+                long viewer = CurrentActor.getCurrentUserPayload().getUserId();
                 var n = notificationRepository.findByIdAndReceiver_Id(notificationId, viewer)
                         .filter(row -> DETAILS.contains(row.getType()))
                         .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
@@ -72,7 +72,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
         public NotificationListResponseDto getMyNotifications(Long after, Integer limit) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 long cursor = after != null && after > 0 ? after : Long.MAX_VALUE;
@@ -174,7 +174,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional
         public ReadNotificationResponseDto markNotificationAsRead(Long notificationId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 inbox.lockReader(currentUserId);
                 var notification = inbox.readState(notificationId)
@@ -207,7 +207,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional
         public void markAllNotificationsAsRead() {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 inbox.lockReader(currentUserId);
                 notificationRepository.markAllAsRead(currentUserId, Instant.now());
                 writer.changed(List.of(currentUserId));
@@ -216,7 +216,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional(readOnly = true)
         public PushSettingsResponseDto getPushSettings() {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 UserPushSetting setting = userPushSettingRepository.findById(currentUserId).orElse(null);
                 return mapToPushSettingsResponseDto(setting != null ? setting.getPreferences() : null);
@@ -225,7 +225,7 @@ public class NotificationServiceImpl implements NotificationService {
         @Override
         @Transactional
         public PushSettingsResponseDto updatePushSettings(UpdatePushSettingsRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 User currentUser = userRepository.findById(currentUserId)
                                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 

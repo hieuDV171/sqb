@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.report.service;
 
-import com.frozenheart.backend.modules.post.repository.PostRepository;
-import com.frozenheart.backend.modules.report.repository.ModerationActionRepository;
+import com.frozenheart.backend.persistence.post.PostRepository;
+import com.frozenheart.backend.persistence.report.ModerationActionRepository;
 import com.frozenheart.backend.modules.search.service.SearchSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

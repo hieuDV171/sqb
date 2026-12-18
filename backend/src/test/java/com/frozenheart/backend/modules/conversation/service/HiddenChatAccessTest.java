@@ -3,7 +3,7 @@ package com.frozenheart.backend.modules.conversation.service;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.security.JwtService;
-import com.frozenheart.backend.core.security.TokenType;
+import com.frozenheart.backend.core.dto.jwt.TokenType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

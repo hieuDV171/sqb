@@ -1,12 +1,13 @@
 package com.frozenheart.backend.modules.report.service;
 
+import com.frozenheart.backend.infrastructure.storage.MediaKeys;
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.util.ImageSignature;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.media.service.R2StorageQuota;
-import com.frozenheart.backend.modules.report.repository.ReportRepository;
+import com.frozenheart.backend.persistence.report.ReportRepository;
 import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
@@ -38,7 +39,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class ReportEvidenceStorage {
-    public static final String LEGACY_OWNER_PREFIX = "sqb:report:legacy-owner:";
     private static final String STAGED = "sqb:report:evidence:staged";
     private static final String UPLOAD_LIMIT = "sqb:report:evidence:upload-limit:";
     private static final String PREFIX = "report-evidence/";
@@ -156,7 +156,7 @@ public class ReportEvidenceStorage {
             throw invalidEvidence();
         }
         if (!Objects.equals(ownerId.toString(),
-                redisTemplate.opsForValue().get(LEGACY_OWNER_PREFIX + key))) {
+                redisTemplate.opsForValue().get(MediaKeys.LEGACY_OWNER_PREFIX + key))) {
             throw invalidEvidence();
         }
         return copyFromPublic(ownerId, key);

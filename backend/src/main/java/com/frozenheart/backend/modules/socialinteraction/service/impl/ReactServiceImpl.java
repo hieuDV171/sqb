@@ -1,20 +1,20 @@
 package com.frozenheart.backend.modules.socialinteraction.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.socialinteraction.InteractionTargetType;
 import com.frozenheart.backend.core.entity.socialinteraction.React;
 import com.frozenheart.backend.core.entity.socialinteraction.ReactionType;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.socialinteraction.dto.ReactRequest;
-import com.frozenheart.backend.modules.activityfeed.repository.ActivityFeedRepository;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
+import com.frozenheart.backend.persistence.activityfeed.ActivityFeedRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
 import com.frozenheart.backend.modules.socialinteraction.dto.ReactResponseDto;
-import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
+import com.frozenheart.backend.persistence.socialinteraction.ReactRepository;
 import com.frozenheart.backend.modules.socialinteraction.service.ReactService;
-import com.frozenheart.backend.modules.socialinteraction.service.helper.InteractionTargetValidator;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.shared.interaction.InteractionTargetValidator;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +46,7 @@ public class ReactServiceImpl implements ReactService {
     @Override
     @Transactional
     public ReactResponseDto toggleReact(ReactRequest request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         if (request.getTargetType() == InteractionTargetType.BADGE_AWARD) {
             var award = activityFeedRepository.findBadgeAwardForUpdate(request.getTargetId())
                     .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));

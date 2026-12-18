@@ -1,9 +1,12 @@
 package com.frozenheart.backend.modules.gamification.service.impl;
 
+import com.frozenheart.backend.modules.gamification.service.Game3ResolutionService;
+import com.frozenheart.backend.core.security.CurrentActor;
+import com.frozenheart.backend.core.domain.gamification.BankType;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import com.frozenheart.backend.core.constant.Point;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.constant.Time;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.IdCursorPage;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
@@ -16,12 +19,12 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.util.AnonymizerUtil;
 import com.frozenheart.backend.core.util.RedisKeyUtil;
 import com.frozenheart.backend.modules.gamification.dto.*;
-import com.frozenheart.backend.modules.gamification.repository.*;
+import com.frozenheart.backend.persistence.gamification.*;
 import com.frozenheart.backend.modules.gamification.service.GamificationService;
 import com.frozenheart.backend.modules.gamification.service.LeaderboardService;
 import com.frozenheart.backend.modules.search.service.UserDirectorySearch;
-import com.frozenheart.backend.modules.session.repository.*;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.*;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import com.frozenheart.backend.modules.user.dto.UserPointRewardDto;
 import lombok.RequiredArgsConstructor;
@@ -45,10 +48,10 @@ import java.time.temporal.WeekFields;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 
 import com.frozenheart.backend.core.entity.media.MediaTarget;
-import com.frozenheart.backend.modules.session.service.CurrentSemesterService;
+import com.frozenheart.backend.shared.academic.CurrentSemesterService;
 import com.frozenheart.backend.modules.ai.client.LocalAiClient;
 import com.frozenheart.backend.modules.ai.dto.AiRefineResponse;
 
@@ -68,8 +71,8 @@ import com.frozenheart.backend.core.entity.notification.NotificationType;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter.PushMessage;
 import org.springframework.context.ApplicationEventPublisher;
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
-import com.frozenheart.backend.modules.user.repository.UserCourseClassRepository;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
+import com.frozenheart.backend.persistence.user.UserCourseClassRepository;
 
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.core.entity.activityfeed.ActionType;
@@ -80,7 +83,7 @@ import com.frozenheart.backend.core.entity.post.Post;
 import com.frozenheart.backend.core.entity.post.PostType;
 import com.frozenheart.backend.core.entity.post.PostVisibility;
 import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
+import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.modules.user.service.UserCurrencyService;
 import java.time.temporal.ChronoUnit;
 
@@ -160,7 +163,7 @@ public class GamificationServiceImpl implements GamificationService {
                     "Hết giờ! Nước mắt em rơi, trò chơi kết thúc");
         }
 
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         User gambler = userRepository.getReferenceById(userId);
 
         Long courseClassId = request.courseClassId();
@@ -200,7 +203,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional(readOnly = true)
     public List<MyCourseClassPredictionDto> getMyCourseClassesForGame1Prediction() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         ZoneId schoolZone = ZoneId.of(Time.DEFAULT_TIMEZONE);
         LocalDate schoolTomorrow = LocalDate.now(schoolZone).plusDays(1);
         Instant targetDate = schoolTomorrow.atStartOfDay(schoolZone).toInstant();
@@ -264,7 +267,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional
     public GamePredictionResponse predictGame2(Game2PredictionRequest request) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         sessionRepository.findById(request.sessionId())
                 .orElseThrow(() -> new AppException(ResponseCode.SESSION_NOT_FOUND));
@@ -309,7 +312,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional
     public GamePredictionResponse predictGame4(Game4PredictionRequest request) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         subjectRepository.findById(request.subjectId())
                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
@@ -641,7 +644,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional
     public GamePredictionResponse submitGame6(Game6SubmitRequest request) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         MinigameLlmSession session = minigameLlmSessionRepository.findById(request.minigameSessionId())
                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND));
@@ -698,7 +701,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional(readOnly = true)
     public MyPredictionsResponse getMyPredictions(Long after, Long before, Integer limit) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
         int pageLimit = Math.clamp(limit != null ? limit : 10, 1, 50);
 
         var page = IdCursorPage.load(after, before, pageLimit, Prediction::getId,
@@ -1098,7 +1101,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Transactional(readOnly = true)
     public LeaderboardResponse getLeaderboard(LeaderboardPeriod period, Long subjectId, Long after, Long before,
             Integer limit, Long anchorUserId) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         int pageLimit = Math.clamp(limit != null ? limit : LEADERBOARD_PAGE_SIZE, 1, LEADERBOARD_PAGE_SIZE);
 
         if (anchorUserId != null && (anchorUserId <= 0 || after != null || before != null)) {
@@ -1244,7 +1247,7 @@ public class GamificationServiceImpl implements GamificationService {
             hasMoreCandidates = consumed < candidates.size() || candidates.size() == SEARCH_CANDIDATE_BATCH_SIZE;
         }
 
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         var ids = matches.stream().map(RankedSearchUser::userId).toList();
         Map<Long, UserProfile> profiles = ids.isEmpty() ? Map.of() : userProfileRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(UserProfile::getUserId, profile -> profile));
@@ -1363,7 +1366,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional
     public CheckInResponse checkInDaily() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         UserProfile profile = userProfileRepository.findByUserIdWithUser(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
@@ -1424,7 +1427,7 @@ public class GamificationServiceImpl implements GamificationService {
     @Override
     @Transactional(readOnly = true)
     public CheckInStatusResponse getCheckInStatus() {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         UserProfile profile = userProfileRepository.findByUserIdWithUser(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));

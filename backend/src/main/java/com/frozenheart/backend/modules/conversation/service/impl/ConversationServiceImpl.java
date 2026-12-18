@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.conversation.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
@@ -14,18 +15,18 @@ import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupDetailsChanged
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMemberRemovedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMembersAddedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupRolesChangedDto;
-import com.frozenheart.backend.modules.conversation.repository.ConversationRepository;
-import com.frozenheart.backend.modules.conversation.repository.GroupInvitationRepository;
-import com.frozenheart.backend.modules.conversation.repository.MessageRepository;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
+import com.frozenheart.backend.persistence.conversation.ConversationRepository;
+import com.frozenheart.backend.persistence.conversation.GroupInvitationRepository;
+import com.frozenheart.backend.persistence.conversation.MessageRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
 import com.frozenheart.backend.modules.conversation.service.ConversationService;
 import com.frozenheart.backend.modules.conversation.service.GroupActivityWriter;
 import com.frozenheart.backend.modules.conversation.service.GroupInvitationService;
 import com.frozenheart.backend.modules.conversation.service.HiddenChatAccess;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -66,13 +67,13 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional(readOnly = true)
         public ConversationListResponseDto getHiddenConversations(Long after, String cursor, Integer limit) {
-                hiddenChatAccess.requireUnlocked(JwtPayload.getCurrentUserPayload());
+                hiddenChatAccess.requireUnlocked(CurrentActor.getCurrentUserPayload());
                 final boolean isHidden = true;
                 return fetchConversationsInternal(after, cursor, limit, isHidden);
         }
 
         private ConversationListResponseDto fetchConversationsInternal(Long after, String cursor, Integer limit, boolean isHidden) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 Pageable pageable = PageRequest.of(0, pageSize + 1);
 
@@ -192,7 +193,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public ConversationDetailDto createDirectConversation(CreateDirectConversationDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 Long targetUserId = request.getTargetUserId();
 
                 if (Objects.equals(currentUserId, targetUserId)) {
@@ -253,7 +254,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public ConversationDetailDto createGroupConversation(CreateGroupConversationDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 User currentUser = userRepository.findById(currentUserId)
                                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 
@@ -342,7 +343,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public void hideConversation(Long conversationId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 UserParticipant participant = userParticipantRepository
                                 .findByUserIdAndConversationId(currentUserId, conversationId)
                                 .orElseThrow(() -> new AppException(ResponseCode.CONVERSATION_NOT_FOUND,
@@ -356,7 +357,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public void unhideConversation(Long conversationId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 UserParticipant participant = userParticipantRepository
                                 .findByUserIdAndConversationId(currentUserId, conversationId)
                                 .orElseThrow(() -> new AppException(ResponseCode.CONVERSATION_NOT_FOUND,
@@ -371,7 +372,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public void setHiddenChatPin(SetHiddenChatPinDto request) {
-                JwtPayload session = JwtPayload.getCurrentUserPayload();
+                JwtPayload session = CurrentActor.getCurrentUserPayload();
                 hiddenChatAccess.requireActiveSession(session);
                 UserProfile profile = userProfileRepository.findByUserIdForPinUpdate(session.getUserId())
                                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
@@ -393,7 +394,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional(readOnly = true)
         public HiddenChatUnlockDto unlockHiddenChat(UnlockHiddenChatDto request) {
-                JwtPayload session = JwtPayload.getCurrentUserPayload();
+                JwtPayload session = CurrentActor.getCurrentUserPayload();
                 hiddenChatAccess.requireActiveSession(session);
                 Long currentUserId = session.getUserId();
                 UserProfile profile = userProfileRepository.findByUserId(currentUserId)
@@ -412,7 +413,7 @@ public class ConversationServiceImpl implements ConversationService {
 
         @Override
         public void lockHiddenChat() {
-                hiddenChatAccess.lock(JwtPayload.getCurrentUserPayload());
+                hiddenChatAccess.lock(CurrentActor.getCurrentUserPayload());
         }
 
         // --- Group Management (5.5.3) ---
@@ -420,7 +421,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public ConversationDetailDto updateGroupInfo(Long conversationId, UpdateGroupInfoDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 Conversation conversation = conversationRepository.findForMembershipUpdate(conversationId)
                                 .orElseThrow(
@@ -473,7 +474,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional(readOnly = true)
         public List<ConversationMemberDto> getGroupMembers(Long conversationId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 UserParticipant participant = userParticipantRepository
                                 .findByUserIdAndConversationId(currentUserId, conversationId)
@@ -511,7 +512,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public AddGroupMembersResponseDto addGroupMembers(Long conversationId, AddGroupMembersRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 Conversation conversation = conversationRepository.findForMembershipUpdate(conversationId)
                                 .orElseThrow(
@@ -664,7 +665,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public void removeGroupMember(Long conversationId, Long targetUserId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 if (Objects.equals(currentUserId, targetUserId)) {
                         throw new AppException(ResponseCode.ACTION_NOT_ALLOWED,
@@ -722,7 +723,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public void updateMemberRole(Long conversationId, Long targetUserId, UpdateMemberRoleRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 if (Objects.equals(currentUserId, targetUserId)) {
                         throw new AppException(ResponseCode.ACTION_NOT_ALLOWED,
@@ -774,7 +775,7 @@ public class ConversationServiceImpl implements ConversationService {
         @Override
         @Transactional
         public LeaveGroupResponseDto leaveGroup(Long conversationId, LeaveGroupRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 Conversation conversation = conversationRepository.findForMembershipUpdate(conversationId)
                                 .filter(group -> group.getType() == ConversationType.GROUP)
                                 .orElseThrow(() -> new AppException(ResponseCode.CONVERSATION_NOT_FOUND));

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.auth.service.impl;
 
+import com.frozenheart.backend.core.dto.jwt.AccountState;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.user.*;
 import com.frozenheart.backend.core.exception.AppException;
@@ -7,9 +8,9 @@ import com.frozenheart.backend.core.security.*;
 import com.frozenheart.backend.modules.auth.dto.admin.AdminBulkCreateUserDto.*;
 import com.frozenheart.backend.modules.auth.dto.admin.AdminResetPasswordRequest;
 import com.frozenheart.backend.modules.auth.dto.user.ChangePasswordRequest;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
-import com.frozenheart.backend.modules.gamification.repository.UserGamificationRepository;
-import com.frozenheart.backend.modules.user.repository.*;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
+import com.frozenheart.backend.persistence.gamification.UserGamificationRepository;
+import com.frozenheart.backend.persistence.user.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

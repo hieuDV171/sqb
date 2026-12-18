@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.media.service;
 
+import com.frozenheart.backend.infrastructure.storage.MediaKeys;
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
@@ -8,7 +10,7 @@ import com.frozenheart.backend.core.entity.media.MediaType;
 import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.media.dto.LectureVideoUpload;
-import com.frozenheart.backend.modules.media.service.impl.R2MultipartClient;
+import com.frozenheart.backend.infrastructure.storage.R2MultipartClient;
 import io.minio.AbortMultipartUploadArgs;
 import io.minio.CompleteMultipartUploadArgs;
 import io.minio.CreateMultipartUploadArgs;
@@ -39,7 +41,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
 
-import static com.frozenheart.backend.modules.media.service.impl.MediaServiceImpl.REDIS_PENDING_MEDIA_KEY;
 
 @Service
 @RequiredArgsConstructor
@@ -355,7 +356,7 @@ public class LectureVideoUploadService {
     }
 
     private void trackPending(String key) {
-        redisTemplate.opsForZSet().add(REDIS_PENDING_MEDIA_KEY, key, Instant.now().toEpochMilli());
+        redisTemplate.opsForZSet().add(MediaKeys.REDIS_PENDING_MEDIA_KEY, key, Instant.now().toEpochMilli());
     }
 
     private Session find(UUID id) {
@@ -395,7 +396,7 @@ public class LectureVideoUploadService {
     }
 
     private long lecturerId() {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         if (!UserRole.LECTURER.name().equals(payload.getRole()) && !UserRole.ADMIN.name().equals(payload.getRole())) {
             throw new AppException(ResponseCode.ACCESS_DENIED, "Chỉ Giảng viên hoặc Quản trị viên được tải video bài giảng.");
         }

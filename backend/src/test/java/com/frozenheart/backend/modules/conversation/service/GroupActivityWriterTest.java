@@ -5,8 +5,8 @@ import com.frozenheart.backend.core.entity.conversation.ConversationRole;
 import com.frozenheart.backend.core.entity.conversation.Message;
 import com.frozenheart.backend.core.entity.conversation.MessageType;
 import com.frozenheart.backend.core.entity.user.UserProfile;
-import com.frozenheart.backend.modules.conversation.repository.MessageRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.conversation.MessageRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 

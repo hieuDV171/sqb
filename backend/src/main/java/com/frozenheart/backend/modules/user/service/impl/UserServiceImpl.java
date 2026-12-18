@@ -1,10 +1,11 @@
 package com.frozenheart.backend.modules.user.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.entity.socialinteraction.Friendship;
 import com.frozenheart.backend.core.entity.socialinteraction.FriendshipStatus;
 import com.frozenheart.backend.modules.user.dto.Relationship;
-import com.frozenheart.backend.modules.socialgraph.follow.repository.FollowRepository;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
+import com.frozenheart.backend.persistence.socialgraph.follow.FollowRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -16,14 +17,14 @@ import com.frozenheart.backend.core.dto.event.MediaCleanupEvent;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.user.Gender;
 import com.frozenheart.backend.core.entity.user.UserGamification;
-import com.frozenheart.backend.modules.gamification.repository.UserGamificationRepository;
+import com.frozenheart.backend.persistence.gamification.UserGamificationRepository;
 import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.user.dto.ProfileResponse;
 import com.frozenheart.backend.modules.user.dto.UpdateProfileRequest;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -50,7 +51,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public ProfileResponse getMyProfile() {
-        JwtPayload jwtPayload = JwtPayload.getCurrentUserPayload();
+        JwtPayload jwtPayload = CurrentActor.getCurrentUserPayload();
         Long userId = jwtPayload.getUserId();
 
         UserProfile userProfile = userProfileRepository.findByUserIdWithUser(userId)
@@ -66,7 +67,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public ProfileResponse getUserProfile(Long userId) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         if (Objects.equals(currentUserId, userId)) {
             return getMyProfile();
@@ -121,7 +122,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public ProfileResponse updateMyProfile(UpdateProfileRequest request) {
-        Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long userId = CurrentActor.getCurrentUserPayload().getUserId();
 
         UserProfile userProfile = userProfileRepository.findByUserIdWithUser(userId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));

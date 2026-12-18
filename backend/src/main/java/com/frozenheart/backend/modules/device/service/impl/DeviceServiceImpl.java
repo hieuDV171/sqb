@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.device.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -14,7 +15,7 @@ import com.frozenheart.backend.core.entity.user.UserDevice;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.device.dto.DeviceListResponse;
 import com.frozenheart.backend.modules.device.dto.DeviceResponse;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
 import com.frozenheart.backend.modules.device.service.DeviceService;
 
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class DeviceServiceImpl implements DeviceService {
 
     @Transactional(readOnly = true)
     public DeviceListResponse getMyDevices() {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String currentDeviceId = payload.getDeviceId();
 
@@ -57,7 +58,7 @@ public class DeviceServiceImpl implements DeviceService {
     @Transactional
     public void revokeDevice(String targetDeviceId) {
 
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         ensureRemoteDevice(payload, targetDeviceId);
         Long currentUserId = payload.getUserId();
         String currentEmail = payload.getUsername();
@@ -76,7 +77,7 @@ public class DeviceServiceImpl implements DeviceService {
     @Override
     @Transactional
     public void deleteDevice(String targetDeviceId) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         ensureRemoteDevice(payload, targetDeviceId);
         Long currentUserId = payload.getUserId();
         String currentEmail = payload.getUsername();
@@ -105,7 +106,7 @@ public class DeviceServiceImpl implements DeviceService {
         if (fid == null || fid.isBlank()) {
             return;
         }
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
 
         userDeviceRepository.clearMatchingFid(payload.getUserId(), payload.getDeviceId(), fid);
     }
@@ -117,7 +118,7 @@ public class DeviceServiceImpl implements DeviceService {
             return;
         }
 
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String currentDeviceId = payload.getDeviceId();
 

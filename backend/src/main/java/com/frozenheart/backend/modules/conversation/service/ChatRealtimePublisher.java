@@ -6,7 +6,7 @@ import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMemberRemovedD
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMembersAddedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupRolesChangedDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsMessageRevokedDto;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;

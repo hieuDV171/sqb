@@ -1,9 +1,9 @@
 package com.frozenheart.backend.modules.socialgraph.block.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.pagination.TimestampCursor;
 import com.frozenheart.backend.core.entity.socialinteraction.*;
@@ -12,11 +12,11 @@ import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.socialgraph.block.dto.*;
 import com.frozenheart.backend.modules.socialgraph.block.service.BlockService;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.socialgraph.follow.repository.FollowRepository;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.socialgraph.follow.FollowRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -43,7 +43,7 @@ public class BlockServiceImpl implements BlockService {
         @Override
         @Transactional
         public BlockResponseDto blockUser(Long targetUserId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 if (Objects.equals(currentUserId, targetUserId)) {
                         throw new AppException(ResponseCode.CANNOT_INTERACT_WITH_SELF, "Không thể tự chặn chính mình");
@@ -107,7 +107,7 @@ public class BlockServiceImpl implements BlockService {
         @Override
         @Transactional
         public UnblockResponseDto unblockUser(Long targetUserId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 UserBlock block = blockRepository.findByBlockerIdAndBlockedId(currentUserId, targetUserId)
                                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND,
@@ -125,7 +125,7 @@ public class BlockServiceImpl implements BlockService {
         @Override
         @Transactional(readOnly = true)
         public BlockedListResponseDto getBlockedUsers(Long after, String cursor, Integer limit) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 Pageable pageable = PageRequest.of(0, pageSize + 1);
 

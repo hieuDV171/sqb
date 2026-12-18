@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.search.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -10,17 +11,17 @@ import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.socialinteraction.Search;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.core.entity.user.UserRole;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
-import com.frozenheart.backend.modules.post.repository.PostRepository.SearchPostCounters;
+import com.frozenheart.backend.persistence.post.PostRepository;
+import com.frozenheart.backend.persistence.post.PostRepository.SearchPostCounters;
 import com.frozenheart.backend.modules.search.document.*;
 import com.frozenheart.backend.modules.search.dto.*;
-import com.frozenheart.backend.modules.search.repository.SearchRepository;
+import com.frozenheart.backend.persistence.search.SearchRepository;
 import com.frozenheart.backend.modules.search.service.SearchService;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository.SearchPracticeTarget;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.session.service.SessionCodeSearch;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository.SearchPracticeTarget;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.core.domain.session.SessionCodeSearch;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -128,7 +129,7 @@ public class SearchServiceImpl implements SearchService {
     private GlobalSearchResponseDto searchSessionByCode(Long sessionId, String code, int offset) {
         List<GlobalSearchResponseDto.SearchResultItemDto> items = List.of();
         if (offset == 0) {
-            Long viewerId = JwtPayload.getCurrentUserPayload().getUserId();
+            Long viewerId = CurrentActor.getCurrentUserPayload().getUserId();
             items = sessionRepository.findVisibleSessionByCode(sessionId, code, viewerId)
                     .map(row -> GlobalSearchResponseDto.SearchResultItemDto.builder()
                             .type(SearchType.SESSION)
@@ -158,7 +159,7 @@ public class SearchServiceImpl implements SearchService {
     @Override
     @Transactional(readOnly = true)
     public SavedAndTrendingSearchesResponseDto getSavedAndTrendingSearches() {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         // 1. Lấy lịch sử tìm kiếm cá nhân từ PostgreSQL
         List<SavedAndTrendingSearchesResponseDto.SavedSearchDto> savedSearches = Collections.emptyList();
@@ -217,7 +218,7 @@ public class SearchServiceImpl implements SearchService {
         if (id == null) {
             return null;
         }
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         searchRepository.deleteByIdAndUserId(id, currentUserId);
         log.info("[SearchService] 🗑️ User ID {} đã xóa từ khóa tìm kiếm ID {}", currentUserId, id);
         return DeleteSavedSearchResponseDto.builder()
@@ -235,7 +236,7 @@ public class SearchServiceImpl implements SearchService {
             return;
         }
 
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         if (currentUserId == null) {
             return;
         }
@@ -296,7 +297,7 @@ public class SearchServiceImpl implements SearchService {
                 .map(GlobalSearchResponseDto.PostSearchResultDto::getPostId)
                 .toList();
         if (!posts.isEmpty()) {
-            JwtPayload viewer = JwtPayload.getCurrentUserPayload();
+            JwtPayload viewer = CurrentActor.getCurrentUserPayload();
             var countersById = postRepository.findSearchPostCounters(
                             posts, viewer.getUserId(), UserRole.ADMIN.name().equalsIgnoreCase(viewer.getRole()))
                     .stream()

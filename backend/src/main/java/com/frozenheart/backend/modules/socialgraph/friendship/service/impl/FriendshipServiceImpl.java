@@ -1,9 +1,9 @@
 package com.frozenheart.backend.modules.socialgraph.friendship.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.pagination.TimestampCursor;
 import com.frozenheart.backend.core.entity.badge.BadgeTriggerEvent;
@@ -16,12 +16,12 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.badge.service.BadgeService;
 import com.frozenheart.backend.modules.socialgraph.follow.service.FollowService;
 import com.frozenheart.backend.modules.socialgraph.friendship.dto.*;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
 import com.frozenheart.backend.modules.socialgraph.friendship.service.FriendshipService;
-import com.frozenheart.backend.modules.post.dto.AuthorDto;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.core.dto.social.AuthorDto;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -49,7 +49,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional
         public FriendshipResponseDto sendFriendRequest(SendFriendRequestDto request) {
-                Long requesterId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long requesterId = CurrentActor.getCurrentUserPayload().getUserId();
                 Long addresseeId = request.getAddresseeId();
 
                 if (Objects.equals(requesterId, addresseeId)) {
@@ -119,7 +119,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional
         public FriendshipResponseDto acceptFriendRequest(AcceptFriendRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 Long requesterId = request.getRequesterId();
 
                 if (blockRepository.isBlockedBetween(currentUserId, requesterId)) {
@@ -168,7 +168,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional
         public void declineFriendRequest(DeclineFriendRequestDto request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 Long requesterId = request.getRequesterId();
 
                 Friendship friendship = friendshipRepository.findFriendshipsBetweenForUpdate(requesterId, currentUserId)
@@ -190,7 +190,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional
         public void cancelSentRequest(Long receiverId) {
-                Long senderId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long senderId = CurrentActor.getCurrentUserPayload().getUserId();
                 Friendship friendship = friendshipRepository.findFriendshipsBetweenForUpdate(senderId, receiverId)
                                 .filter(row -> Objects.equals(row.getId().getSenderId(), senderId))
                                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND,
@@ -209,7 +209,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional
         public void unfriend(Long friendId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 Friendship friendship = friendshipRepository.findFriendshipsBetweenForUpdate(currentUserId, friendId)
                                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND,
@@ -230,7 +230,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional(readOnly = true)
         public FriendListResponseDto getMyFriends(Long after, String cursor, Integer limit) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 Pageable pageable = PageRequest.of(0, pageSize + 1);
 
@@ -297,7 +297,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional(readOnly = true)
         public FriendRequestReceivedListResponseDto getReceivedFriendRequests(Long after, String cursor, Integer limit) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 Pageable pageable = PageRequest.of(0, pageSize + 1);
 
@@ -361,7 +361,7 @@ public class FriendshipServiceImpl implements FriendshipService {
         @Override
         @Transactional(readOnly = true)
         public FriendRequestSentListResponseDto getSentFriendRequests(Long after, String cursor, Integer limit) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
                 Pageable pageable = PageRequest.of(0, pageSize + 1);
 

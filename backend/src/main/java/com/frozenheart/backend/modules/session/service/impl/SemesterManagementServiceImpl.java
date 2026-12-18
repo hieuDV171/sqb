@@ -5,7 +5,7 @@ import com.frozenheart.backend.core.entity.session.Semester;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.session.dto.CreateSemesterRequest;
 import com.frozenheart.backend.modules.session.dto.SemesterResponse;
-import com.frozenheart.backend.modules.session.repository.SemesterRepository;
+import com.frozenheart.backend.persistence.session.SemesterRepository;
 import com.frozenheart.backend.modules.session.service.SemesterManagementService;
 
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
 
 @Slf4j
 @Service

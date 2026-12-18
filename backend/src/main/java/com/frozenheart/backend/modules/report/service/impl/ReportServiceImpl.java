@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.report.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.socialinteraction.Report;
@@ -7,11 +8,11 @@ import com.frozenheart.backend.core.entity.socialinteraction.ReportStatus;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.report.dto.CreateReportRequestDto;
 import com.frozenheart.backend.modules.report.dto.ReportResponseDto;
-import com.frozenheart.backend.modules.report.repository.ReportRepository;
+import com.frozenheart.backend.persistence.report.ReportRepository;
 import com.frozenheart.backend.modules.report.service.ReportEvidenceStorage;
 import com.frozenheart.backend.modules.report.service.ReportService;
 import com.frozenheart.backend.modules.report.service.ReportTargets;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,7 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional
     public Submission createReport(CreateReportRequestDto request) {
-        JwtPayload viewer = JwtPayload.getCurrentUserPayload();
+        JwtPayload viewer = CurrentActor.getCurrentUserPayload();
         // Serialize submissions by reporter, including concurrent retries and the rate-limit check.
         var reporter = users.findByIdForUpdate(viewer.getUserId())
                 .filter(user -> user.isActive() && !user.isSuspendedAt(Instant.now()))

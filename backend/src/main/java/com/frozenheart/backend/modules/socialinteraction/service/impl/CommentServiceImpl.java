@@ -1,7 +1,8 @@
 package com.frozenheart.backend.modules.socialinteraction.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
-import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+import com.frozenheart.backend.persistence.notification.NotificationInbox;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
@@ -17,13 +18,13 @@ import com.frozenheart.backend.core.entity.user.UserRole;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.core.dto.event.MediaCleanupEvent;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.post.dto.AuthorDto;
+import com.frozenheart.backend.core.dto.social.AuthorDto;
 import com.frozenheart.backend.modules.socialinteraction.dto.*;
-import com.frozenheart.backend.modules.socialinteraction.repository.CommentRepository;
+import com.frozenheart.backend.persistence.socialinteraction.CommentRepository;
 import com.frozenheart.backend.modules.socialinteraction.service.CommentService;
-import com.frozenheart.backend.modules.socialinteraction.service.helper.InteractionTargetValidator;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.shared.interaction.InteractionTargetValidator;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -53,7 +54,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<CommentResponseDto> context(Long commentId) {
-        long viewer = JwtPayload.getCurrentUserPayload().getUserId();
+        long viewer = CurrentActor.getCurrentUserPayload().getUserId();
         if (!inbox.canOpen(viewer, commentId)) {
             throw new AppException(ResponseCode.RESOURCE_NOT_FOUND);
         }
@@ -77,7 +78,7 @@ public class CommentServiceImpl implements CommentService {
 
         targetValidator.validateTargetExists(request.getTargetType(), request.getTargetId());
 
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         User currentUser = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new AppException(ResponseCode.USER_NOT_FOUND));
 
@@ -232,7 +233,7 @@ public class CommentServiceImpl implements CommentService {
 
         requireContentOrMedia(hasContent, hasMedia);
 
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         Comment comment = commentRepository.findForModeration(commentId)
                 .filter(item -> item.getDeletedAt() == null && item.getActiveModerationAction() == null)
@@ -280,7 +281,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional
     public void deleteComment(Long commentId) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String roleStr = payload.getRole();
 

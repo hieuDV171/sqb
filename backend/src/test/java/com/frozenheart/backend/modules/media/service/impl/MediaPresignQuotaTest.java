@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.media.service.impl;
 
+import com.frozenheart.backend.infrastructure.storage.R2MultipartClient;
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.entity.media.MediaPurpose;

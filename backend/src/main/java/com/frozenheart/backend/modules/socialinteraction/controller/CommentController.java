@@ -22,8 +22,11 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    @Operation(summary = "Xem ngữ cảnh bình luận",
+            description = "Lấy các bình luận liên quan để hiển thị bình luận đích trong cuộc thảo luận.")
     @GetMapping("/comments/{commentId}/context")
-    public ResponseEntity<GlobalResponse<java.util.List<CommentResponseDto>>> context(@PathVariable Long commentId) {
+    public ResponseEntity<GlobalResponse<java.util.List<CommentResponseDto>>> context(
+            @Parameter(description = "ID bình luận cần xem", example = "37") @PathVariable Long commentId) {
         return ResponseEntity.ok(GlobalResponse.success(commentService.context(commentId)));
     }
 

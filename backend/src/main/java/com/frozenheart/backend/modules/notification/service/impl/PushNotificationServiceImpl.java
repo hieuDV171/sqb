@@ -2,9 +2,9 @@ package com.frozenheart.backend.modules.notification.service.impl;
 
 import com.frozenheart.backend.core.dto.event.PushNotificationEvent.Delivery;
 import com.frozenheart.backend.core.entity.user.*;
-import com.frozenheart.backend.modules.device.repository.UserDeviceRepository;
+import com.frozenheart.backend.persistence.device.UserDeviceRepository;
 import com.frozenheart.backend.modules.notification.service.PushNotificationService;
-import com.frozenheart.backend.modules.user.repository.UserPushSettingRepository;
+import com.frozenheart.backend.persistence.user.UserPushSettingRepository;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.MessagingErrorCode;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.frozenheart.backend.core.constant.Time;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 
 import java.time.LocalTime;
 import java.time.ZoneId;

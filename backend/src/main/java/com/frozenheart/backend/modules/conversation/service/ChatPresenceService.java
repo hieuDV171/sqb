@@ -1,8 +1,8 @@
 package com.frozenheart.backend.modules.conversation.service;
 
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.modules.conversation.dto.ChatPresenceDto;
-import com.frozenheart.backend.modules.conversation.repository.ConversationRepository;
+import com.frozenheart.backend.persistence.conversation.ConversationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -53,7 +53,7 @@ public class ChatPresenceService {
 
     @EventListener
     public void disconnected(SessionDisconnectEvent event) {
-        heartbeat(JwtPayload.getUserId(event.getUser()), event.getSessionId(), false);
+        heartbeat(CurrentActor.getUserId(event.getUser()), event.getSessionId(), false);
     }
 
     public List<ChatPresenceDto> snapshot(Long viewerId, List<Long> ids) {

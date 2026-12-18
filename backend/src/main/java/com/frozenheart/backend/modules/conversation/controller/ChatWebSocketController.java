@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.conversation.controller;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.exception.AppException;
@@ -38,7 +39,7 @@ public class ChatWebSocketController {
     }
 
     private JwtPayload requireSession(Principal principal) {
-        JwtPayload session = JwtPayload.fromPrincipal(principal);
+        JwtPayload session = CurrentActor.fromPrincipal(principal);
         if (session == null || session.getUserId() == null) {
             log.error("[ChatWebSocketController] Unauthorized WebSocket invocation rejected");
             throw new AppException(ResponseCode.ACCESS_DENIED, "Chưa xác thực người dùng");

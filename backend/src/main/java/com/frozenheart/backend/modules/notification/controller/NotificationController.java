@@ -36,9 +36,11 @@ public class NotificationController {
         return ResponseEntity.ok(GlobalResponse.success(response));
     }
 
-    @Operation(summary = "Đọc chi tiết tổng kết, thông báo trừ điểm hoặc kiểm duyệt của tôi")
+    @Operation(summary = "Xem chi tiết thông báo",
+            description = "Đọc nội dung thông báo tổng kết, trừ điểm hoặc kiểm duyệt của người dùng hiện tại.")
     @GetMapping("/notifications/{id}")
-    public ResponseEntity<GlobalResponse<NotificationDto>> getDetail(@PathVariable("id") Long id) {
+    public ResponseEntity<GlobalResponse<NotificationDto>> getDetail(
+            @Parameter(description = "ID thông báo", example = "42") @PathVariable("id") Long id) {
         return ResponseEntity.ok(GlobalResponse.success(notificationService.getDetail(id)));
     }
 

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.exam.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.config.property.R2Properties;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.constant.Time;
@@ -15,11 +16,11 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.exam.dto.ExamQuestionReportDto;
 import com.frozenheart.backend.modules.exam.dto.ExportResponse;
 import com.frozenheart.backend.modules.exam.dto.QuestionReportDto;
-import com.frozenheart.backend.modules.exam.repository.CourseClassRepository;
+import com.frozenheart.backend.persistence.exam.CourseClassRepository;
 import com.frozenheart.backend.modules.exam.service.DocumentExportService;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.media.service.R2StorageQuota;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http.Method;
 import io.minio.MinioClient;
@@ -63,7 +64,7 @@ public class DocumentExportServiceImpl implements DocumentExportService {
     @Override
     @Transactional(readOnly = true)
     public ExportResponse exportQuestions(Long subjectId, String format, Boolean includeAnswer) {
-        JwtPayload user = JwtPayload.getCurrentUserPayload();
+        JwtPayload user = CurrentActor.getCurrentUserPayload();
         boolean canExport = UserRole.ADMIN.name().equals(user.getRole())
                 || (UserRole.LECTURER.name().equals(user.getRole())
                     && courseClassRepository.existsByLecturerIdAndSubjectIdAndSemesterActiveTrue(user.getUserId(), subjectId));

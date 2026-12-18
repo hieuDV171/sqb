@@ -5,7 +5,7 @@ import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.media.dto.LectureVideoUpload.StartRequest;
-import com.frozenheart.backend.modules.media.service.impl.R2MultipartClient;
+import com.frozenheart.backend.infrastructure.storage.R2MultipartClient;
 import io.minio.MinioAsyncClient;
 import io.minio.messages.Part;
 import okhttp3.HttpUrl;

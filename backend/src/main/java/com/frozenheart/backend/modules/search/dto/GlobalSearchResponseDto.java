@@ -159,6 +159,7 @@ public class GlobalSearchResponseDto {
     @AllArgsConstructor
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class QuestionSearchResultDto {
+        @Schema(description = "Câu hỏi đã bị thu hồi do xác nhận sai sót", example = "true")
         private boolean confirmedError;
         @Schema(description = "ID câu hỏi", example = "88")
         private Long questionId;

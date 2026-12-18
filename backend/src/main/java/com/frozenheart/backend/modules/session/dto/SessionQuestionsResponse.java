@@ -43,7 +43,7 @@ public record SessionQuestionsResponse(
     public record PracticeQuestionDto(
             @Schema(description = "ID câu hỏi", example = "105")
             Long questionId,
-            boolean confirmedError,
+            @Schema(description = "Câu hỏi đã bị thu hồi do xác nhận sai sót", example = "true") boolean confirmedError,
             @Schema(description = "Mã định danh câu hỏi", example = "IT3080_A8F2C1_105")
             String questionCode,
             @Schema(description = "Nội dung câu hỏi (hỗ trợ LaTeX/Markdown)", example = "Thuật toán định thời nào sau đây có thể dẫn đến hiện tượng đói CPU?")
@@ -84,10 +84,10 @@ public record SessionQuestionsResponse(
             Double myRating,
             @Schema(description = "Nhận xét đi kèm đánh giá chất lượng", example = "Câu hỏi rõ ràng, có lời giải dễ hiểu.")
             String ratingComment,
-            @Schema(description = "Người gọi đã báo cáo câu hỏi này hay chưa", example = "false")
+            @Schema(description = "Người dùng hiện tại có thể báo lỗi câu hỏi hay không", example = "false")
             boolean canReport,
-            String reportDescription,
-            boolean reported
+            @Schema(description = "Mô tả lỗi do người dùng hiện tại gửi", example = "Phương án B cũng thỏa mãn.") String reportDescription,
+            @Schema(description = "Người dùng hiện tại đã báo lỗi câu hỏi", example = "true") boolean reported
         ) {
     }
 

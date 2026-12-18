@@ -1,6 +1,6 @@
 package com.frozenheart.backend.modules.notification;
 
-import com.frozenheart.backend.modules.notification.repository.NotificationInbox;
+import com.frozenheart.backend.persistence.notification.NotificationInbox;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 import com.frozenheart.backend.core.entity.notification.*;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
@@ -38,7 +38,7 @@ class SocialNotificationTest {
             var db = JdbcClient.create(source);
             var inbox = new NotificationInbox(db);
             createInboxFixture(db);
-            var contextSql = com.frozenheart.backend.modules.socialinteraction.repository.CommentRepository.class
+            var contextSql = com.frozenheart.backend.persistence.socialinteraction.CommentRepository.class
                     .getMethod("contextIds", Long.class, Long.class)
                     .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
             assertEquals(List.of(3L,4L,5L), db.sql(contextSql).param("viewer",1L).param("id",5L)

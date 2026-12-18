@@ -1,6 +1,6 @@
 package com.frozenheart.backend.modules.gamification.service;
 
-import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;

@@ -1,5 +1,6 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.media.MediaTarget;
 import com.frozenheart.backend.core.entity.media.QuestionMedia;
@@ -39,26 +39,26 @@ import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.core.exception.AppException;
-import com.frozenheart.backend.modules.session.dto.AnswerOptionCountProjection;
+import com.frozenheart.backend.persistence.session.AnswerOptionCountProjection;
 import com.frozenheart.backend.modules.session.dto.AnswerQuestionRequest;
 import com.frozenheart.backend.modules.session.dto.AnswerQuestionResponse;
 import com.frozenheart.backend.modules.session.dto.QuestionRatingsResponse;
 import com.frozenheart.backend.modules.session.dto.QuestionStatisticsResponse;
-import com.frozenheart.backend.modules.session.dto.AnswerStatisticsProjection;
-import com.frozenheart.backend.modules.session.dto.RatingAverageProjection;
-import com.frozenheart.backend.modules.session.dto.RatingStatisticsProjection;
+import com.frozenheart.backend.persistence.session.AnswerStatisticsProjection;
+import com.frozenheart.backend.persistence.session.RatingAverageProjection;
+import com.frozenheart.backend.persistence.session.RatingStatisticsProjection;
 import com.frozenheart.backend.modules.session.dto.RateQuestionRequest;
 import com.frozenheart.backend.modules.session.dto.RateQuestionResponse;
 import com.frozenheart.backend.modules.session.dto.SessionQuestionsResponse;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.QuestionErrorReportRepository;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.session.repository.UserAnswerRepository;
-import com.frozenheart.backend.modules.session.repository.UserRatingRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.QuestionErrorReportRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.persistence.session.UserAnswerRepository;
+import com.frozenheart.backend.persistence.session.UserRatingRepository;
 import com.frozenheart.backend.modules.session.service.QuestionInteractionService;
-import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.socialinteraction.ReactRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -79,7 +79,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         @Override
         @Transactional(readOnly = true)
         public SessionQuestionsResponse getSessionQuestions(Long sessionId) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 Session session = sessionRepository.findByIdFetchCourseClass(sessionId)
                                 .orElseThrow(() -> new AppException(ResponseCode.SESSION_NOT_FOUND));
@@ -215,7 +215,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         @Override
         @Transactional
         public AnswerQuestionResponse answerQuestion(Long questionId, AnswerQuestionRequest request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
                 if (userAnswerRepository.existsByIdUserIdAndIdQuestionId(currentUserId, questionId)) {
                         throw new AppException(ResponseCode.QUESTION_ALREADY_ANSWERED);
@@ -319,7 +319,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         @Override
         @Transactional
         public RateQuestionResponse rateQuestion(Long questionId, RateQuestionRequest request) {
-                Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
                 Question question = lockFeedbackQuestion(questionId);
                 User userRef = userRepository.getReferenceById(currentUserId);
                 UserRatingId id = new UserRatingId(currentUserId, questionId);
@@ -338,7 +338,7 @@ public class QuestionInteractionServiceImpl implements QuestionInteractionServic
         @Override
         @Transactional
         public void reportQuestion(Long questionId, String description) {
-                Long userId = JwtPayload.getCurrentUserPayload().getUserId();
+                Long userId = CurrentActor.getCurrentUserPayload().getUserId();
                 Question question = lockFeedbackQuestion(questionId);
                 saveReport(new UserRatingId(userId, questionId), userRepository.getReferenceById(userId),
                                 question, description.strip());

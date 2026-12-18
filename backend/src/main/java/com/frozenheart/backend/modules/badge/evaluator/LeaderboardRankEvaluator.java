@@ -4,7 +4,7 @@ import com.frozenheart.backend.core.entity.badge.Badge;
 import com.frozenheart.backend.core.entity.badge.CriteriaType;
 import com.frozenheart.backend.core.entity.badge.criteria.LeaderboardRankCriteria;
 import com.frozenheart.backend.core.entity.user.User;
-import com.frozenheart.backend.modules.gamification.dto.LeaderboardPeriod;
+import com.frozenheart.backend.core.domain.gamification.LeaderboardPeriod;
 import org.springframework.stereotype.Component;
 
 @Component

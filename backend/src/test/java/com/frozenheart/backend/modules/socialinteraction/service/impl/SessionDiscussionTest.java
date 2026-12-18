@@ -9,12 +9,12 @@ import com.frozenheart.backend.core.entity.socialinteraction.InteractionTargetTy
 import com.frozenheart.backend.core.entity.user.User;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.media.service.MediaService;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
 import com.frozenheart.backend.modules.socialinteraction.dto.CreateCommentRequest;
-import com.frozenheart.backend.modules.socialinteraction.repository.CommentRepository;
-import com.frozenheart.backend.modules.socialinteraction.service.helper.InteractionTargetValidator;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.socialinteraction.CommentRepository;
+import com.frozenheart.backend.shared.interaction.InteractionTargetValidator;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

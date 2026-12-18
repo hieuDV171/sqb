@@ -61,7 +61,7 @@ public class AccountWebSocketSessions implements ChannelInterceptor {
     @EventListener
     public void connected(SessionConnectedEvent event) {
         String socketId = SimpMessageHeaderAccessor.getSessionId(event.getMessage().getHeaders());
-        JwtPayload payload = JwtPayload.fromPrincipal(event.getUser());
+        JwtPayload payload = CurrentActor.fromPrincipal(event.getUser());
         if (socketId != null && payload != null && payload.getUserId() != null && sockets.containsKey(socketId)) {
             if (isAccountSessionInvalid(payload)) {
                 close(sockets.get(socketId));

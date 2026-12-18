@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.report.controller;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.dto.GlobalResponse;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.modules.report.dto.CreateReportRequestDto;
 import com.frozenheart.backend.modules.report.dto.ReportResponseDto;
 import com.frozenheart.backend.modules.report.service.ReportService;
@@ -43,7 +43,7 @@ public class ReportController {
     @PostMapping(value = "/report/evidence", consumes = "multipart/form-data")
     public ResponseEntity<GlobalResponse<Map<String, String>>> uploadEvidence(
             @Parameter(description = "Binary ảnh bằng chứng, >0 và <=5 MiB, đúng MIME và chữ ký tệp") @RequestPart("file") MultipartFile file) {
-        String key = evidence.upload(JwtPayload.getCurrentUserPayload().getUserId(), file);
+        String key = evidence.upload(CurrentActor.getCurrentUserPayload().getUserId(), file);
         return ResponseEntity.status(HttpStatus.CREATED).body(GlobalResponse.success(Map.of("key", key)));
     }
 

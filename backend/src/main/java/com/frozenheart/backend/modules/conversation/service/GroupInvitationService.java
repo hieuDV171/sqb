@@ -1,7 +1,7 @@
 package com.frozenheart.backend.modules.conversation.service;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.dto.pagination.CursorResponse;
 import com.frozenheart.backend.core.entity.conversation.*;
@@ -10,13 +10,13 @@ import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.conversation.dto.GroupCandidateDto;
 import com.frozenheart.backend.modules.conversation.dto.GroupInvitationDto;
 import com.frozenheart.backend.modules.conversation.dto.ws.WsGroupMembersAddedDto;
-import com.frozenheart.backend.modules.conversation.repository.ConversationRepository;
-import com.frozenheart.backend.modules.conversation.repository.GroupInvitationRepository;
-import com.frozenheart.backend.modules.conversation.repository.UserParticipantRepository;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.socialgraph.follow.repository.FollowRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
+import com.frozenheart.backend.persistence.conversation.ConversationRepository;
+import com.frozenheart.backend.persistence.conversation.GroupInvitationRepository;
+import com.frozenheart.backend.persistence.conversation.UserParticipantRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.socialgraph.follow.FollowRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -66,7 +66,7 @@ public class GroupInvitationService {
 
     @Transactional(readOnly = true)
     public CursorResponse<GroupCandidateDto> candidates(Long groupId, long after, String search, int limit) {
-        Long actor = JwtPayload.getCurrentUserPayload().getUserId();
+        Long actor = CurrentActor.getCurrentUserPayload().getUserId();
         if (groupId != null) {
             var group = conversations.findById(groupId)
                     .orElseThrow(() -> new AppException(ResponseCode.CONVERSATION_NOT_FOUND));
@@ -93,7 +93,7 @@ public class GroupInvitationService {
 
     @Transactional(readOnly = true)
     public CursorResponse<GroupInvitationDto> incoming(long after, int limit) {
-        Long actor = JwtPayload.getCurrentUserPayload().getUserId();
+        Long actor = CurrentActor.getCurrentUserPayload().getUserId();
         int size = Math.clamp(limit, 1, 50);
         var rows = invitations.findIncoming(actor, Math.max(after, 0), Instant.now(), PageRequest.of(0, size + 1));
         var page = rows.subList(0, Math.min(size, rows.size()));
@@ -108,7 +108,7 @@ public class GroupInvitationService {
 
     @Transactional
     public Long accept(Long invitationId) {
-        Long actor = JwtPayload.getCurrentUserPayload().getUserId();
+        Long actor = CurrentActor.getCurrentUserPayload().getUserId();
         Conversation group = lockGroup(invitationId, actor);
         GroupInvitation invitation = invitations.findForInvitee(invitationId, actor)
                 .filter(i -> i.getExpiresAt().isAfter(Instant.now()))
@@ -141,7 +141,7 @@ public class GroupInvitationService {
 
     @Transactional
     public void decline(Long invitationId) {
-        Long actor = JwtPayload.getCurrentUserPayload().getUserId();
+        Long actor = CurrentActor.getCurrentUserPayload().getUserId();
         lockGroup(invitationId, actor);
         if (invitations.deleteForInvitee(invitationId, actor) == 0) {
             throw unavailableInvitation();

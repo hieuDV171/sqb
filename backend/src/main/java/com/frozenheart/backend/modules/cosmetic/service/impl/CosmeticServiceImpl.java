@@ -1,9 +1,9 @@
 package com.frozenheart.backend.modules.cosmetic.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent;
 import com.frozenheart.backend.core.dto.event.EntitySearchSyncEvent.EntityType;
-import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.dto.pagination.CursorPaginationDto;
 import com.frozenheart.backend.core.entity.cosmetic.*;
 import com.frozenheart.backend.core.entity.user.CoinTransactionTargetType;
@@ -13,11 +13,11 @@ import com.frozenheart.backend.core.entity.user.UserProfile;
 import com.frozenheart.backend.core.exception.AppException;
 import com.frozenheart.backend.modules.cosmetic.constant.CosmeticSortBy;
 import com.frozenheart.backend.modules.cosmetic.dto.*;
-import com.frozenheart.backend.modules.cosmetic.repository.CosmeticItemRepository;
-import com.frozenheart.backend.modules.cosmetic.repository.UserCosmeticRepository;
+import com.frozenheart.backend.persistence.cosmetic.CosmeticItemRepository;
+import com.frozenheart.backend.persistence.cosmetic.UserCosmeticRepository;
 import com.frozenheart.backend.modules.cosmetic.service.CosmeticService;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.UserCurrencyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +49,7 @@ public class CosmeticServiceImpl implements CosmeticService {
     @Transactional(readOnly = true)
     public MyInventoryResponseDto getMyInventory(CosmeticType type, CosmeticRarity rarity, boolean onlyUnlocked,
             Long after, Integer limit) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 20;
         Pageable pageable = PageRequest.of(0, pageSize + 1);
@@ -140,7 +140,7 @@ public class CosmeticServiceImpl implements CosmeticService {
     @Override
     @Transactional(readOnly = true)
     public CosmeticShopResponseDto getShop(CosmeticType type, CosmeticSortBy sortBy, Long after, Integer limit) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         // Lấy số dư tiền tệ qua UserCurrencyService
         double userPoints = userCurrencyService.getBalance(currentUserId);
@@ -200,7 +200,7 @@ public class CosmeticServiceImpl implements CosmeticService {
     @Override
     @Transactional
     public ShopItemDto buyCosmetic(Long cosmeticId) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         CosmeticItem cosmetic = cosmeticItemRepository.findById(cosmeticId)
                 .orElseThrow(() -> new AppException(ResponseCode.RESOURCE_NOT_FOUND, "Vật phẩm không tồn tại"));
@@ -238,7 +238,7 @@ public class CosmeticServiceImpl implements CosmeticService {
     @Override
     @Transactional
     public EquipCosmeticResponseDto equipCosmetic(EquipCosmeticRequestDto request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         UserCosmetic targetUc = userCosmeticRepository.findByUserIdAndCosmeticId(currentUserId, request.getCosmeticId())
                 .orElseThrow(() -> new AppException(ResponseCode.COSMETIC_NOT_OWNED,
@@ -297,7 +297,7 @@ public class CosmeticServiceImpl implements CosmeticService {
     @Override
     @Transactional
     public UnequipCosmeticResponseDto unequipCosmetic(UnequipCosmeticRequestDto request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         UserCosmetic targetUc = userCosmeticRepository.findByUserIdAndCosmeticId(currentUserId, request.getCosmeticId())
                 .orElseThrow(() -> new AppException(ResponseCode.COSMETIC_NOT_OWNED,

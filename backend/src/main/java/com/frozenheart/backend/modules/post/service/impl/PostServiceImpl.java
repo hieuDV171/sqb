@@ -1,5 +1,7 @@
 package com.frozenheart.backend.modules.post.service.impl;
 
+import com.frozenheart.backend.core.security.CurrentActor;
+import com.frozenheart.backend.core.dto.social.AuthorDto;
 import com.frozenheart.backend.modules.notification.service.SocialNotifications;
 
 import com.frozenheart.backend.core.constant.ResponseCode;
@@ -28,18 +30,18 @@ import com.frozenheart.backend.core.entity.socialinteraction.React;
 import com.frozenheart.backend.core.entity.socialinteraction.ReactionType;
 import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.core.util.MetricService;
-import com.frozenheart.backend.modules.socialgraph.friendship.repository.FriendshipRepository;
+import com.frozenheart.backend.persistence.socialgraph.friendship.FriendshipRepository;
 import com.frozenheart.backend.modules.media.service.MediaService;
 import com.frozenheart.backend.modules.media.service.LectureVideoUploadService;
 import com.frozenheart.backend.modules.post.dto.*;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
-import com.frozenheart.backend.modules.post.service.LecturerNoteAccess;
+import com.frozenheart.backend.persistence.post.PostRepository;
+import com.frozenheart.backend.shared.post.LecturerNoteAccess;
 import com.frozenheart.backend.modules.post.service.PostService;
-import com.frozenheart.backend.modules.session.repository.SubjectRepository;
-import com.frozenheart.backend.modules.socialinteraction.repository.ReactRepository;
-import com.frozenheart.backend.modules.socialgraph.block.repository.BlockRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.SubjectRepository;
+import com.frozenheart.backend.persistence.socialinteraction.ReactRepository;
+import com.frozenheart.backend.persistence.socialgraph.block.BlockRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -79,7 +81,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public PostResponseDto createPost(CreatePostRequest request) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String roleStr = payload.getRole();
 
@@ -156,7 +158,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(readOnly = true)
     public PostResponseDto getPostById(Long id) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String roleStr = payload.getRole();
 
@@ -206,7 +208,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public UpdatePostResponseDto updatePost(Long id, UpdatePostRequest request) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
 
         Post post = postRepository.findByIdAndDeletedAtIsNull(id)
                 .filter(item -> item.getActiveModerationAction() == null)
@@ -256,7 +258,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public void updateLecturerNote(Long id, UpdateLecturerNoteRequest request) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
 
         Post post = postRepository.findByIdAndDeletedAtIsNull(id)
                 .filter(item -> item.getActiveModerationAction() == null)
@@ -278,7 +280,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional
     public DeletePostResponseDto deletePost(Long id) {
-        JwtPayload payload = JwtPayload.getCurrentUserPayload();
+        JwtPayload payload = CurrentActor.getCurrentUserPayload();
         Long currentUserId = payload.getUserId();
         String roleStr = payload.getRole();
 
@@ -316,7 +318,7 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(readOnly = true)
     public CursorResponse<VideoPostItemDto> getVideoPosts(Long subjectId, Long after, Integer limit) {
-        JwtPayload viewer = JwtPayload.getCurrentUserPayload();
+        JwtPayload viewer = CurrentActor.getCurrentUserPayload();
         boolean admin = UserRole.ADMIN.name().equalsIgnoreCase(viewer.getRole());
         int pageSize = (limit != null && limit > 0) ? Math.min(limit, 3) : 1;
         Pageable pageable = PageRequest.of(0, pageSize + 1);
@@ -353,21 +355,21 @@ public class PostServiceImpl implements PostService {
     @Override
     @Transactional(readOnly = true)
     public CursorResponse<PostResponseDto> getMyPosts(Long after, Integer limit) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         return getUserPostsInternal(currentUserId, after, limit, true);
     }
 
     @Override
     @Transactional(readOnly = true)
     public CursorResponse<PostResponseDto> getUserPosts(Long userId, Long after, Integer limit) {
-        Long currentUserId = JwtPayload.getCurrentUserPayload().getUserId();
+        Long currentUserId = CurrentActor.getCurrentUserPayload().getUserId();
         boolean isSelf = Objects.equals(currentUserId, userId);
         return getUserPostsInternal(userId, after, limit, isSelf);
     }
 
     private CursorResponse<PostResponseDto> getUserPostsInternal(Long userId, Long after, Integer limit,
             boolean isSelf) {
-        JwtPayload viewer = JwtPayload.getCurrentUserPayload();
+        JwtPayload viewer = CurrentActor.getCurrentUserPayload();
         Long currentUserId = viewer.getUserId();
         int pageSize = (limit != null && limit > 0) ? Math.min(limit, 50) : 10;
         Pageable pageable = PageRequest.of(0, pageSize + 1);
@@ -485,7 +487,7 @@ public class PostServiceImpl implements PostService {
 
     private PostResponseDto mapToPostResponseDto(Post post, ReactionType myReaction) {
         List<Post> posts = List.of(post);
-        boolean canEditLecturerNote = lecturerNoteAccess.findEditablePostIds(JwtPayload.getCurrentUserPayload(), posts)
+        boolean canEditLecturerNote = lecturerNoteAccess.findEditablePostIds(CurrentActor.getCurrentUserPayload(), posts)
                 .contains(post.getId());
         return mapToPostResponseDto(post, myReaction, loadProfilesForPosts(posts), canEditLecturerNote);
     }

@@ -1,5 +1,9 @@
 package com.frozenheart.backend.modules.session.service.impl;
 
+import com.frozenheart.backend.core.constant.Point;
+import com.frozenheart.backend.core.entity.prediction.PointHistoryReason;
+import com.frozenheart.backend.core.entity.prediction.PointHistoryTargetType;
+import com.frozenheart.backend.modules.user.dto.UserPointRewardDto;
 import com.frozenheart.backend.core.constant.ResponseCode;
 import com.frozenheart.backend.core.dto.jwt.JwtPayload;
 import com.frozenheart.backend.core.entity.session.DuplicateWarning;
@@ -24,21 +28,21 @@ import com.frozenheart.backend.modules.activityfeed.service.ActivityFeedService;
 import com.frozenheart.backend.modules.badge.service.BadgeService;
 import com.frozenheart.backend.modules.gamification.service.GamificationService;
 import com.frozenheart.backend.modules.notification.service.NotificationWriter;
-import com.frozenheart.backend.modules.post.repository.PostRepository;
+import com.frozenheart.backend.persistence.post.PostRepository;
 import com.frozenheart.backend.modules.session.dto.ApproveQuestionsRequest;
 import com.frozenheart.backend.modules.session.dto.EditQuestionRequest;
 import com.frozenheart.backend.modules.session.dto.RejectQuestionsRequest;
-import com.frozenheart.backend.modules.session.repository.QuestionEditLogRepository;
-import com.frozenheart.backend.modules.session.repository.QuestionRepository;
-import com.frozenheart.backend.modules.session.repository.QuestionErrorReportRepository;
+import com.frozenheart.backend.persistence.session.QuestionEditLogRepository;
+import com.frozenheart.backend.persistence.session.QuestionRepository;
+import com.frozenheart.backend.persistence.session.QuestionErrorReportRepository;
 import com.frozenheart.backend.core.entity.socialinteraction.QuestionErrorReport;
 import com.frozenheart.backend.core.entity.socialinteraction.UserRatingId;
 import com.frozenheart.backend.modules.session.dto.BankConflictRequest;
 import com.frozenheart.backend.modules.session.dto.BankConflictRequest.Action;
 import org.mockito.ArgumentCaptor;
-import com.frozenheart.backend.modules.session.repository.SessionRepository;
-import com.frozenheart.backend.modules.user.repository.UserProfileRepository;
-import com.frozenheart.backend.modules.user.repository.UserRepository;
+import com.frozenheart.backend.persistence.session.SessionRepository;
+import com.frozenheart.backend.persistence.user.UserProfileRepository;
+import com.frozenheart.backend.persistence.user.UserRepository;
 import com.frozenheart.backend.modules.user.service.CounterMetricsService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -280,7 +284,10 @@ class QuestionReviewServiceImplTest {
         verify(sessionRepository, times(2)).lockReviewSessions(List.of(30L), false);
         verify(sessionRepository).save(session);
         verify(gamificationService).onSessionsFinalized(Map.of(session, List.of(question)));
-        verify(counterMetricsService).awardPointsAndApprovedQuestionsBatch(anyList(), org.mockito.ArgumentMatchers.same(semester));
+        var expected = new UserPointRewardDto(9L, Point.APPROVED_QUESTION.getPoints(), 1,
+                PointHistoryReason.SESSION_RESOLVED_BONUS, PointHistoryTargetType.SESSION, 30L,
+                session.getCourseClass().getSubject());
+        verify(counterMetricsService).awardPointsAndApprovedQuestionsBatch(List.of(expected), semester);
         verify(notificationWriter).createWithPush(any(), eq(PushNotificationType.ACADEMIC));
         verify(questionRepository, never()).saveAll(anyList());
     }
